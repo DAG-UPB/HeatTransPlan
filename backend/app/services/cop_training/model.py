@@ -277,10 +277,9 @@ def alternatives(spec: CustomCopModelSpec, pinch: Any, deltaT_evap: float, delta
     """One heat pump per medium/refrigerant/stages combination in the data.
     With four temperatures, source supply and sink return come from the
     pinch, exactly as for the shipped 4-temperature model."""
-    from app.services.optimization.alternatives import TEMP_SCALES
-    k = TEMP_SCALES[scale][0] * float(pinch.T_min) / 2.0
-    fixed = {"T_source_in": float(pinch.pinch_temperature) + k,
-             "T_sink_in": float(pinch.pinch_temperature) - k}
+    from app.services.optimization.alternatives import fixed_temperatures
+    at = fixed_temperatures(pinch, scale)
+    fixed = {"T_source_in": at["source"], "T_sink_in": at["sink"]}
     env = spec.envelope
     out = []
     for combo in spec.combos or [{}]:

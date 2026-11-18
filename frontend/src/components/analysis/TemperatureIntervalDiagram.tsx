@@ -2,6 +2,7 @@
 
 import Plot from './Plot';
 import { useTranslation } from 'react-i18next';
+import { COLD, HOT } from '../../utils/streamColors';
 import { useAnalysisStore } from '../../store/analysisStore';
 
 export default function TemperatureIntervalDiagram() {
@@ -59,7 +60,7 @@ export default function TemperatureIntervalDiagram() {
     const ss = stream.ss ?? 0;
     const st = stream.st ?? 0;
     const streamType = stream.type;
-    const color = streamType === 'HOT' ? 'red' : 'blue';
+    const color = streamType === 'HOT' ? HOT : COLD;
     const xPos = xPositions[i];
 
     traces.push({

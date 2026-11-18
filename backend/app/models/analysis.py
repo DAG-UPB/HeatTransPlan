@@ -338,6 +338,12 @@ class CopPointRequest(BaseModel):
     T_sink_out: float
     # ΔTmin of the pinch: Carnot reads the real temperatures, ΔTmin/2 off these.
     delta_t_min: float = Field(0.0, ge=0)
+    # As in HPIOptimizationRequest: the temperatures above are moved to what the
+    # heat pump sees in this integration case before any model reads them.
+    integration: Optional[Literal["direct", "indirect_sink", "indirect_source", "indirect_both"]] = None
+    # The extra temperature a water circuit costs on its side, in K: ΔTmin/2
+    # when not given (the pump then sits at T* there); any value can be set.
+    circuit_dt: Optional[float] = Field(None, ge=0, le=100)
     # The optimization's profiles (pocketless_source / pocketless_sink of its
     # result) and where on them the point stands: with these the answer also
     # carries the balance of waste heat and demand (app/services/optimization/balance.py).
@@ -410,6 +416,15 @@ class HPIOptimizationRequest(BaseModel):
     # shifted grid (ΔTmin/2 counted twice), "shifted" fixed at the pinch (the
     # literature's convention), "real" the process streams' own temperatures.
     temp_scale: Literal["double", "shifted", "real"] = "shifted"
+    # How the heat pump is connected (INTEGRATIONS in optimization/alternatives.py);
+    # when given it replaces temp_scale. direct: the process streams run through
+    # evaporator and condenser: source T* + ΔTmin/2, sink T* − ΔTmin/2.
+    # indirect_*: a water circuit with one more heat exchanger on that side
+    # costs another ΔTmin/2 there, the pump sees T* itself (108 needed → 113).
+    integration: Optional[Literal["direct", "indirect_sink", "indirect_source", "indirect_both"]] = None
+    # The extra temperature a water circuit costs on its side, in K: ΔTmin/2
+    # when not given (the pump then sits at T* there); any value can be set.
+    circuit_dt: Optional[float] = Field(None, ge=0, le=100)
 
 
 class HPIOptimizationResult(BaseModel):

@@ -245,7 +245,8 @@
       "legend_sink_point": "Wärmepumpe: abgegebene Wärme (Senke)",
       "legend_source_point": "Wärmepumpe: aufgenommene Abwärme (Quelle)",
       "legend_partial": "Teillösung (quellen- oder bedarfsbegrenzt)",
-      "legend_theoretical": "Theoretische Referenz"
+      "legend_theoretical": "Theoretische Referenz",
+      "shifted_temp_star": "Verschobene Temperatur T* in °C"
     },
     "recovery": {
       "title": "Bereits umgesetzte Wärmerückgewinnung",
@@ -580,7 +581,10 @@
       "q_sink": "Q_Senke",
       "q_source": "Q_Quelle"
     },
-    "hover_of_total": "von {{total}} kW (quellenlimitiert)"
+    "hover_of_total": "von {{total}} kW (quellenlimitiert)",
+    "hover_curve": "Kurve",
+    "hover_process": "Prozess-Temp.",
+    "hover_pump": "Wärmepumpe"
   },
   "cop_modal": {
     "title": "Eigene COP-Formel",
@@ -1142,6 +1146,8 @@
     "lead": "HeatTransPlan unterstützt Industrieunternehmen auf dem Weg zur klimaneutralen Prozesswärme. Das Tool erfasst Prozessenergiedaten strukturiert und nutzt sie für eine erste Energiepotenzialanalyse: das Wärmerückgewinnungspotenzial, den minimalen Energiebedarf und mögliche Wärmepumpenintegrationen mit ihrer Leistungszahl (COP) und Wirtschaftlichkeit.",
     "start_tour": "Geführte Tour starten",
     "try_example": "Beispiel ausprobieren",
+    "try_example_2": "Beispiel 2 ausprobieren",
+    "try_example_2_hint": "Wie Beispiel 1, aber ohne Tasche oben in der Großverbundkurve: die Prozesstemperatur oben ist 108 °C.",
     "tour_hint": "Etwa 5 Minuten. Die Tour zeigt die echten Seiten mit einer Beispielanlage; Sie können bei jedem Schritt aufhören.",
     "tour_replace": "Die Tour zeigt die Beispielanlage, die das geöffnete Projekt ersetzt (vorher speichern, falls Sie es brauchen).\n\nOK: Beispiel verwenden. Abbrechen: Tour mit Ihrem eigenen Projekt.",
     "example_replace": "Das Beispiel ersetzt das geöffnete Projekt. Fortfahren?",
@@ -1299,6 +1305,54 @@
     "search_source": "Quellenprofil bei",
     "search_sink": "Senkenprofil bei",
     "follows": "bewegt {{names}}",
-    "follows_none": "keine Temperatur folgt"
+    "follows_none": "keine Temperatur folgt",
+    "scale_model": "Temperaturen, wie das Modell sie liest: die Prozesstemperaturen (T* ± ΔTmin/2 = {{half}} K); auf einer Seite mit Wasserkreis T* selbst."
+  },
+  "hp_int": {
+    "title": "Einbindung der Wärmepumpe",
+    "case": {
+      "direct": "Direkt",
+      "indirect_sink": "Indirekt Senke",
+      "indirect_source": "Indirekt Quelle",
+      "indirect_both": "Indirekt beidseitig"
+    },
+    "case_desc": {
+      "direct": "Direkt: die Wärmepumpe arbeitet bei der Prozessanforderung, T_Source,out = T*_Source + ΔTmin/2, T_Sink,out = T*_Sink − ΔTmin/2. Auch bei Dampf auf der Senkenseite (rechts dann ein Verdampfer).",
+      "indirect_sink": "Indirekt Senke: Wasserkreis auf der Senkenseite, noch einmal ΔTmin/2: T_Sink,out = Prozessanforderung + ΔTmin/2 = T*_Sink (z. B. 108 → 113 °C).",
+      "indirect_source": "Indirekt Quelle: Wasserkreis auf der Quellenseite, noch einmal ΔTmin/2: T_Source,out = Prozesstemperatur − ΔTmin/2 = T*_Source.",
+      "indirect_both": "Indirekt beidseitig: Wasserkreis auf beiden Seiten, Quelle und Senke jeweils bei T*."
+    },
+    "help": "Wie die Wärmepumpe an den Prozess angeschlossen ist. Direkt arbeitet sie bei der Prozessanforderung (der echten Temperatur): T_Source,out = T*_Source + ΔTmin/2, T_Sink,out = T*_Sink − ΔTmin/2. Das gilt auch für Dampf auf der Senkenseite; rechts steht dann ein Verdampfer. Liegt auf einer Seite ein Wasserkreis dazwischen, kostet der zusätzliche Wärmeübertrager noch einmal ΔTmin/2: braucht der Prozess 108 °C, muss die Wärmepumpe 113 °C liefern (= T*), und dieser Wert geht ins COP-Modell; auf der Quellenseite entsprechend Prozesstemperatur − ΔTmin/2. T* ist die verschobene Temperatur aus den Kurven. Vorgewählt wird aus den ausgewählten Strömen: mehr als ein Senkenstrom → indirekt Senke; auf der Quellenseite etwas anderes als Wasser → indirekt Quelle; beides → indirekt beidseitig. Jeder Fall lässt sich von Hand wählen; die Optimierung läuft dann neu.",
+    "loop": "Zwischenkreis (Wasser)",
+    "hex": "WÜT",
+    "lift": "Hub",
+    "note": "T* = verschobene Temperatur der ausgewählten Wärmepumpe auf der Großverbundkurve. Direkt = Prozesstemperatur (Quelle T* + ΔTmin/2, Senke T* − ΔTmin/2); mit Wasserkreis zusätzlich ΔT_Kreis auf dieser Seite (Standard ΔTmin/2).",
+    "no_point": "Noch keine Wärmepumpe im Diagramm.",
+    "source_in": "Wärmequelle ein",
+    "source_out": "Wärmequelle aus",
+    "sink_in": "Wärmesenke ein",
+    "sink_out": "Wärmesenke aus",
+    "suggest_auto": "Vorgewählt aus den Strömen:",
+    "suggest_manual": "Die Ströme schlagen vor:",
+    "follow": "Vorschlag übernehmen",
+    "reason": {
+      "sink_steam": "Dampf auf der Senkenseite (direkt, Verdampfer)",
+      "sink_many": "mehr als ein Senkenstrom",
+      "source_not_water": "Quellenseite nicht Wasser",
+      "none": "Wasser auf der Quellenseite, ein Senkenstrom ohne Dampf"
+    },
+    "process": "Prozess",
+    "need": "Prozess-Temp.",
+    "need_sink": "Senke {{t}} °C",
+    "need_source": "Quelle {{t}} °C",
+    "need_steam": "Medium Dampf: rechts Verdampfer",
+    "process_temp": "Prozess-Temp.",
+    "circuit_dt": "Zuschlag Wasserkreis",
+    "circuit_sub": "Kreis",
+    "circuit_hint": "Was ein Wasserkreis auf seiner Seite zusätzlich kostet. Standard ΔTmin/2; jeder andere Wert ist möglich.",
+    "circuit_reset": "zurück auf ΔTmin/2 = {{v}} K",
+    "calc": "Berechnung anzeigen",
+    "show_model": "COP-Modell zeigen",
+    "show_pump": "Wärmepumpe zeigen"
   }
 }

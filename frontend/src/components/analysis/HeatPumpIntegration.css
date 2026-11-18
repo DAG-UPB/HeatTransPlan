@@ -1,0 +1,184 @@
+/* The heat pump integration panel beside the optimization chart. */
+.hpi-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.hpi-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hpi-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary, #64748b);
+}
+.hpi-head .hpi-open {
+  flex: 0 0 auto;
+  width: auto;
+  font-size: 0.78rem;
+  padding: 3px 12px;
+}
+/* The four cases: small, on one line where they fit. */
+.hpi-cases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.hpi-case {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 2px 4px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-hover);
+  color: var(--text-main);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hpi-case:hover {
+  border-color: #7e3fa8;
+}
+.hpi-case.active {
+  border-color: #7e3fa8;
+  background: color-mix(in srgb, #7e3fa8 14%, var(--surface));
+  color: #7e3fa8;
+}
+.hpi-case-icon {
+  width: 30px;
+  height: 11px;
+}
+.hpi-morph {
+  margin-bottom: 0;
+}
+.hpi-morph .hpv-morph-end {
+  font-size: 0.72rem;
+  padding: 2px 8px;
+}
+/* The water circuit between stream and pump: dashed. */
+.hpi-loop {
+  stroke-dasharray: 9 5;
+}
+.hpi-formulas {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-main);
+}
+.hpi-formulas .cf-muted {
+  font-size: 0.72rem;
+}
+/* The extra ΔTmin of a water circuit. */
+.hpi-extra {
+  color: #b45309;
+  font-weight: 600;
+}
+.hpi-drawing {
+  position: relative;
+}
+/* The suggestion from the streams. */
+.hpi-suggest {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--text-secondary, #64748b);
+}
+.hpi-follow {
+  border: none;
+  background: none;
+  padding: 0;
+  color: #7e3fa8;
+  font-size: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.hpi-cop {
+  font-size: 24px;
+  font-weight: 700;
+  fill: #7e3fa8;
+}
+.hpi-temp {
+  font-size: 15px;
+  font-weight: 700;
+}
+.hpi-column {
+  font-size: 11px;
+  font-weight: 400;
+}
+
+/* The process requirement under the drawing. */
+.hpi-need {
+  font-size: 0.85rem;
+  margin: 4px 0 2px;
+}
+
+/* The water circuit's extra temperature, next to the cases. */
+.hpi-circuit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+}
+.hpi-circuit label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 500;
+  font-size: 0.78rem;
+}
+.hpi-circuit input {
+  width: 4.5em;
+  padding: 1px 4px;
+  font-size: 0.78rem;
+}
+/* The formulas, folded. */
+.hpi-calc > summary {
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: var(--text-muted, #64748b);
+  margin-top: 4px;
+}
+
+/* The heat pump in the drawing: the same lilac box as "HP" in the chart. */
+.hpi-hp-band {
+  fill: rgba(237, 233, 254, 0.95);
+  stroke: #7c3aed;
+  stroke-width: 2;
+}
+.hpi-hp-text {
+  fill: #7c3aed;
+}
+.hpi-hp-name {
+  font-size: 15px;
+  font-weight: 700;
+}
+/* The chart's selected-point marker: filled, with a dark ring. */
+.hpi-mark {
+  stroke: #000;
+  stroke-width: 2;
+}
+.dark .hpi-hp-band,
+.dark-mode .hpi-hp-band {
+  fill: rgba(49, 46, 129, 0.75);
+  stroke: #a78bfa;
+}
+.dark .hpi-hp-text,
+.dark-mode .hpi-hp-text {
+  fill: #a78bfa;
+}
+.dark .hpi-mark,
+.dark-mode .hpi-mark {
+  stroke: #fff;
+}

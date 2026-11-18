@@ -178,7 +178,7 @@ def test_search_temps_choose_what_follows_the_search():
     assert [float(e[k][0]) for k in ("source_in", "source_out", "sink_in", "sink_out")] == [73.0, 58.2, 73.0, 113.0]
     e = model_inputs(pinch, scale="real")([58.2], [113.0])
     assert [float(e[k][0]) for k in ("source_in", "sink_in")] == [78.0, 68.0]
-    assert [grid_offset(pinch, s) for s in ("double", "shifted", "real")] == [0.0, 0.0, 5.0]
+    assert [grid_offset(pinch, s) for s in ("double", "shifted", "real")] == [(0.0, 0.0), (0.0, 0.0), (5.0, 5.0)]
 
     carnot = {a["name"]: a for a in _carnot_reference(_theoretical_alternatives(), pinch, ("source_in", "sink_out"))}
     cop = carnot["Carnot"]["cop_fn"](np.array([58.2]), np.array([113.0]))[0]
@@ -222,10 +222,17 @@ def test_carnot_uses_the_real_sink_out_and_source_out():
     pinch = SimpleNamespace(pinch_temperature=73.0, T_min=10.0)
     expected = 0.5 * (108.0 + 273.15) / (108.0 - 63.6)
     for scale in ("double", "shifted", "real"):
-        gs = grid_offset(pinch, scale)
+        gs, _ = grid_offset(pinch, scale)
         alts = {a["name"]: a for a in _carnot_reference(_theoretical_alternatives(), pinch, scale=scale)}
         assert alts["Carnot"]["cop_fn"](np.array([58.6 + gs]), np.array([113.0 - gs]))[0] == pytest.approx(expected)
         assert "(108.0 - 63.6)" in alts["Carnot"]["formula_fn"](113.0 - gs, 113.0 - 58.6 - 2 * gs)
+    # An integration case: Carnot reads what the model reads (direct 108 / 63.6;
+    # with water circuits on both sides T* 113 / 58.6).
+    for scale, (snk, src) in (("direct", (108.0, 63.6)), ("indirect_both", (113.0, 58.6))):
+        gs, gk = grid_offset(pinch, scale)
+        alts = {a["name"]: a for a in _carnot_reference(_theoretical_alternatives(), pinch, scale=scale)}
+        got = alts["Carnot"]["cop_fn"](np.array([58.6 + gs]), np.array([113.0 - gk]))[0]
+        assert got == pytest.approx(0.5 * (snk + 273.15) / (snk - src)), scale
 
     alts = {a["name"]: a for a in _carnot_reference(_theoretical_alternatives(), pinch)}
     src, snk = np.array([58.6, 40.0]), np.array([113.0, 113.0])
@@ -233,6 +240,74 @@ def test_carnot_uses_the_real_sink_out_and_source_out():
     for name, alt in alts.items():
         cop = alt["cop_fn"](src, snk)
         assert all(c == -1.0 or c >= k for c, k in zip(cop, carnot)), name
+
+
+def test_integration_cases_move_each_side_by_half_dtmin():
+    """The four ways to connect the heat pump (ΔTmin 10, T* source 58.2, T*
+    sink 113). Direct: the process requirement itself, T*_Source + ΔTmin/2 and
+    T*_Sink − ΔTmin/2 (63.2 / 108.0). A water circuit on a side costs another
+    ΔTmin/2 there: the pump must reach 108 + 5 = 113 = T*_Sink, or cool to
+    63.2 − 5 = 58.2 = T*_Source."""
+    from types import SimpleNamespace
+    from app.services.optimization.alternatives import INTEGRATIONS, grid_offset, model_inputs
+
+    pinch = SimpleNamespace(pinch_temperature=73.0, T_min=10.0)
+    expect = {"direct": (63.2, 108.0), "indirect_sink": (63.2, 113.0),
+              "indirect_source": (58.2, 108.0), "indirect_both": (58.2, 113.0)}
+    lifts = {}
+    for case in INTEGRATIONS:
+        gs, gk = grid_offset(pinch, case)
+        e = model_inputs(pinch, scale=case)([58.2 + gs], [113.0 - gk])
+        src, snk = float(e["source_out"][0]), float(e["sink_out"][0])
+        assert (src, snk) == pytest.approx(expect[case]), case
+        lifts[case] = snk - src
+        # The fixed inlets move the same way: source in at 73 + 5, or 73 with a circuit.
+        assert float(e["source_in"][0]) == pytest.approx(73.0 + (5.0 if case in ("direct", "indirect_sink") else 0.0))
+    assert lifts["direct"] < lifts["indirect_sink"] == lifts["indirect_source"] < lifts["indirect_both"]
+
+
+def test_circuit_dt_can_be_set_by_hand():
+    """The water circuit's extra temperature defaults to ΔTmin/2 and can be any
+    value: 8 K moves the sink of indirect_sink from 108 to 116, the source of
+    indirect_source from 63.2 to 55.2; a direct side never moves."""
+    from types import SimpleNamespace
+    from app.services.optimization.alternatives import grid_offset, integration_scale, model_inputs
+
+    pinch = SimpleNamespace(pinch_temperature=73.0, T_min=10.0)
+    assert integration_scale("indirect_both", 10.0) == (0.0, 0.0, 0.0, 0.0)
+    for case, want in (("indirect_sink", (63.2, 116.0)), ("indirect_source", (55.2, 108.0)),
+                       ("direct", (63.2, 108.0))):
+        scale = integration_scale(case, 10.0, 8.0)
+        gs, gk = grid_offset(pinch, scale)
+        e = model_inputs(pinch, scale=scale)([58.2 + gs], [113.0 - gk])
+        assert (float(e["source_out"][0]), float(e["sink_out"][0])) == pytest.approx(want), case
+
+
+def test_integration_lowers_the_cop_of_the_search(client):
+    """Example 1: every case finds pumps. At one and the same operating point a
+    water circuit widens the lift, so the COP falls from direct to indirect on
+    both sides; Carnot reads the same temperatures as the model."""
+    import json
+    from app.config import EXAMPLES_DIR
+
+    state = json.loads((EXAMPLES_DIR / "heat_integration_example_1.json").read_text(encoding="utf-8"))
+    pinch = client.post("/api/analysis/project", json={"state": state}).json()["pinch"]
+    for case in ("direct", "indirect_sink", "indirect_source", "indirect_both"):
+        r = client.post("/api/analysis/hpi-optimization", json={"pinch_result": pinch, "integration": case})
+        assert r.status_code == 200, r.text
+        assert r.json()["feasible_points"], case
+
+    body = dict(refrigerant="Butane_2", medium_sink="Water", T_source_in=73.0, T_source_out=58.6,
+                T_sink_in=73.0, T_sink_out=113.0, delta_t_min=10.0)
+    cop = {case: client.post("/api/analysis/cop-point", json={**body, "integration": case}).json()
+           for case in ("direct", "indirect_sink", "indirect_source", "indirect_both")}
+    assert cop["direct"]["cop_2t"] > cop["indirect_sink"]["cop_2t"] > cop["indirect_both"]["cop_2t"]
+    assert cop["direct"]["cop_2t"] > cop["indirect_source"]["cop_2t"] > cop["indirect_both"]["cop_2t"]
+    direct, both = cop["direct"], cop["indirect_both"]
+    # Carnot reads what the model reads: 108.0 / 63.6 direct, T* 113.0 / 58.6
+    # with a water circuit on both sides.
+    assert direct["carnot_50"] == pytest.approx(0.5 * (108.0 + 273.15) / (108.0 - 63.6))
+    assert both["carnot_50"] == pytest.approx(0.5 * (113.0 + 273.15) / (113.0 - 58.6))
 
 
 def test_unrecovered_heat_scales_with_recovery_share():

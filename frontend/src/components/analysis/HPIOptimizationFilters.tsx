@@ -1,5 +1,7 @@
-/** The optimization panel's filter column: what to list and chart, which COP
- *  model to use, and the custom COP formula. */
+/** The optimization panel's filters, small, under the heat pump drawing: the
+ *  four list filters (refrigerant type, refrigerant, compressors, sink
+ *  medium), select or clear the listed pumps, where the COP comes from (own
+ *  formula, own trained model) and which points the chart shows. */
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,8 +10,8 @@ import type { CustomCopModelSpec } from '../../types/copTraining';
 import { formatDe } from '../../utils/numberFormat';
 import ChartHelpButton from '../ui/ChartHelpButton';
 
-interface Props {
-  isDark: boolean;
+/** The list filters: what the table and the chart show. */
+export interface ListFilters {
   options: {
     mediumSinks: string[];
     refrigerantTypes: string[];
@@ -24,6 +26,11 @@ interface Props {
   onToggleRefrigerant: (v: string) => void;
   hpLevels: string[];
   onToggleHpLevel: (v: string) => void;
+}
+
+interface Props {
+  isDark: boolean;
+  lists: ListFilters;
   onSelectAll: () => void;
   onClear: () => void;
   theoreticalCount: number;
@@ -44,13 +51,12 @@ interface Props {
   customModel: CustomCopModelSpec | null;
   onOpenTraining: () => void;
   onToggleCustomModel: (enabled: boolean) => void;
-  /** Opens the heat pump view: its four temperatures and the COP of each model. */
-  onOpenHeatPump: () => void;
 }
 
 /** A dropdown of checkboxes; nothing ticked means all. Closes on a click
  *  anywhere outside it. */
 function MultiSelect({
+  className,
   label,
   values,
   selected,
@@ -66,6 +72,7 @@ function MultiSelect({
   isDark: boolean;
   selectStyle: CSSProperties;
   labelStyle: CSSProperties;
+  className?: string;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -80,7 +87,7 @@ function MultiSelect({
   }, []);
 
   return (
-    <div ref={ref} style={{ position: 'relative' }}>
+    <div ref={ref} className={className} style={{ position: 'relative' }}>
       <label style={labelStyle}>{label}</label>
       <div
         style={{
@@ -234,23 +241,16 @@ export default function HPIOptimizationFilters(p: Props) {
   const { t } = useTranslation();
   const { isDark } = p;
 
-  const selectStyle = {
-    padding: '0.4rem',
+  const selectStyle: CSSProperties = {
+    padding: '1px 4px',
     borderRadius: '4px',
     border: `1px solid ${isDark ? '#475569' : '#CBD5E1'}`,
     background: isDark ? '#1E293B' : '#FFF',
     color: isDark ? '#F8FAFC' : '#0F172A',
-    minWidth: '150px',
+    fontSize: '0.75rem',
+    minHeight: '24px',
+    width: '100%',
   };
-
-  const labelStyle = {
-    fontSize: '0.85rem',
-    color: isDark ? '#94A3B8' : '#64748B',
-    display: 'block',
-    marginBottom: '0.25rem',
-    fontWeight: 500,
-  };
-
   const single = (
     label: string,
     value: string,
@@ -258,13 +258,9 @@ export default function HPIOptimizationFilters(p: Props) {
     values: string[],
     name: (v: string) => string = (v) => v
   ) => (
-    <div>
+    <div className="pa-opt-list">
       <label style={labelStyle}>{label}</label>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        style={{ ...selectStyle, width: '100%' }}
-      >
+      <select value={value} onChange={(e) => onChange(e.target.value)} style={selectStyle}>
         <option value="All">{t('optimization.panel.filters.all')}</option>
         {values.map((m) => (
           <option key={m} value={m}>
@@ -274,20 +270,27 @@ export default function HPIOptimizationFilters(p: Props) {
       </select>
     </div>
   );
+  const labelStyle = {
+    fontSize: '0.85rem',
+    color: isDark ? '#94A3B8' : '#64748B',
+    display: 'block',
+    marginBottom: '0.25rem',
+    fontWeight: 500,
+  };
 
   const button = (label: string, onClick: () => void, bg: string) => (
     <button
       onClick={onClick}
       style={{
-        padding: '0.4rem 0.8rem',
+        padding: '0.2rem 0.6rem',
         background: bg,
         color: '#FFF',
         border: 'none',
         borderRadius: '4px',
         cursor: 'pointer',
         fontWeight: 600,
-        fontSize: '0.85rem',
-        width: '100%',
+        fontSize: '0.75rem',
+        whiteSpace: 'nowrap',
       }}
     >
       {label}
@@ -296,53 +299,54 @@ export default function HPIOptimizationFilters(p: Props) {
 
   return (
     <div
-      className="pa-opt-filters"
+      className="pa-opt-filters pa-opt-filters-row"
       style={{
-        gap: '1rem',
+        gap: '0.4rem 0.75rem',
         background: isDark ? '#0F172A' : '#F8FAFC',
-        padding: '1rem',
+        padding: '0.5rem 0.75rem',
         borderRadius: '8px',
         border: `1px solid ${isDark ? '#334155' : '#E2E8F0'}`,
       }}
     >
       {single(
-        t('optimization.panel.filters.medium_sink'),
-        p.mediumSink,
-        p.onMediumSink,
-        p.options.mediumSinks
-      )}
-      {single(
         t('optimization.panel.filters.refrigerant_type'),
-        p.refrigerantType,
-        p.onRefrigerantType,
-        p.options.refrigerantTypes,
+        p.lists.refrigerantType,
+        p.lists.onRefrigerantType,
+        p.lists.options.refrigerantTypes,
         (m) => t(`optimization.refrigerant_types.${m}`, { defaultValue: m })
       )}
       <MultiSelect
+        className="pa-opt-list"
         label={t('optimization.panel.filters.refrigerant')}
-        values={p.options.refrigerants}
-        selected={p.refrigerants}
-        onToggle={p.onToggleRefrigerant}
+        values={p.lists.options.refrigerants}
+        selected={p.lists.refrigerants}
+        onToggle={p.lists.onToggleRefrigerant}
         isDark={isDark}
         selectStyle={selectStyle}
         labelStyle={labelStyle}
       />
       <MultiSelect
+        className="pa-opt-list"
         label={t('optimization.panel.filters.hp_stages')}
-        values={p.options.hpLevels}
-        selected={p.hpLevels}
-        onToggle={p.onToggleHpLevel}
+        values={p.lists.options.hpLevels}
+        selected={p.lists.hpLevels}
+        onToggle={p.lists.onToggleHpLevel}
         isDark={isDark}
         selectStyle={selectStyle}
         labelStyle={labelStyle}
       />
+      {single(
+        t('optimization.panel.filters.medium_sink'),
+        p.lists.mediumSink,
+        p.lists.onMediumSink,
+        p.lists.options.mediumSinks
+      )}
+      {/* The counts only as a tooltip; the COP source sits in their place. */}
       <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '0.5rem',
-          marginTop: '1rem',
-        }}
+        className="pa-opt-filter-actions"
+        title={`${t('optimization.panel.filters.feasible')} ${p.feasibleCount} · ${t(
+          'optimization.panel.filters.shown'
+        )} ${p.shownCount}`}
       >
         {button(
           t('optimization.panel.filters.select_all'),
@@ -350,42 +354,10 @@ export default function HPIOptimizationFilters(p: Props) {
           isDark ? '#3B82F6' : '#2563EB'
         )}
         {button(t('optimization.panel.filters.clear'), p.onClear, isDark ? '#EF4444' : '#DC2626')}
-        <p
-          style={{
-            marginTop: '0.5rem',
-            fontSize: '0.8rem',
-            color: isDark ? '#94A3B8' : '#64748B',
-            textAlign: 'center',
-            fontWeight: 500,
-          }}
-        >
-          {t('optimization.panel.filters.feasible')} {p.feasibleCount}
-          {(p.sourceLimitedCount > 0 || p.demandLimitedCount > 0) && (
-            <>
-              <br />
-              <span style={{ fontWeight: 400 }}>
-                {t('optimization.panel.filters.shown')} {p.shownCount}
-              </span>
-            </>
-          )}
-        </p>
       </div>
-      {/* COP model and COP source on one line; they wrap when narrow. */}
+      {/* Second line: the COP source, then the further options. */}
+      <div className="pa-opt-break" />
       <div className="cf-cop-row">
-        <div>
-          <div className="cf-trigger-head">
-            <label style={labelStyle}>{t('optimization.panel.filters.cop_model')}</label>
-          </div>
-          <div className="cf-trigger-row">
-            <button
-              className="cf-trigger"
-              onClick={p.onOpenHeatPump}
-              title={t('hp_view.open_hint')}
-            >
-              {t('hp_view.open')}
-            </button>
-          </div>
-        </div>
         <div className="cf-trigger-block">
           <div className="cf-trigger-head">
             <label style={labelStyle}>{t('optimization.panel.filters.cop_source')}</label>

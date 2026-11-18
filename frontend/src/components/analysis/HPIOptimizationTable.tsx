@@ -3,9 +3,10 @@
 
 import type { CSSProperties, ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import type { OptimizedIntegrationPoint } from '../../types/analysis';
+import type { Integration, OptimizedIntegrationPoint } from '../../types/analysis';
 import ChartHelpButton from '../ui/ChartHelpButton';
 import { formulaHtml } from '../../utils/formulaHtml';
+import { pumpTemperatures } from './heatPumpGeometry';
 import { refBaseName, type SortConfig, type SortKey } from './hpiOptimizationRows';
 
 interface Props {
@@ -14,6 +15,12 @@ interface Props {
   sortConfigs: SortConfig[];
   onSort: (key: SortKey) => void;
   tMin: number;
+  /** How the pump is connected: the model rows' text names the temperatures
+   *  the model was run at (process temperatures, ± ΔTmin/2 for a water
+   *  circuit), not the shifted ones. Shifted when not given. */
+  integration?: Integration;
+  /** What a water circuit costs on its side, in K; null = ΔTmin/2. */
+  circuitDt?: number | null;
   isDark: boolean;
   feasibleCount: number;
   diagnosticMessages: string[];
@@ -106,6 +113,8 @@ export default function HPIOptimizationTable({
   sortConfigs,
   onSort,
   tMin,
+  integration,
+  circuitDt,
   isDark,
   feasibleCount,
   diagnosticMessages,
@@ -127,7 +136,7 @@ export default function HPIOptimizationTable({
   const divider: CSSProperties = {
     borderLeft: '2px solid color-mix(in srgb, var(--text-main) 40%, transparent)',
   };
-  const startsSection = (key: SortKey) => key === 'medium_sink' || key === 'Q_source';
+  const startsSection = (key: SortKey) => key === 'Q_demand' || key === 'Q_source';
 
   // Carnot is not a fitted correlation like the other archetypes — it is the
   // thermodynamic relation between the two temperatures — so it gets its own
@@ -151,7 +160,7 @@ export default function HPIOptimizationTable({
   // Each column header takes its group's colour, as the group row above it:
   // the heat pump's lilac, the sink's blue, the source's red.
   const groupColour = (key: SortKey) =>
-    (['medium_sink', 'Q_demand', 'T_sink'] as SortKey[]).includes(key)
+    (['Q_demand', 'T_sink'] as SortKey[]).includes(key)
       ? sinkCell.backgroundColor
       : (['Q_source', 'T_source'] as SortKey[]).includes(key)
         ? sourceCell.backgroundColor
@@ -189,10 +198,10 @@ export default function HPIOptimizationTable({
                   of each column keeps the full name and explanation. */}
               <tr className="pa-hp-groups">
                 {/* The heat pump's own lilac, as its COP column and its box. */}
-                <th colSpan={6} style={solid(copCell.backgroundColor)}>
+                <th colSpan={7} style={solid(copCell.backgroundColor)}>
                   {t('optimization.panel.groups.heat_pump')}
                 </th>
-                <th colSpan={4} style={{ ...solid(sinkCell.backgroundColor), ...divider }}>
+                <th colSpan={3} style={{ ...solid(sinkCell.backgroundColor), ...divider }}>
                   {t('optimization.panel.groups.sink')}
                 </th>
                 <th colSpan={3} style={{ ...solid(sourceCell.backgroundColor), ...divider }}>
@@ -226,6 +235,13 @@ export default function HPIOptimizationTable({
                   t('optimization.tooltip_refrigerant_type'),
                   { style: narrowThStyle }
                 )}
+                {/* The sink medium is the heat pump's own (its condenser side). */}
+                {header(
+                  'medium_sink',
+                  t('optimization.panel.sub.medium'),
+                  t('optimization.title_medium_sink'),
+                  t('optimization.desc_medium_sink')
+                )}
                 {header(
                   'COP',
                   <span className="notranslate">{t('optimization.panel.headers.cop')}</span>,
@@ -237,12 +253,6 @@ export default function HPIOptimizationTable({
                   symbol(t('optimization.panel.headers.w_el')),
                   t('optimization.title_w_el'),
                   t('optimization.tooltip_w_el')
-                )}
-                {header(
-                  'medium_sink',
-                  t('optimization.panel.sub.medium'),
-                  t('optimization.title_medium_sink'),
-                  t('optimization.desc_medium_sink')
                 )}
                 {header(
                   'Q_demand',
@@ -391,8 +401,21 @@ export default function HPIOptimizationTable({
                                           pt.medium_sink
                                         ),
                                         stages: pt.hp_level,
-                                        source: oneDecimal(pt.T_source),
-                                        sink: oneDecimal(pt.T_sink),
+                                        ...(() => {
+                                          const at = integration
+                                            ? pumpTemperatures(
+                                                pt.T_source,
+                                                pt.T_sink,
+                                                tMin,
+                                                integration,
+                                                circuitDt ?? tMin / 2
+                                              )
+                                            : { source: pt.T_source, sink: pt.T_sink };
+                                          return {
+                                            source: oneDecimal(at.source),
+                                            sink: oneDecimal(at.sink),
+                                          };
+                                        })(),
                                       }}
                                       components={{ sub: <sub /> }}
                                     />
@@ -416,10 +439,11 @@ export default function HPIOptimizationTable({
                             defaultValue: pt.refrigerant_type,
                           })}
                     </td>
+                    <td>{pt.theoretical ? '' : pt.medium_sink}</td>
                     <td style={{ fontWeight: 600 }}>{pt.COP.toFixed(2)}</td>
                     <td>{(pt.Q_demand / pt.COP).toFixed(1)}</td>
-                    <td style={divider}>{pt.theoretical ? '' : pt.medium_sink}</td>
                     <td
+                      style={divider}
                       title={
                         pt.source_limited && pt.Q_demand_total
                           ? t('ui.source_limited', {

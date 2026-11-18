@@ -245,7 +245,8 @@
       "legend_sink_point": "Heat pump: heat delivered (sink)",
       "legend_source_point": "Heat pump: waste heat taken up (source)",
       "legend_partial": "Partial solution (source- or demand-limited)",
-      "legend_theoretical": "Theoretical reference"
+      "legend_theoretical": "Theoretical reference",
+      "shifted_temp_star": "Shifted temperature T* in °C"
     },
     "recovery": {
       "title": "Heat recovery already in place",
@@ -580,7 +581,10 @@
       "q_sink": "Q_sink",
       "q_source": "Q_source"
     },
-    "hover_of_total": "of {{total}} kW (source-limited)"
+    "hover_of_total": "of {{total}} kW (source-limited)",
+    "hover_curve": "curve",
+    "hover_process": "Process temp.",
+    "hover_pump": "heat pump"
   },
   "cop_modal": {
     "title": "Custom COP formula",
@@ -1142,6 +1146,8 @@
     "lead": "HeatTransPlan supports industrial companies on the way to climate-neutral process heat. The tool records process energy data in a structured way and uses it for a first energy potential analysis: the heat recovery potential, the minimum energy demand, and possible heat pump integrations with their COP and economics.",
     "start_tour": "Start the guided tour",
     "try_example": "Try the example",
+    "try_example_2": "Try example 2",
+    "try_example_2_hint": "Like example 1, but without the pocket on top of the grand composite curve: the process temperature on top is 108 °C.",
     "tour_hint": "About 5 minutes. The tour shows the real pages with an example plant; you can stop at any step.",
     "tour_replace": "The tour shows the example plant, which replaces the project you have open (save it first if you need it).\n\nOK: use the example. Cancel: tour your own project.",
     "example_replace": "Loading the example replaces the project you have open. Continue?",
@@ -1299,6 +1305,54 @@
     "search_source": "Source profile at",
     "search_sink": "Sink profile at",
     "follows": "moves {{names}}",
-    "follows_none": "no temperature follows it"
+    "follows_none": "no temperature follows it",
+    "scale_model": "Temperatures as the model reads them: the process temperatures (T* ± ΔTmin/2 = {{half}} K); T* itself on a side with a water circuit."
+  },
+  "hp_int": {
+    "title": "How the heat pump is connected",
+    "case": {
+      "direct": "Direct",
+      "indirect_sink": "Indirect sink",
+      "indirect_source": "Indirect source",
+      "indirect_both": "Indirect both"
+    },
+    "case_desc": {
+      "direct": "Direct: the heat pump works at the process requirement, T_Source,out = T*_Source + ΔTmin/2, T_Sink,out = T*_Sink − ΔTmin/2. Also for steam on the sink side (an evaporator on the right then).",
+      "indirect_sink": "Indirect sink: a water circuit on the sink side, another ΔTmin/2: T_Sink,out = process requirement + ΔTmin/2 = T*_Sink (e.g. 108 → 113 °C).",
+      "indirect_source": "Indirect source: a water circuit on the source side, another ΔTmin/2: T_Source,out = process temperature − ΔTmin/2 = T*_Source.",
+      "indirect_both": "Indirect both: a water circuit on both sides, source and sink each at T*."
+    },
+    "help": "How the heat pump is connected to the process. Directly it works at the process requirement (the real temperature): T_Source,out = T*_Source + ΔTmin/2, T_Sink,out = T*_Sink − ΔTmin/2. This holds for steam on the sink side too; the right box is then an evaporator. With a water circuit in between on a side, its extra heat exchanger costs another ΔTmin/2: if the process needs 108 °C the heat pump must deliver 113 °C (= T*), and that value goes into the COP model; on the source side likewise process temperature − ΔTmin/2. T* is the shifted temperature from the curves. Preselected from the selected streams: more than one sink stream → indirect sink; anything but water on the source side → indirect source; both → indirect both. Any case can be picked by hand; the optimization then runs again.",
+    "loop": "Water circuit",
+    "hex": "HEX",
+    "lift": "Lift",
+    "note": "T* = shifted temperature of the selected heat pump on the grand composite curve. Direct = process temperature (source T* + ΔTmin/2, sink T* − ΔTmin/2); with a water circuit another ΔT_circ on that side (ΔTmin/2 by default).",
+    "no_point": "No heat pump in the chart yet.",
+    "source_in": "Heat source in",
+    "source_out": "Heat source out",
+    "sink_in": "Heat sink in",
+    "sink_out": "Heat sink out",
+    "suggest_auto": "Preselected from the streams:",
+    "suggest_manual": "The streams suggest:",
+    "follow": "Use the suggestion",
+    "reason": {
+      "sink_steam": "steam on the sink side (direct, evaporator)",
+      "sink_many": "more than one sink stream",
+      "source_not_water": "source side not water",
+      "none": "water on the source side, one sink stream without steam"
+    },
+    "process": "process",
+    "need": "Process temp.",
+    "need_sink": "sink {{t}} °C",
+    "need_source": "source {{t}} °C",
+    "need_steam": "medium steam: evaporator on the right",
+    "process_temp": "Process temp.",
+    "circuit_dt": "Water circuit extra",
+    "circuit_sub": "circ",
+    "circuit_hint": "What a water circuit costs on its side. ΔTmin/2 by default; any other value can be set.",
+    "circuit_reset": "back to ΔTmin/2 = {{v}} K",
+    "calc": "Show calculation",
+    "show_model": "Show COP model",
+    "show_pump": "Show heat pump"
   }
 }

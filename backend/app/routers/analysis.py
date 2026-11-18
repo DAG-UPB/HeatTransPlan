@@ -83,7 +83,7 @@ def cop_point(request: CopPointRequest):
     try:
         out = cop_at(request.refrigerant, request.medium_sink, request.T_source_in,
                      request.T_source_out, request.T_sink_in, request.T_sink_out,
-                     request.delta_t_min)
+                     request.delta_t_min, request.integration, request.circuit_dt)
     except KeyError as exc:
         raise HTTPException(404, str(exc.args[0]))
     if request.source_profile is not None or request.sink_profile is not None:

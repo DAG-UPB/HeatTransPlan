@@ -12,6 +12,9 @@ import { startTour } from './guidedTour';
 export const EXAMPLE = 'heat_integration_example_1.json';
 /** The example "Try the example" opens (20.11.2026); the tour keeps EXAMPLE. */
 export const TRY_EXAMPLE = 'heat_integration_example_7.json';
+/** Example 2: example 1 without the hot stream 128 → 103 °C (no pocket on top
+ *  of the Großverbundkurve); the top process stream ends at 108 °C. */
+export const EXAMPLE_2 = 'heat_integration_example_5.json';
 
 export const hasOwnData = () => (useProjectStore.getState().state.processes?.length ?? 0) > 0;
 

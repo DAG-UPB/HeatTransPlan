@@ -13,6 +13,7 @@ import LiveSetup from '../live/LiveSetup';
 import { CHAPTERS, PARTS, type PartNumber } from '../tour/guidedTour';
 import {
   TRY_EXAMPLE,
+  EXAMPLE_2,
   hasOwnData,
   loadExampleProject,
   tourWithExample,
@@ -80,10 +81,10 @@ export default function HomePage() {
 
   const tour = (from: number) => withExample(() => tourWithExample(navigate, t, from));
 
-  const tryExample = async () => {
+  const tryExample = async (name = TRY_EXAMPLE) => {
     if (hasOwnData() && !window.confirm(t('home_preview.example_replace'))) return;
     await withExample(async () => {
-      await loadExampleProject(TRY_EXAMPLE);
+      await loadExampleProject(name);
       navigate('/data-collection');
     });
   };
@@ -110,6 +111,14 @@ export default function HomePage() {
             </button>
             <button className="btn" onClick={() => void tryExample()} disabled={busy}>
               <FolderOpen size={16} /> {t('home_preview.try_example')}
+            </button>
+            <button
+              className="btn"
+              onClick={() => void tryExample(EXAMPLE_2)}
+              disabled={busy}
+              title={t('home_preview.try_example_2_hint')}
+            >
+              <FolderOpen size={16} /> {t('home_preview.try_example_2')}
             </button>
           </div>
           <p className={styles.heroHint}>{t('home_preview.tour_hint')}</p>

@@ -3,12 +3,15 @@ import { useAnalysisStore } from '../../store/analysisStore';
 import { useUIStore } from '../../store/uiStore';
 import HPIOptimizationChart from './HPIOptimizationChart';
 import HeatPumpView from './HeatPumpView';
+import HeatPumpIntegration from './HeatPumpIntegration';
+import { processTemperatures, pumpTemperatures } from './heatPumpGeometry';
 import { activePointsOf, boxPointsOf } from './optimizationChartPoints';
 import HPIOptimizationFilters from './HPIOptimizationFilters';
 import HPIOptimizationTable from './HPIOptimizationTable';
 import CopFormulaModal from './CopFormulaModal';
 import CopModelTrainModal from './CopModelTrainModal';
 import { useFeatures } from '../../hooks/useFeatures';
+import { useIntegration } from '../../hooks/useIntegration';
 import { CommandError, useLiveCommand } from '../../live/commands';
 import {
   chartView,
@@ -38,6 +41,11 @@ export default function HPIOptimizationPanel() {
   const copFormula = useAnalysisStore((s) => s.copFormula);
   const searchTemps = useAnalysisStore((s) => s.searchTemps);
   const setSearchTemps = useAnalysisStore((s) => s.setSearchTemps);
+  // How the pump is connected: suggested by the streams, or picked.
+  const connection = useIntegration();
+  const { integration } = connection;
+  const circuitDt = useAnalysisStore((s) => s.circuitDt);
+  const setCircuitDt = useAnalysisStore((s) => s.setCircuitDt);
   const setCopFormula = useAnalysisStore((s) => s.setCopFormula);
   const [formulaOpen, setFormulaOpen] = useState(false);
   // Trained COP model (COP training module).
@@ -89,7 +97,13 @@ export default function HPIOptimizationPanel() {
 
   useEffect(() => {
     setSelectedPoints([]);
-  }, [mediumSinkFilter, refrigerantTypeFilter, refrigerantFilter, hpLevelFilter, setSelectedPoints]);
+  }, [
+    mediumSinkFilter,
+    refrigerantTypeFilter,
+    refrigerantFilter,
+    hpLevelFilter,
+    setSelectedPoints,
+  ]);
 
   // The AI sets the same filters (and "Select all") as the controls on the left.
   const currentFilters = {
@@ -118,8 +132,7 @@ export default function HPIOptimizationPanel() {
       );
     if (args.refrigerants !== undefined)
       setRefrigerantFilter(many(args.refrigerants, options.refrigerants, 'refrigerants'));
-    if (args.stages !== undefined)
-      setHpLevelFilter(many(args.stages, options.hpLevels, 'stages'));
+    if (args.stages !== undefined) setHpLevelFilter(many(args.stages, options.hpLevels, 'stages'));
     if (args.show_theoretical !== undefined) setShowTheoretical(Boolean(args.show_theoretical));
     if (args.show_source_limited !== undefined)
       setShowSourceLimited(Boolean(args.show_source_limited));
@@ -165,9 +178,15 @@ export default function HPIOptimizationPanel() {
     new Map(
       feasible_points
         .filter((p) => !p.theoretical && p.refrigerant_type !== 'Custom formula')
-        .map((p) => [`${p.refrigerant}|${p.medium_sink}`, { refrigerant: p.refrigerant, medium_sink: p.medium_sink }])
+        .map((p) => [
+          `${p.refrigerant}|${p.medium_sink}`,
+          { refrigerant: p.refrigerant, medium_sink: p.medium_sink },
+        ])
     ).values()
-  ).sort((a, b) => a.refrigerant.localeCompare(b.refrigerant) || a.medium_sink.localeCompare(b.medium_sink));
+  ).sort(
+    (a, b) =>
+      a.refrigerant.localeCompare(b.refrigerant) || a.medium_sink.localeCompare(b.medium_sink)
+  );
 
   const handleSort = (key: SortKey) => setSortConfigs((prev) => nextSortConfigs(prev, key));
   const toggle = (prev: string[], v: string) =>
@@ -183,6 +202,8 @@ export default function HPIOptimizationPanel() {
             sortConfigs={sortConfigs}
             onSort={handleSort}
             tMin={tMin}
+            integration={integration}
+            circuitDt={circuitDt}
             isDark={isDark}
             feasibleCount={feasible_points.length}
             diagnosticMessages={diagnosticMessages}
@@ -193,47 +214,55 @@ export default function HPIOptimizationPanel() {
           {/* Direction and widths come from CSS (pa-opt-*) so they can stack
               on narrow screens — inline values would win over the media query. */}
           <div className="pa-card pa-opt-row" style={{ gap: '1.5rem', alignItems: 'flex-start' }}>
-            {/* Filters on the left of the visual */}
-            <HPIOptimizationFilters
-              isDark={isDark}
-              options={filterOptions(feasible_points)}
-              mediumSink={mediumSinkFilter}
-              onMediumSink={setMediumSinkFilter}
-              refrigerantType={refrigerantTypeFilter}
-              onRefrigerantType={setRefrigerantTypeFilter}
-              refrigerants={refrigerantFilter}
-              onToggleRefrigerant={(v) => setRefrigerantFilter((prev) => toggle(prev, v))}
-              hpLevels={hpLevelFilter}
-              onToggleHpLevel={(v) => setHpLevelFilter((prev) => toggle(prev, v))}
-              onSelectAll={() => setSelectedPoints([...filteredPoints])}
-              onClear={() => setSelectedPoints([])}
-              theoreticalCount={theoreticalCount}
-              showTheoretical={showTheoretical}
-              onShowTheoretical={setShowTheoretical}
-              sourceLimitedCount={sourceLimitedCount}
-              showSourceLimited={showSourceLimited}
-              onShowSourceLimited={setShowSourceLimited}
-              demandLimitedCount={demandLimitedCount}
-              showDemandLimited={showDemandLimited}
-              onShowDemandLimited={setShowDemandLimited}
-              feasibleCount={feasible_points.length}
-              shownCount={chartPoints.length}
-              copFormula={copFormula}
-              onOpenFormula={() => setFormulaOpen(true)}
-              trainingAvailable={trainingAvailable}
-              customModel={customCopModel}
-              onOpenTraining={() => setTrainingOpen(true)}
-              onOpenHeatPump={() => setHeatPumpOpen(true)}
-              onToggleCustomModel={(enabled) =>
-                customCopModel && setCustomCopModel({ ...customCopModel, enabled })
-              }
-            />
-
-            {/* Visual on the right */}
+            {/* The chart on the left. */}
             <div
               className="pa-opt-chart"
-              style={{ display: 'flex', minWidth: 0, overflow: 'hidden' }}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 12,
+                minWidth: 0,
+                overflow: 'hidden',
+              }}
             >
+              {/* Above the chart, in two lines: the filters with select/clear,
+                  then the COP source and the further options. */}
+              <HPIOptimizationFilters
+                lists={{
+                  options: filterOptions(feasible_points),
+                  mediumSink: mediumSinkFilter,
+                  onMediumSink: setMediumSinkFilter,
+                  refrigerantType: refrigerantTypeFilter,
+                  onRefrigerantType: setRefrigerantTypeFilter,
+                  refrigerants: refrigerantFilter,
+                  onToggleRefrigerant: (v) => setRefrigerantFilter((prev) => toggle(prev, v)),
+                  hpLevels: hpLevelFilter,
+                  onToggleHpLevel: (v) => setHpLevelFilter((prev) => toggle(prev, v)),
+                }}
+                isDark={isDark}
+                onSelectAll={() => setSelectedPoints([...filteredPoints])}
+                onClear={() => setSelectedPoints([])}
+                theoreticalCount={theoreticalCount}
+                showTheoretical={showTheoretical}
+                onShowTheoretical={setShowTheoretical}
+                sourceLimitedCount={sourceLimitedCount}
+                showSourceLimited={showSourceLimited}
+                onShowSourceLimited={setShowSourceLimited}
+                demandLimitedCount={demandLimitedCount}
+                showDemandLimited={showDemandLimited}
+                onShowDemandLimited={setShowDemandLimited}
+                feasibleCount={feasible_points.length}
+                shownCount={chartPoints.length}
+                copFormula={copFormula}
+                onOpenFormula={() => setFormulaOpen(true)}
+                trainingAvailable={trainingAvailable}
+                customModel={customCopModel}
+                onOpenTraining={() => setTrainingOpen(true)}
+                onToggleCustomModel={(enabled) =>
+                  customCopModel && setCustomCopModel({ ...customCopModel, enabled })
+                }
+              />
+
               <HPIOptimizationChart
                 originalGCC={original_gcc}
                 pocketlessSource={hpiOptimizationResult.pocketless_source}
@@ -246,6 +275,31 @@ export default function HPIOptimizationPanel() {
                 pinchTemperature={pinchResult.pinch_temperature}
                 profileMode={hpiOptimizationResult.profile_mode}
                 onOpenHeatPump={() => setHeatPumpOpen(true)}
+                pointTemps={(p) => ({
+                  process: processTemperatures(p.T_source, p.T_sink, tMin),
+                  pump: pumpTemperatures(
+                    p.T_source,
+                    p.T_sink,
+                    tMin,
+                    integration,
+                    circuitDt ?? tMin / 2
+                  ),
+                })}
+              />
+            </div>
+            {/* Right of the chart: how the pump is connected. */}
+            <div className="pa-opt-side">
+              <HeatPumpIntegration
+                point={boxedPoint}
+                tMin={tMin}
+                integration={integration}
+                onIntegration={connection.choose}
+                suggestion={connection.suggestion}
+                auto={connection.auto}
+                onFollowStreams={connection.followStreams}
+                onOpenDialog={() => setHeatPumpOpen(true)}
+                circuitDt={circuitDt}
+                onCircuitDt={setCircuitDt}
               />
             </div>
           </div>
@@ -255,7 +309,7 @@ export default function HPIOptimizationPanel() {
       {heatPumpOpen && boxedPoint && (
         <HeatPumpView
           // A new search gives a new point: start the view from it.
-          key={`${boxedPoint.refrigerant}|${boxedPoint.T_source}|${boxedPoint.T_sink}|${searchTemps.join()}`}
+          key={`${boxedPoint.refrigerant}|${boxedPoint.T_source}|${boxedPoint.T_sink}|${searchTemps.join()}|${integration}|${circuitDt}`}
           point={boxedPoint}
           pinchTemperature={pinchResult.pinch_temperature}
           tMin={tMin}
@@ -264,6 +318,8 @@ export default function HPIOptimizationPanel() {
           sinkProfile={hpiOptimizationResult.pocketless_sink}
           searchTemps={searchTemps}
           onSearchTemps={setSearchTemps}
+          integration={integration}
+          circuitDt={circuitDt}
           onClose={() => setHeatPumpOpen(false)}
         />
       )}

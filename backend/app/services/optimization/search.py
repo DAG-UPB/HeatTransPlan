@@ -18,6 +18,7 @@ from app.services.cop_training import model as trained
 from app.modules.pinch.streams import streams_input
 from app.services.optimization.alternatives import (
     _calculation_details,
+    integration_scale,
     _formula_alternative,
     SEARCH_DEFAULT,
     _carnot_reference,
@@ -81,7 +82,8 @@ def run_hpi_optimization(request: HPIOptimizationRequest | PinchResult) -> HPIOp
         recovery_pct = request.recovery_pct
         lang = request.lang
         search = tuple(request.search_temps)
-        scale = request.temp_scale
+        scale = (integration_scale(request.integration, pinch.T_min, request.circuit_dt)
+                 if request.integration else request.temp_scale)
     else:
         pinch = request
         profile_mode = "net_load"
@@ -97,7 +99,7 @@ def run_hpi_optimization(request: HPIOptimizationRequest | PinchResult) -> HPIOp
     inputs = model_inputs(pinch, search, scale)
     # On the "real" scale the grid (shifted, like the profiles) is moved to the
     # process temperatures before any model or operating window sees it.
-    gs = grid_offset(pinch, scale)
+    gs, gk = grid_offset(pinch, scale)
     if cop_model == "4t":
         alternatives = _four_temperature_alternatives(alternatives, pinch, search, scale)
     else:
@@ -107,7 +109,7 @@ def run_hpi_optimization(request: HPIOptimizationRequest | PinchResult) -> HPIOp
         # The two inlet temperatures the 4-temperature model saw at this point.
         if not alt.get("four_t"):
             return {}
-        e = inputs([t_src + gs], [t_snk - gs])
+        e = inputs([t_src + gs], [t_snk - gk])
         return {"T_vorlauf_quelle": float(e["source_in"][0]), "T_ruecklauf_senke": float(e["sink_in"][0])}
 
     # The technology archetypes ride through the same grid as the trained
@@ -225,7 +227,7 @@ def run_hpi_optimization(request: HPIOptimizationRequest | PinchResult) -> HPIOp
         # COP over the entire grid, from the model or from a user formula —
         # both expose the same (t_source, t_sink) -> array signature.
         T_quelle_model = T_quelle_flat - alt["deltaT_evap"] + gs
-        T_senke_model = T_senke_flat + alt["deltaT_cond"] - gs
+        T_senke_model = T_senke_flat + alt["deltaT_cond"] - gk
 
         # Only where this machine can run: the loop below rejects every other
         # point before it looks at the COP, and the model is most of the
@@ -265,7 +267,7 @@ def run_hpi_optimization(request: HPIOptimizationRequest | PinchResult) -> HPIOp
 
         for j, t_snk in enumerate(sink_grid):
             diag.candidates_total += 1
-            t_senke_model = t_snk + alt["deltaT_cond"] - gs
+            t_senke_model = t_snk + alt["deltaT_cond"] - gk
             if t_senke_model < alt["T_sink_min"] or t_senke_model > alt["T_sink_max"]:
                 diag.rejected_sink_range += 1
                 continue
@@ -329,7 +331,7 @@ def run_hpi_optimization(request: HPIOptimizationRequest | PinchResult) -> HPIOp
                     refrigerant_type=alt["refrigerant_type"],
                     hp_level=alt["hp_level"],
                     theoretical=alt.get("theoretical", False),
-                    calculation_details=_calculation_details(alt, t_src_exact + gs, t_snk - gs),
+                    calculation_details=_calculation_details(alt, t_src_exact + gs, t_snk - gk),
                     **extra_temps(alt, t_src_exact, t_snk),
                 )
                 feasible_points.append(pt)
@@ -387,7 +389,7 @@ def run_hpi_optimization(request: HPIOptimizationRequest | PinchResult) -> HPIOp
                 hp_level=alt["hp_level"],
                 theoretical=alt.get("theoretical", False),
                 calculation_details=_calculation_details(
-                    alt, float(t_src_valid[idx]) + gs, t_snk - gs
+                    alt, float(t_src_valid[idx]) + gs, t_snk - gk
                 ),
                 **extra_temps(alt, float(t_src_valid[idx]), t_snk),
             )

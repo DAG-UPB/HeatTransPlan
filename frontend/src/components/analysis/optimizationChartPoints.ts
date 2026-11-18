@@ -100,9 +100,17 @@ export function thinnedPoints(
 const RUNNERS_UP = 3;
 
 /** Hover text for every drawn point. */
+/** A point's temperatures by name: the process's (real) one and the one the
+ *  heat pump reaches (the model's input; ± the water circuit). */
+export type PointTemps = (p: OptimizedIntegrationPoint) => {
+  process: { source: number; sink: number };
+  pump: { source: number; sink: number };
+};
+
 export function stackedHoverText(
   drawn: OptimizedIntegrationPoint[],
-  t: TFunction
+  t: TFunction,
+  temps?: PointTemps
 ): (p: OptimizedIntegrationPoint, side: 'sink' | 'source') => string {
   // Every candidate at one sink temperature carries the same duty, so they all
   // land on the same pixel. Plotly's 'closest' hovermode breaks that tie by
@@ -131,15 +139,28 @@ export function stackedHoverText(
     const qSource = (x: OptimizedIntegrationPoint) => (x.Q_demand * (x.COP - 1)) / x.COP;
     const sym = (key: string) => formulaHtml(t(`optimization.symbols.${key}`));
 
+    // Three names, three temperatures: T* where the point sits on the curve,
+    // the process temperature, and what the heat pump reaches (model input).
+    const tLines = (s: 'sink' | 'source') => {
+      const star = s === 'sink' ? best.T_sink : best.T_source;
+      if (!temps) return `${sym(s === 'sink' ? 't_sink' : 't_source')}: ${star.toFixed(1)} °C<br>`;
+      const v = temps(best);
+      const pumpSym = s === 'sink' ? 'T<sub>Sink,out</sub>' : 'T<sub>Source,out</sub>';
+      return (
+        `T* (${t('optimization.hover_curve')}): ${star.toFixed(1)} °C<br>` +
+        `${t('optimization.hover_process')}: ${v.process[s].toFixed(1)} °C<br>` +
+        `${pumpSym} (${t('optimization.hover_pump')}): ${v.pump[s].toFixed(1)} °C<br>`
+      );
+    };
     const head =
       side === 'sink'
         ? `<b>${best.refrigerant} — ${kind}</b><br>` +
-          `${sym('t_sink')}: ${best.T_sink.toFixed(1)} °C<br>` +
+          tLines('sink') +
           `${sym('q_sink')}: ${best.Q_demand.toFixed(1)} kW` +
           `${best.source_limited && best.Q_demand_total ? ` ${t('optimization.hover_of_total', { total: best.Q_demand_total.toFixed(1) })}` : ''}<br>` +
           `COP: ${best.COP.toFixed(2)}`
         : `<b>${best.refrigerant} — ${kind}</b><br>` +
-          `${sym('t_source')}: ${best.T_source.toFixed(1)} °C<br>` +
+          tLines('source') +
           `${sym('q_source')}: ${qSource(best).toFixed(1)} kW<br>` +
           `COP: ${best.COP.toFixed(2)}` +
           `${best.demand_limited ? `<br>${t('optimization.hover_demand_limited')}` : ''}`;

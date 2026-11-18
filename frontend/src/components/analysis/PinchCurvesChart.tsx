@@ -12,6 +12,7 @@ import { pairedTempRange } from './pairedTempRange';
 import { regionTraces } from './pinchRegions';
 import { atRecoveryShare } from './recoveryShare';
 import { formatDe } from '../../utils/numberFormat';
+import { COLD, HOT } from '../../utils/streamColors';
 import { hAtT, shiftedRange, tempUnderMouse, usePinchLink } from '../../store/pinchLinkStore';
 
 const LINKED = ['surplus', 'deficit', 'recovery'];
@@ -78,7 +79,7 @@ export default function PinchCurvesChart() {
       name: t('analysis.charts.heat_sources'),
       meta: 'hot',
       legendrank: 1,
-      line: { color: 'red', width: 2 },
+      line: { color: HOT, width: 2 },
       marker: { size: 6 },
     },
     {
@@ -88,7 +89,7 @@ export default function PinchCurvesChart() {
       name: t('analysis.charts.heat_sinks'),
       meta: 'cold',
       legendrank: 2,
-      line: { color: 'blue', width: 2 },
+      line: { color: COLD, width: 2 },
       marker: { size: 6 },
     },
   ];
@@ -126,6 +127,7 @@ export default function PinchCurvesChart() {
     const dh = pinchResult.heat_cascade[i]?.deltaH ?? 0;
     const color = dh > 0 ? 'red' : dh < 0 ? 'blue' : 'gray';
     const keyed = color === 'gray' ? null : (color as 'red' | 'blue');
+    const shade = keyed === 'red' ? HOT : keyed === 'blue' ? COLD : 'gray';
     // Only the first segment of a colour carries the legend entry.
     const showThis = keyed !== null && !legendShown[keyed];
     if (keyed) legendShown[keyed] = true;
@@ -133,8 +135,8 @@ export default function PinchCurvesChart() {
       x: [gccH[i], gccH[i + 1]],
       y: [gccT[i], gccT[i + 1]],
       mode: 'lines+markers',
-      line: { color, width: 2 },
-      marker: { size: 6, color },
+      line: { color: shade, width: 2 },
+      marker: { size: 6, color: shade },
       name: keyed === 'red' ? t('analysis.charts.gcc_surplus') : t('analysis.charts.gcc_deficit'),
       showlegend: showThis,
       // Every segment of a colour shares the key, so its legend entry hides them all.
@@ -188,7 +190,7 @@ export default function PinchCurvesChart() {
         x: source.H.map((h) => -h),
         y: source.T,
         mode: 'lines+markers',
-        line: { color: 'red', width: 2 },
+        line: { color: HOT, width: 2 },
         marker: { size: 6 },
         name: t('analysis.charts.source_profile'),
         legendrank: 3,
@@ -199,7 +201,7 @@ export default function PinchCurvesChart() {
         x: sink.H,
         y: sink.T,
         mode: 'lines+markers',
-        line: { color: 'blue', width: 2 },
+        line: { color: COLD, width: 2 },
         marker: { size: 6 },
         name: t('analysis.charts.sink_profile'),
         legendrank: 3,

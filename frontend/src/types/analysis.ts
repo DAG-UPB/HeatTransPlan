@@ -230,6 +230,10 @@ export interface CopPointRequest {
   T_sink_out: number;
   /** ΔTmin: Carnot reads the real temperatures, ΔTmin/2 off these. */
   delta_t_min?: number;
+  /** The temperatures are moved to what the pump sees in this case first. */
+  integration?: Integration;
+  /** What a water circuit costs on its side, in K (ΔTmin/2 when not given). */
+  circuit_dt?: number;
   /** The optimization's profiles and where the point stands on them: the
    *  answer then carries the balance of waste heat and demand. */
   source_profile?: Profile;
@@ -279,6 +283,17 @@ export type CopModel = '2t' | '4t';
 /** A heat pump temperature the optimization can search along its profile. */
 export type SearchTemp = 'source_in' | 'source_out' | 'sink_in' | 'sink_out';
 
+/** How the heat pump is connected to the process (EUSI sketch). direct: the
+ *  streams run through evaporator and condenser; indirect_*: a water circuit
+ *  with one more heat exchanger on that side, which costs one more ΔTmin. */
+export type Integration = 'direct' | 'indirect_sink' | 'indirect_source' | 'indirect_both';
+export const INTEGRATIONS: Integration[] = [
+  'direct',
+  'indirect_sink',
+  'indirect_source',
+  'indirect_both',
+];
+
 export interface HPIOptimizationRequest {
   pinch_result: PinchResult;
   profile_mode?: ProfileMode;
@@ -291,6 +306,8 @@ export interface HPIOptimizationRequest {
   lang?: string;
   /** The temperatures searched along the profiles; the rest sit at the pinch. */
   search_temps?: SearchTemp[];
+  integration?: Integration;
+  circuit_dt?: number;
 }
 
 export interface HPIOptimizationResult {

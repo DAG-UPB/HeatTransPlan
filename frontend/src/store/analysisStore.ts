@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import type {
   CopFormulaSpec,
   SearchTemp,
+  Integration,
   EnergyDemandLocal,
   OptimizedIntegrationPoint,
   HPIOptimizationResult,
@@ -53,6 +54,11 @@ interface AnalysisStore {
   customCopModel: CustomCopModelSpec | null;
   /** The heat pump temperatures the optimization searches (heat pump view). */
   searchTemps: SearchTemp[];
+  /** How the heat pump is connected, as picked by the user; null follows the
+   *  case the selected streams suggest (hooks/useIntegration). */
+  integration: Integration | null;
+  /** What a water circuit costs on its side, in K; null = ΔTmin/2. */
+  circuitDt: number | null;
 
   // Results from backend
   pinchResult: PinchResult | null;
@@ -108,6 +114,8 @@ interface AnalysisStore {
   setCopFormula: (formula: CopFormulaSpec | null) => void;
   setCustomCopModel: (model: CustomCopModelSpec | null) => void;
   setSearchTemps: (temps: SearchTemp[]) => void;
+  setIntegration: (integration: Integration | null) => void;
+  setCircuitDt: (circuitDt: number | null) => void;
   setPinchResult: (result: PinchResult | null) => void;
   setHPIResult: (result: HPIResult | null) => void;
   setHPIOptimizationResult: (result: HPIOptimizationResult | null) => void;
@@ -178,6 +186,8 @@ export const useAnalysisStore = create<AnalysisStore>((set) => ({
   // The 2-temperature model is the standard; the 4-temperature one is offered next to it.
   // Source out and sink out follow the search; source in and sink in sit at the pinch.
   searchTemps: ['source_out', 'sink_out'],
+  integration: null,
+  circuitDt: null,
   // Shifted once, the literature's convention for utilities on the GCC.
   pinchResult: null,
   hpiResult: null,
@@ -275,6 +285,8 @@ export const useAnalysisStore = create<AnalysisStore>((set) => ({
   setCopFormula: (formula) => set({ copFormula: formula }),
   setCustomCopModel: (model) => set({ customCopModel: model }),
   setSearchTemps: (temps) => set({ searchTemps: temps }),
+  setIntegration: (integration) => set({ integration }),
+  setCircuitDt: (circuitDt) => set({ circuitDt }),
 
   setPinchResult: (result) => {
     set((s) => {

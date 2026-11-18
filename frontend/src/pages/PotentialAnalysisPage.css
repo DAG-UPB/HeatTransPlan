@@ -349,17 +349,87 @@
   flex-direction: column;
   min-width: 200px;
 }
+/* Left of the chart: how the pump is connected (HeatPumpIntegration), then
+   the filters. */
+.pa-opt-side {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* The filters as one row above the table: the four selects, the selection
+   buttons with the counts, the COP source; it wraps when narrow. */
+.pa-opt-filters-row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+  font-size: 0.75rem;
+}
+/* Small, under the drawing. */
+.pa-opt-filters-row label {
+  font-size: 0.72rem !important;
+  margin-bottom: 0.15rem !important;
+}
+.pa-opt-filters-row .cf-trigger {
+  padding: 4px 8px;
+  font-size: 0.72rem;
+  min-height: 0;
+}
+.pa-opt-filters-row > .pa-opt-list {
+  flex: 1 1 80px;
+  min-width: 0;
+}
+.pa-opt-filters-row > .pa-opt-list select,
+.pa-opt-filters-row > .pa-opt-list .cf-trigger,
+.pa-opt-filters-row > .pa-opt-list button {
+  width: 100%;
+  min-width: 0;
+}
+/* Select all / clear stay on the filters' line, at the bottom of the fields. */
+.pa-opt-filters-row > .pa-opt-filter-actions {
+  flex: 0 0 auto;
+  align-self: flex-end;
+}
+.pa-opt-filter-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+/* Line break between the filters and the COP source line. */
+.pa-opt-filters-row > .pa-opt-break {
+  flex: 0 0 100%;
+  height: 0;
+}
+.pa-opt-filters-row .cf-cop-row {
+  flex: 1 1 auto;
+}
+/* Label, (i) and both buttons on one line. */
+.pa-opt-filters-row .cf-cop-row .cf-trigger-block {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.pa-opt-filters-row .cf-cop-row .cf-trigger-head {
+  margin-bottom: 0;
+}
+.pa-opt-filters-row .cf-cop-row .cf-trigger-row {
+  flex: 1 1 260px;
+}
+.pa-opt-filters-row > details {
+  flex: 0 0 auto;
+}
+.pa-opt-filters-row > details[open] {
+  flex: 1 1 100%;
+}
 .pa-opt-chart {
   min-width: 0;
-  /* Filters keep their natural width on the left; the slack falls between. */
+  /* The chart a bit narrower, so the upright heat pump drawing gets room. */
   flex: 0 0 auto;
-  /* Right-aligned so this plot lines up with the GCC chart of the HPI block
-     above. That chart's column is 65% - 16px wide, but it spends 220px of it
-     on a left gutter for its legend against this one's 60px axis margin, so
-     the box here is a further 160px narrower and the two plotting areas end
-     up exactly the same width and in the same place. */
-  width: calc(65% - 176px);
-  margin-left: auto;
+  width: calc(44% - 12px);
 }
 
 /* ---------- Map ---------- */
@@ -1277,6 +1347,10 @@
 
   .pa-opt-filters {
     min-width: 0;
+    width: 100%;
+  }
+
+  .pa-opt-side {
     width: 100%;
   }
 

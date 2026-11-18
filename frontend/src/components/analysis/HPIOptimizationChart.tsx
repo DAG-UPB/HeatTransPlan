@@ -6,11 +6,13 @@ import type { OptimizedIntegrationPoint } from '../../types/analysis';
 import HPIOptimizationChartHelp from './HPIOptimizationChartHelp';
 import { heatPumpSchematic } from './hpSchematic';
 import { formulaHtml } from '../../utils/formulaHtml';
+import { COLD, COLD_LIGHT, HOT, HOT_LIGHT } from '../../utils/streamColors';
 import {
   activePointsOf,
   boxPointsOf,
   stackedHoverText,
   thinnedPoints,
+  type PointTemps,
 } from './optimizationChartPoints';
 
 interface Props {
@@ -26,6 +28,8 @@ interface Props {
   profileMode?: string;
   /** Clicking the heat pump's 💡 opens the heat pump view. */
   onOpenHeatPump?: () => void;
+  /** The process and heat pump temperatures of a point, for the hover. */
+  pointTemps?: PointTemps;
 }
 
 export default function HPIOptimizationChart({
@@ -39,6 +43,7 @@ export default function HPIOptimizationChart({
   pinchTemperature,
   profileMode = 'net_load',
   onOpenHeatPump,
+  pointTemps,
 }: Props) {
   const { t } = useTranslation();
   const theme = useUIStore((s) => s.theme);
@@ -53,16 +58,16 @@ export default function HPIOptimizationChart({
   // read as background rather than competing with it.
   // Plain red and blue, the same two the composite and GCC charts use, so a
   // source curve reads as the same thing in every chart on the page.
-  const SOURCE_SOFT = 'red';
-  const SINK_SOFT = 'blue';
+  const SOURCE_SOFT = HOT;
+  const SINK_SOFT = COLD;
   const EL_SOFT = isDark ? '#10B981' : '#059669';
   const HP_STROKE = isDark ? '#A78BFA' : '#7C3AED';
   const HP_FILL = isDark ? 'rgba(49,46,129,0.75)' : 'rgba(237,233,254,0.95)';
 
   // Muted versions for the two profile CURVES only — the data points keep the
   // strong colours, since they are what the chart is read for.
-  const SOURCE_BG = isDark ? '#7F3F3F' : '#E9A8A8';
-  const SINK_BG = isDark ? '#3B5480' : '#A8BFE4';
+  const SOURCE_BG = isDark ? '#7F3F3F' : HOT_LIGHT;
+  const SINK_BG = isDark ? '#3B5480' : COLD_LIGHT;
 
   const gccH = originalGCC.H || [];
   const gccT = originalGCC.T || [];
@@ -77,7 +82,7 @@ export default function HPIOptimizationChart({
     selectedPoints,
     maxQPoint
   );
-  const stackedHover = stackedHoverText([...filteredPoints, ...theoreticalPoints], t);
+  const stackedHover = stackedHoverText([...filteredPoints, ...theoreticalPoints], t, pointTemps);
 
   const traces: any[] = [];
 
@@ -234,10 +239,25 @@ export default function HPIOptimizationChart({
   // Legend entries for the point symbols: one per kind, not per refrigerant,
   // drawn empty so they only explain what the markers above mean.
   const legendOnly = (name: string, marker: object) =>
-    traces.push({ x: [null], y: [null], mode: 'markers' as const, name, marker, hoverinfo: 'skip' });
+    traces.push({
+      x: [null],
+      y: [null],
+      mode: 'markers' as const,
+      name,
+      marker,
+      hoverinfo: 'skip',
+    });
   if (filteredPoints.length > 0) {
-    legendOnly(t('analysis.charts.legend_sink_point'), { size: 7, color: SINK_SOFT, symbol: 'circle' });
-    legendOnly(t('analysis.charts.legend_source_point'), { size: 7, color: SOURCE_SOFT, symbol: 'circle' });
+    legendOnly(t('analysis.charts.legend_sink_point'), {
+      size: 7,
+      color: SINK_SOFT,
+      symbol: 'circle',
+    });
+    legendOnly(t('analysis.charts.legend_source_point'), {
+      size: 7,
+      color: SOURCE_SOFT,
+      symbol: 'circle',
+    });
     legendOnly(t('analysis.charts.legend_partial'), {
       size: 7,
       color: 'gray',
@@ -246,7 +266,11 @@ export default function HPIOptimizationChart({
     });
   }
   if (theoreticalPoints.length > 0) {
-    legendOnly(t('analysis.charts.legend_theoretical'), { size: 7, color: 'gray', symbol: 'diamond' });
+    legendOnly(t('analysis.charts.legend_theoretical'), {
+      size: 7,
+      color: 'gray',
+      symbol: 'diamond',
+    });
   }
 
   // Trace 3: Selected Points (if any, otherwise maxQ point)
@@ -320,16 +344,15 @@ export default function HPIOptimizationChart({
       titlefont: { color: isDark ? '#F8FAFC' : '#1A1C1E' },
     },
     yaxis: {
-      title: { text: t('analysis.charts.shifted_temp') },
+      title: { text: t('analysis.charts.shifted_temp_star') },
       automargin: true,
       rangemode: 'tozero',
       gridcolor: isDark ? '#334155' : '#E2E8F0',
       tickfont: { color: isDark ? '#94A3B8' : '#5F6368' },
       titlefont: { color: isDark ? '#F8FAFC' : '#1A1C1E' },
     },
-    // Taller than the HPI chart above: this one carries the whole solution
-    // cloud plus the archetype curves, which need the vertical room.
-    height: 700,
+    // Tall, next to the upright heat pump drawing.
+    height: 820,
     paper_bgcolor: 'rgba(0,0,0,0)',
     plot_bgcolor: 'rgba(0,0,0,0)',
     // Plain axis margin.

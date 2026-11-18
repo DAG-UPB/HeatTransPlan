@@ -123,21 +123,72 @@ def _four_t_frame(alt, source_in, source_out, sink_in, sink_out):
 TEMPERATURES = ("source_in", "source_out", "sink_in", "sink_out")
 SEARCH_DEFAULT = ("source_out", "sink_out")
 
-#: Temperature scale the models see, as (fixed, grid) offsets in ΔTmin/2 on the
-#: source side; the sink side mirrors them.
+#: Temperature scale the models see, as offsets in ΔTmin/2:
+#: (source fixed, source grid, sink fixed, sink grid). A source temperature
+#: gets k · ΔTmin/2 added, a sink temperature k · ΔTmin/2 subtracted.
 #:   double   fixed at pinch − ΔTmin/2 / pinch + ΔTmin/2 on top of the shifted
 #:            grid: the ΔTmin/2 counted twice (the original behaviour)
 #:   shifted  fixed at the pinch itself, grid as is: shifted once, the
 #:            literature's convention for utilities on the GCC
 #:   real     the process streams' own temperatures: source + ΔTmin/2,
 #:            sink − ΔTmin/2, fixed and grid alike
-TEMP_SCALES = {"double": (-1.0, 0.0), "shifted": (0.0, 0.0), "real": (1.0, 1.0)}
+#: and the four ways to connect the heat pump (INTEGRATIONS), as in the EUSI
+#: sketch (data/EUSI_Skizze_Temperaturen.pptx). Direct: the process streams
+#: run through evaporator and condenser, so the pump works at the process's own
+#: (real) temperatures, T_Source,out = T*_Source + ΔTmin/2 and T_Sink,out =
+#: T*_Sink − ΔTmin/2 (steam on the sink side is direct too: the condenser
+#: raises the steam itself). Indirect on a side: a water circuit with one more
+#: heat exchanger in between costs another ΔTmin/2 there, the pump has to reach
+#: the process requirement ± ΔTmin/2 = T*: e.g. 108 °C needed → 113 °C.
+TEMP_SCALES = {
+    "double": (-1.0, 0.0, -1.0, 0.0),
+    "shifted": (0.0, 0.0, 0.0, 0.0),
+    "real": (1.0, 1.0, 1.0, 1.0),
+    "direct": (1.0, 1.0, 1.0, 1.0),
+    "indirect_sink": (1.0, 1.0, 0.0, 0.0),
+    "indirect_source": (0.0, 0.0, 1.0, 1.0),
+    "indirect_both": (0.0, 0.0, 0.0, 0.0),
+}
+INTEGRATIONS = ("direct", "indirect_sink", "indirect_source", "indirect_both")
+
+
+def integration_scale(integration, delta_t_min, circuit_dt=None):
+    """An integration case as a scale in K (fixed source, grid source, fixed
+    sink, grid sink): a direct side at the process temperature (ΔTmin/2 off
+    the shifted scale), a side with a water circuit circuit_dt beyond that
+    (ΔTmin/2 by default, so T* itself; any other value can be set)."""
+    half = float(delta_t_min) / 2.0
+    extra = half if circuit_dt is None else float(circuit_dt)
+    src = half - (extra if integration in ("indirect_source", "indirect_both") else 0.0)
+    snk = half - (extra if integration in ("indirect_sink", "indirect_both") else 0.0)
+    return (src, src, snk, snk)
+
+
+def _offsets(scale, half):
+    """The scale's four offsets in K: a named scale counts in ΔTmin/2, a
+    tuple (from integration_scale) is already in K."""
+    if isinstance(scale, tuple):
+        return scale
+    return tuple(k * half for k in TEMP_SCALES[scale])
+
+
+def _is_integration(scale):
+    return isinstance(scale, tuple) or scale in INTEGRATIONS
 
 
 def grid_offset(pinch, scale="double"):
-    """What the optimizer adds to a grid source temperature (and subtracts from
-    a sink one) before any model sees it."""
-    return TEMP_SCALES[scale][1] * float(pinch.T_min) / 2.0
+    """What the optimizer adds to a grid source temperature and subtracts from
+    a grid sink one before any model sees it: (source, sink) in K."""
+    k = _offsets(scale, float(pinch.T_min) / 2.0)
+    return k[1], k[3]
+
+
+def fixed_temperatures(pinch, scale="double"):
+    """Where the temperatures that do not follow the search sit: the pinch,
+    moved by the scale's fixed offsets. {"source": …, "sink": …} in °C."""
+    k = _offsets(scale, float(pinch.T_min) / 2.0)
+    p = float(pinch.pinch_temperature)
+    return {"source": p + k[0], "sink": p - k[2]}
 
 
 def model_inputs(pinch, search=SEARCH_DEFAULT, scale="double"):
@@ -147,8 +198,7 @@ def model_inputs(pinch, search=SEARCH_DEFAULT, scale="double"):
     already on `scale`; a fixed one sits at the pinch, moved by the scale's
     fixed offset (TEMP_SCALES). The default searches source out and sink out.
     """
-    k = TEMP_SCALES[scale][0] * float(pinch.T_min) / 2.0
-    fixed = {"source": float(pinch.pinch_temperature) + k, "sink": float(pinch.pinch_temperature) - k}
+    fixed = fixed_temperatures(pinch, scale)
 
     def inputs(t_src, t_snk):
         grid = {"source": np.asarray(t_src, dtype=float), "sink": np.asarray(t_snk, dtype=float)}
@@ -200,12 +250,16 @@ SOURCE_SPREAD = (5.0, 10.0)
 SINK_SPREAD = (10.0, 60.0)
 
 
-def cop_at(refrigerant, medium_sink, t_source_in, t_source_out, t_sink_in, t_sink_out, delta_t_min=0.0):
+def cop_at(refrigerant, medium_sink, t_source_in, t_source_out, t_sink_in, t_sink_out, delta_t_min=0.0,
+           integration=None, circuit_dt=None):
     """One operating point rated every way the optimization can: both trained
     models and the Carnot reference, with what falls outside the training data.
 
     Temperatures in °C on the scale the optimization uses (shifted). Carnot
     reads sink out and source out at the real temperatures, ΔTmin/2 off them.
+    With an integration (INTEGRATIONS) all four are first moved to what the
+    heat pump sees in that case, and Carnot reads the same two the model does
+    (with a water circuit: T* on that side, e.g. 113 instead of 108).
     Raises KeyError for a refrigerant/medium the models do not know.
     """
     from app.modules.heat_pump_integration.heat_pump_integration import carnot_cop
@@ -215,10 +269,16 @@ def cop_at(refrigerant, medium_sink, t_source_in, t_source_out, t_sink_in, t_sin
     if alt is None:
         raise KeyError(f"No trained heat pump {refrigerant} with sink medium {medium_sink}.")
 
+    real_sink, real_source = t_sink_out - delta_t_min / 2.0, t_source_out + delta_t_min / 2.0
+    if integration is not None:
+        k = integration_scale(integration, delta_t_min, circuit_dt)
+        t_source_in, t_source_out = t_source_in + k[0], t_source_out + k[1]
+        t_sink_in, t_sink_out = t_sink_in - k[2], t_sink_out - k[3]
     cop_2t = float(alt["cop_fn"]([t_source_out], [t_sink_out])[0])
     cop_4t = float(_model_4t().predict(
         _four_t_frame(alt, [t_source_in], [t_source_out], [t_sink_in], [t_sink_out]))[0])
-    real_sink, real_source = t_sink_out - delta_t_min / 2.0, t_source_out + delta_t_min / 2.0
+    if integration is not None:
+        real_sink, real_source = t_sink_out, t_source_out
     lift = real_sink - real_source
     carnot = float(carnot_cop(real_sink, lift)) if lift > 0 else None
 
@@ -336,8 +396,9 @@ def _theoretical_alternatives():
 
 def _carnot_reference(alternatives, pinch, search=SEARCH_DEFAULT, scale="double"):
     """The Carnot reference: 50 % of T_sink,out / (T_sink,out − T_source,out),
-    both at the process streams' real temperatures (shifted ∓ ΔTmin/2), whatever
-    the models see. Example 1: 0.5 × (108.0 + 273.15) / (108.0 − 63.6) = 4.29.
+    both at the process streams' real temperatures (shifted ∓ ΔTmin/2) for the
+    old temp scales; for an integration case (INTEGRATIONS) at the very
+    temperatures the models see, water circuit included. Example 1: 0.5 × (108.0 + 273.15) / (108.0 − 63.6) = 4.29.
     The other archetypes stay only where they beat that line; elsewhere -1
     makes the optimiser drop them.
     """
@@ -345,17 +406,22 @@ def _carnot_reference(alternatives, pinch, search=SEARCH_DEFAULT, scale="double"
         HP_COP_FORMULAS, carnot_cop,
     )
 
-    # The grid reaches cop_fn grid_offset off the shifted scale; real sits ΔTmin/2 off it.
-    off = float(pinch.T_min) / 2.0 - grid_offset(pinch, scale)
+    # The grid reaches cop_fn grid_offset off the shifted scale; real sits
+    # ΔTmin/2 off it, whatever the scale or the way the pump is connected.
+    gs_src, gs_snk = grid_offset(pinch, scale)
+    half = float(pinch.T_min) / 2.0
+    off_src, off_snk = half - gs_src, half - gs_snk
+    if _is_integration(scale):
+        off_src = off_snk = 0.0
 
     def carnot(t_src, t_snk):
-        t_snk = np.asarray(t_snk, dtype=float) - off
-        lift = t_snk - (np.asarray(t_src, dtype=float) + off)
+        t_snk = np.asarray(t_snk, dtype=float) - off_snk
+        lift = t_snk - (np.asarray(t_src, dtype=float) + off_src)
         with np.errstate(all="ignore"):
             return np.where(lift > 0, carnot_cop(t_snk, lift), -1.0)
 
     def formula(t_sink, dt):
-        sink, source = t_sink - off, t_sink - dt + off
+        sink, source = t_sink - off_snk, t_sink - dt + off_src
         return HP_COP_FORMULAS["Carnot"](sink, sink - source)
 
     def beats_carnot(fn):

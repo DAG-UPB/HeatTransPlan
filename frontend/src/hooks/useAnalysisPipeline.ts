@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { runHPI, runHPIOptimization, runPinch, runStatusQuo } from '../api/analysis';
 import { useAnalysisStore } from '../store/analysisStore';
 import { useProjectStore } from '../store/projectStore';
+import { useIntegration } from './useIntegration';
 import type { PinchStream } from '../types/analysis';
 import { selectedStreams as streamsOfSelection } from '../utils/streamUtils';
 
@@ -40,6 +41,8 @@ export function useAnalysisPipeline() {
   const copFormula = useAnalysisStore((s) => s.copFormula);
   const customCopModel = useAnalysisStore((s) => s.customCopModel);
   const searchTemps = useAnalysisStore((s) => s.searchTemps);
+  const { integration } = useIntegration();
+  const circuitDt = useAnalysisStore((s) => s.circuitDt);
 
   const [pinchError, setPinchError] = useState<string | null>(null);
   const [, setHPIError] = useState<string | null>(null);
@@ -134,7 +137,7 @@ export function useAnalysisPipeline() {
     if (!pinchResult) return;
     runHPIOptimizationAnalysis(pinchResult);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [copFormula, customCopModel, recoveryPct, searchTemps]);
+  }, [copFormula, customCopModel, recoveryPct, searchTemps, integration, circuitDt]);
 
   // The newest request of each kind. The server answers them in parallel, so an
   // older one can come back last; only the newest may change the page.
@@ -194,6 +197,8 @@ export function useAnalysisPipeline() {
           custom_cop_model: customCopModel,
           recovery_pct: recoveryPct,
           search_temps: searchTemps,
+          integration,
+          circuit_dt: circuitDt ?? undefined,
           lang: i18n.language,
         });
         if (run === latest.current.opt) setHPIOptimizationResult(result);
@@ -205,7 +210,16 @@ export function useAnalysisPipeline() {
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [profileMode, copFormula, customCopModel, recoveryPct, searchTemps, i18n.language]
+    [
+      profileMode,
+      copFormula,
+      customCopModel,
+      recoveryPct,
+      searchTemps,
+      integration,
+      circuitDt,
+      i18n.language,
+    ]
   );
 
   // Run status-quo analysis

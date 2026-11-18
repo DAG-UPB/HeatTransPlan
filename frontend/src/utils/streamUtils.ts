@@ -160,3 +160,50 @@ export function selectedStreams(
   }
   return result;
 }
+
+/** Why a way of connecting the heat pump is suggested (see suggestIntegration). */
+export type IntegrationReason = 'sink_steam' | 'sink_many' | 'source_not_water';
+
+/** The way of connecting the heat pump the selected streams call for. Sink
+ *  side (the streams heated): more than one stream needs a water circuit
+ *  (indirect sink); steam there stays direct, the pump's condenser raising the
+ *  steam (drawn as the process's evaporator; listed as a reason only). Source side (the streams cooled): anything
+ *  but water needs one too (indirect source). Both: indirect on both sides.
+ *  Only a suggestion; the user can pick another case. */
+export function suggestIntegration(
+  processes: ProcessNode[],
+  selection: Record<string, boolean>
+): {
+  integration: 'direct' | 'indirect_sink' | 'indirect_source' | 'indirect_both';
+  reasons: IntegrationReason[];
+} {
+  const hot: Stream[] = [];
+  const cold: Stream[] = [];
+  for (const [key, selected] of Object.entries(selection)) {
+    if (!selected || !key.startsWith('stream_')) continue;
+    const parts = key.split('_');
+    if (!/^\d+$/.test(parts[1] ?? '') || !/^\d+$/.test(parts[2] ?? '')) continue;
+    const stream = processes[parseInt(parts[1], 10)]?.streams?.[parseInt(parts[2], 10)];
+    if (!stream) continue;
+    const info = getStreamInfo(stream);
+    if (info.tin === null || info.tout === null || info.CP === null) continue;
+    (info.tin > info.tout ? hot : cold).push(stream);
+  }
+  const reasons: IntegrationReason[] = [];
+  if (cold.some((s) => s.type === 'steam')) reasons.push('sink_steam');
+  if (cold.length > 1) reasons.push('sink_many');
+  if (hot.some((s) => (s.type ?? 'water') !== 'water')) reasons.push('source_not_water');
+  const sink = reasons.includes('sink_many');
+  const source = reasons.includes('source_not_water');
+  return {
+    integration:
+      sink && source
+        ? 'indirect_both'
+        : sink
+          ? 'indirect_sink'
+          : source
+            ? 'indirect_source'
+            : 'direct',
+    reasons,
+  };
+}

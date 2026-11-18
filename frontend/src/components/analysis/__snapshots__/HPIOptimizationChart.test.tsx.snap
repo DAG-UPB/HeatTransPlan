@@ -2,7 +2,7 @@
 
 exports[`HPIOptimizationChart > draws German the same 1`] = `
 "{
- "data": "[45 items 2f02de02]",
+ "data": "[45 items a75e7d82]",
  "layout": {
   "title": {
    "text": "Optimierung - Realisierbare Wärmepumpenlösungen",
@@ -26,7 +26,7 @@ exports[`HPIOptimizationChart > draws German the same 1`] = `
   },
   "yaxis": {
    "title": {
-    "text": "Verschobene Temperatur in °C"
+    "text": "Verschobene Temperatur T* in °C"
    },
    "automargin": true,
    "rangemode": "tozero",
@@ -38,7 +38,7 @@ exports[`HPIOptimizationChart > draws German the same 1`] = `
     "color": "#1A1C1E"
    }
   },
-  "height": 700,
+  "height": 820,
   "paper_bgcolor": "rgba(0,0,0,0)",
   "plot_bgcolor": "rgba(0,0,0,0)",
   "margin": {
@@ -167,7 +167,7 @@ exports[`HPIOptimizationChart > draws German the same 1`] = `
     "yshift": -2,
     "font": {
      "size": 10,
-     "color": "red"
+     "color": "#DC2626"
     }
    },
    {
@@ -184,7 +184,7 @@ exports[`HPIOptimizationChart > draws German the same 1`] = `
     "yshift": 2,
     "font": {
      "size": 10,
-     "color": "blue"
+     "color": "#2563EB"
     }
    },
    {
@@ -200,7 +200,7 @@ exports[`HPIOptimizationChart > draws German the same 1`] = `
     "arrowhead": 3,
     "arrowsize": 1.4,
     "arrowwidth": 2,
-    "arrowcolor": "blue",
+    "arrowcolor": "#2563EB",
     "standoff": 8,
     "text": ""
    },
@@ -217,7 +217,7 @@ exports[`HPIOptimizationChart > draws German the same 1`] = `
     "arrowhead": 3,
     "arrowsize": 1.4,
     "arrowwidth": 2,
-    "arrowcolor": "red",
+    "arrowcolor": "#DC2626",
     "standoff": 23,
     "text": ""
    },
@@ -250,7 +250,7 @@ exports[`HPIOptimizationChart > draws German the same 1`] = `
 
 exports[`HPIOptimizationChart > draws a selection the same 1`] = `
 "{
- "data": "[51 items 5adcc7e6]",
+ "data": "[51 items f157b0e9]",
  "layout": {
   "title": {
    "text": "Optimization - Feasible Heat Pump Solutions",
@@ -274,7 +274,7 @@ exports[`HPIOptimizationChart > draws a selection the same 1`] = `
   },
   "yaxis": {
    "title": {
-    "text": "Shifted Temperature in °C"
+    "text": "Shifted temperature T* in °C"
    },
    "automargin": true,
    "rangemode": "tozero",
@@ -286,7 +286,7 @@ exports[`HPIOptimizationChart > draws a selection the same 1`] = `
     "color": "#1A1C1E"
    }
   },
-  "height": 700,
+  "height": 820,
   "paper_bgcolor": "rgba(0,0,0,0)",
   "plot_bgcolor": "rgba(0,0,0,0)",
   "margin": {
@@ -415,7 +415,7 @@ exports[`HPIOptimizationChart > draws a selection the same 1`] = `
     "yshift": -2,
     "font": {
      "size": 10,
-     "color": "red"
+     "color": "#DC2626"
     }
    },
    {
@@ -432,7 +432,7 @@ exports[`HPIOptimizationChart > draws a selection the same 1`] = `
     "yshift": 2,
     "font": {
      "size": 10,
-     "color": "blue"
+     "color": "#2563EB"
     }
    },
    {
@@ -448,7 +448,7 @@ exports[`HPIOptimizationChart > draws a selection the same 1`] = `
     "arrowhead": 3,
     "arrowsize": 1.4,
     "arrowwidth": 2,
-    "arrowcolor": "blue",
+    "arrowcolor": "#2563EB",
     "standoff": 8,
     "text": ""
    },
@@ -465,7 +465,7 @@ exports[`HPIOptimizationChart > draws a selection the same 1`] = `
     "arrowhead": 3,
     "arrowsize": 1.4,
     "arrowwidth": 2,
-    "arrowcolor": "red",
+    "arrowcolor": "#DC2626",
     "standoff": 23,
     "text": ""
    },
@@ -498,7 +498,7 @@ exports[`HPIOptimizationChart > draws a selection the same 1`] = `
 
 exports[`HPIOptimizationChart > draws dark the same 1`] = `
 "{
- "data": "[47 items 3894b3bd]",
+ "data": "[47 items 70532332]",
  "layout": {
   "title": {
    "text": "Optimization - Feasible Heat Pump Solutions",
@@ -522,7 +522,7 @@ exports[`HPIOptimizationChart > draws dark the same 1`] = `
   },
   "yaxis": {
    "title": {
-    "text": "Shifted Temperature in °C"
+    "text": "Shifted temperature T* in °C"
    },
    "automargin": true,
    "rangemode": "tozero",
@@ -534,7 +534,7 @@ exports[`HPIOptimizationChart > draws dark the same 1`] = `
     "color": "#F8FAFC"
    }
   },
-  "height": 700,
+  "height": 820,
   "paper_bgcolor": "rgba(0,0,0,0)",
   "plot_bgcolor": "rgba(0,0,0,0)",
   "margin": {
@@ -663,7 +663,7 @@ exports[`HPIOptimizationChart > draws dark the same 1`] = `
     "yshift": -2,
     "font": {
      "size": 10,
-     "color": "red"
+     "color": "#DC2626"
     }
    },
    {
@@ -680,7 +680,7 @@ exports[`HPIOptimizationChart > draws dark the same 1`] = `
     "yshift": 2,
     "font": {
      "size": 10,
-     "color": "blue"
+     "color": "#2563EB"
     }
    },
    {
@@ -696,7 +696,7 @@ exports[`HPIOptimizationChart > draws dark the same 1`] = `
     "arrowhead": 3,
     "arrowsize": 1.4,
     "arrowwidth": 2,
-    "arrowcolor": "blue",
+    "arrowcolor": "#2563EB",
     "standoff": 8,
     "text": ""
    },
@@ -713,7 +713,7 @@ exports[`HPIOptimizationChart > draws dark the same 1`] = `
     "arrowhead": 3,
     "arrowsize": 1.4,
     "arrowwidth": 2,
-    "arrowcolor": "red",
+    "arrowcolor": "#DC2626",
     "standoff": 23,
     "text": ""
    },
@@ -746,7 +746,7 @@ exports[`HPIOptimizationChart > draws dark the same 1`] = `
 
 exports[`HPIOptimizationChart > draws the composite mode the same 1`] = `
 "{
- "data": "[45 items 4631f24e]",
+ "data": "[45 items cb1f0cce]",
  "layout": {
   "title": {
    "text": "Optimization - Feasible Heat Pump Solutions",
@@ -770,7 +770,7 @@ exports[`HPIOptimizationChart > draws the composite mode the same 1`] = `
   },
   "yaxis": {
    "title": {
-    "text": "Shifted Temperature in °C"
+    "text": "Shifted temperature T* in °C"
    },
    "automargin": true,
    "rangemode": "tozero",
@@ -782,7 +782,7 @@ exports[`HPIOptimizationChart > draws the composite mode the same 1`] = `
     "color": "#1A1C1E"
    }
   },
-  "height": 700,
+  "height": 820,
   "paper_bgcolor": "rgba(0,0,0,0)",
   "plot_bgcolor": "rgba(0,0,0,0)",
   "margin": {
@@ -885,7 +885,7 @@ exports[`HPIOptimizationChart > draws the composite mode the same 1`] = `
     "yshift": -2,
     "font": {
      "size": 10,
-     "color": "red"
+     "color": "#DC2626"
     }
    },
    {
@@ -902,7 +902,7 @@ exports[`HPIOptimizationChart > draws the composite mode the same 1`] = `
     "yshift": 2,
     "font": {
      "size": 10,
-     "color": "blue"
+     "color": "#2563EB"
     }
    },
    {
@@ -918,7 +918,7 @@ exports[`HPIOptimizationChart > draws the composite mode the same 1`] = `
     "arrowhead": 3,
     "arrowsize": 1.4,
     "arrowwidth": 2,
-    "arrowcolor": "blue",
+    "arrowcolor": "#2563EB",
     "standoff": 8,
     "text": ""
    },
@@ -935,7 +935,7 @@ exports[`HPIOptimizationChart > draws the composite mode the same 1`] = `
     "arrowhead": 3,
     "arrowsize": 1.4,
     "arrowwidth": 2,
-    "arrowcolor": "red",
+    "arrowcolor": "#DC2626",
     "standoff": 23,
     "text": ""
    },
@@ -968,7 +968,7 @@ exports[`HPIOptimizationChart > draws the composite mode the same 1`] = `
 
 exports[`HPIOptimizationChart > draws the same 1`] = `
 "{
- "data": "[45 items d442e2fa]",
+ "data": "[45 items 90fa9b1a]",
  "layout": {
   "title": {
    "text": "Optimization - Feasible Heat Pump Solutions",
@@ -992,7 +992,7 @@ exports[`HPIOptimizationChart > draws the same 1`] = `
   },
   "yaxis": {
    "title": {
-    "text": "Shifted Temperature in °C"
+    "text": "Shifted temperature T* in °C"
    },
    "automargin": true,
    "rangemode": "tozero",
@@ -1004,7 +1004,7 @@ exports[`HPIOptimizationChart > draws the same 1`] = `
     "color": "#1A1C1E"
    }
   },
-  "height": 700,
+  "height": 820,
   "paper_bgcolor": "rgba(0,0,0,0)",
   "plot_bgcolor": "rgba(0,0,0,0)",
   "margin": {
@@ -1133,7 +1133,7 @@ exports[`HPIOptimizationChart > draws the same 1`] = `
     "yshift": -2,
     "font": {
      "size": 10,
-     "color": "red"
+     "color": "#DC2626"
     }
    },
    {
@@ -1150,7 +1150,7 @@ exports[`HPIOptimizationChart > draws the same 1`] = `
     "yshift": 2,
     "font": {
      "size": 10,
-     "color": "blue"
+     "color": "#2563EB"
     }
    },
    {
@@ -1166,7 +1166,7 @@ exports[`HPIOptimizationChart > draws the same 1`] = `
     "arrowhead": 3,
     "arrowsize": 1.4,
     "arrowwidth": 2,
-    "arrowcolor": "blue",
+    "arrowcolor": "#2563EB",
     "standoff": 8,
     "text": ""
    },
@@ -1183,7 +1183,7 @@ exports[`HPIOptimizationChart > draws the same 1`] = `
     "arrowhead": 3,
     "arrowsize": 1.4,
     "arrowwidth": 2,
-    "arrowcolor": "red",
+    "arrowcolor": "#DC2626",
     "standoff": 23,
     "text": ""
    },
