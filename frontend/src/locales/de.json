@@ -1146,8 +1146,6 @@
     "lead": "HeatTransPlan unterstützt Industrieunternehmen auf dem Weg zur klimaneutralen Prozesswärme. Das Tool erfasst Prozessenergiedaten strukturiert und nutzt sie für eine erste Energiepotenzialanalyse: das Wärmerückgewinnungspotenzial, den minimalen Energiebedarf und mögliche Wärmepumpenintegrationen mit ihrer Leistungszahl (COP) und Wirtschaftlichkeit.",
     "start_tour": "Geführte Tour starten",
     "try_example": "Beispiel ausprobieren",
-    "try_example_2": "Beispiel 2 ausprobieren",
-    "try_example_2_hint": "Wie Beispiel 1, aber ohne Tasche oben in der Großverbundkurve: die Prozesstemperatur oben ist 108 °C.",
     "tour_hint": "Etwa 5 Minuten. Die Tour zeigt die echten Seiten mit einer Beispielanlage; Sie können bei jedem Schritt aufhören.",
     "tour_replace": "Die Tour zeigt die Beispielanlage, die das geöffnete Projekt ersetzt (vorher speichern, falls Sie es brauchen).\n\nOK: Beispiel verwenden. Abbrechen: Tour mit Ihrem eigenen Projekt.",
     "example_replace": "Das Beispiel ersetzt das geöffnete Projekt. Fortfahren?",
@@ -1353,6 +1351,10 @@
     "circuit_reset": "zurück auf ΔTmin/2 = {{v}} K",
     "calc": "Berechnung anzeigen",
     "show_model": "COP-Modell zeigen",
-    "show_pump": "Wärmepumpe zeigen"
+    "show_pump": "Wärmepumpe zeigen",
+    "curve_axis": "T* (verschoben)",
+    "curve_hint": "Der Teil der Kurve, auf dem die Wärmepumpe arbeitet, zwischen Ein- und Austritt. Das warme Ende liegt rechts, wie in der Zeichnung.",
+    "zoom_sink": "Zoom: Senkenseite",
+    "zoom_source": "Zoom: Quellenseite"
   }
 }

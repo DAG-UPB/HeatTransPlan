@@ -112,10 +112,19 @@ export default function HeatPumpView({
   // temperature follows its side, a fixed one keeps its own value, which starts
   // at the pinch.
   const startGrid = { source: point.T_source, sink: point.T_sink };
+  // The inlets start where the optimization put them (toward the pinch, at
+  // most the data's largest spread); the point carries them on the model's
+  // scale, so they are moved back to the shifted one here.
+  const modelOffset = (side: Side) => {
+    if (!integration) return 0;
+    const extra = circuitDt ?? half;
+    if (side === 'source') return half - (indirectSource(integration) ? extra : 0);
+    return -(half - (indirectSink(integration) ? extra : 0));
+  };
   const startFixed: Record<Temp, number> = {
-    sourceIn: pinchTemperature,
+    sourceIn: point.T_vorlauf_quelle != null ? point.T_vorlauf_quelle - modelOffset('source') : pinchTemperature,
     sourceOut: pinchTemperature,
-    sinkIn: pinchTemperature,
+    sinkIn: point.T_ruecklauf_senke != null ? point.T_ruecklauf_senke - modelOffset('sink') : pinchTemperature,
     sinkOut: pinchTemperature,
   };
   const [grid, setGrid] = useState<Record<Side, number>>(startGrid);
@@ -130,12 +139,7 @@ export default function HeatPumpView({
   // temperature, T* + ΔTmin/2 on the source and T* − ΔTmin/2 on the sink,
   // except on a side with a water circuit, which stays at T*. The state and
   // the request keep the shifted scale; the backend moves it the same way.
-  const shown = (k: Temp) => {
-    if (!integration) return 0;
-    const extra = circuitDt ?? half;
-    if (SIDE[k] === 'source') return half - (indirectSource(integration) ? extra : 0);
-    return -(half - (indirectSink(integration) ? extra : 0));
-  };
+  const shown = (k: Temp) => modelOffset(SIDE[k]);
   const value = (k: Temp) => (searched(k) ? grid[SIDE[k]] : fixed[k]);
   const display = (k: Temp) => value(k) + shown(k);
   const temps: Record<Temp, number> = {

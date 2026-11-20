@@ -221,26 +221,69 @@ def _two_temperature_alternatives(alternatives, pinch, search=SEARCH_DEFAULT, sc
     return [dict(alt, cop_fn=wrap(alt["cop_fn"])) for alt in alternatives]
 
 
+#: The largest spreads the supplier data holds (data/cop_modelling): the source
+#: is cooled by 5 or 10 K, a water sink heated by 10 to 30 K. A steam sink is
+#: always 60 K in the data: feed water warmed and evaporated, not a process
+#: spread, so it is not taken from the pinch.
+SOURCE_SPREAD_MAX = 10.0
+SINK_SPREAD_MAX = {"Water": 30.0}
+STEAM_SINK_SPREAD = 60.0
+
+
+def capped_inlets(medium_sink, source_out, source_pinch, sink_out, sink_pinch):
+    """The inlets for given outlets: as far toward the pinch as the pinch
+    allows, but no further than the data's largest spread. With the outlet
+    fixed a larger spread raises the COP on both sides, so this is the best
+    spread that stays both inside the pinch and inside the data. A gap below
+    the data's smallest spread still takes the pinch (the pinch is never
+    crossed). A steam sink is always sink out − 60 K."""
+    src_out = np.asarray(source_out, float)
+    snk_out = np.asarray(sink_out, float)
+    src_gap = np.asarray(source_pinch, float) - src_out
+    src_in = src_out + np.where(src_gap > 0, np.minimum(src_gap, SOURCE_SPREAD_MAX), src_gap)
+    if medium_sink == "Steam":
+        snk_in = snk_out - STEAM_SINK_SPREAD
+    else:
+        snk_gap = snk_out - np.asarray(sink_pinch, float)
+        cap = SINK_SPREAD_MAX.get(medium_sink, np.inf)
+        snk_in = snk_out - np.where(snk_gap > 0, np.minimum(snk_gap, cap), snk_gap)
+    return src_in, snk_in
+
+
 def _four_temperature_alternatives(alternatives, pinch, search=SEARCH_DEFAULT, scale="double"):
     """The same refrigerants, scored by the model that sees all four temperatures.
 
-    By default the grid varies two of them (source return, sink supply) and the
-    other two are held at the pinch for every point: Vorlauf Quelle = pinch -
-    dTmin/2 and Rücklauf Senke = pinch + dTmin/2. `search` picks others. The
-    envelopes in the ranges file are shared with the 2-temperature model, which
-    was fitted on the same data.
+    By default the grid varies two of them (source return, sink supply); the
+    two inlets go toward the pinch, capped at the data's largest spread
+    (capped_inlets). An inlet in `search` follows the grid instead. The
+    envelopes in the ranges file are shared with the 2-temperature model,
+    which was fitted on the same data.
     """
     model = _model_4t()
     inputs = model_inputs(pinch, search, scale)
 
-    def make_fn(alt):
-        def predict(t_source_model, t_sink_model):
+    def make_fns(alt):
+        def inlets(t_source_model, t_sink_model):
             e = inputs(t_source_model, t_sink_model)
-            return model.predict(_four_t_frame(
-                alt, e["source_in"], e["source_out"], e["sink_in"], e["sink_out"]))
-        return predict
+            src_in, snk_in = capped_inlets(alt["medium_sink"], e["source_out"], e["source_in"],
+                                           e["sink_out"], e["sink_in"])
+            if "source_in" in search:
+                src_in = e["source_in"]
+            if "sink_in" in search:
+                snk_in = e["sink_in"]
+            return e, src_in, snk_in
 
-    return [dict(alt, cop_fn=make_fn(alt), four_t=True) for alt in alternatives]
+        def predict(t_source_model, t_sink_model):
+            e, src_in, snk_in = inlets(t_source_model, t_sink_model)
+            return model.predict(_four_t_frame(alt, src_in, e["source_out"], snk_in, e["sink_out"]))
+
+        return predict, lambda s, k: inlets(s, k)[1:]
+
+    out = []
+    for alt in alternatives:
+        predict, inlets_fn = make_fns(alt)
+        out.append(dict(alt, cop_fn=predict, inlets_fn=inlets_fn, four_t=True))
+    return out
 
 
 # What the training data covers (3,468 simulated points; the data itself stays

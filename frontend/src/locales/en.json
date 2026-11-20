@@ -1146,8 +1146,6 @@
     "lead": "HeatTransPlan supports industrial companies on the way to climate-neutral process heat. The tool records process energy data in a structured way and uses it for a first energy potential analysis: the heat recovery potential, the minimum energy demand, and possible heat pump integrations with their COP and economics.",
     "start_tour": "Start the guided tour",
     "try_example": "Try the example",
-    "try_example_2": "Try example 2",
-    "try_example_2_hint": "Like example 1, but without the pocket on top of the grand composite curve: the process temperature on top is 108 °C.",
     "tour_hint": "About 5 minutes. The tour shows the real pages with an example plant; you can stop at any step.",
     "tour_replace": "The tour shows the example plant, which replaces the project you have open (save it first if you need it).\n\nOK: use the example. Cancel: tour your own project.",
     "example_replace": "Loading the example replaces the project you have open. Continue?",
@@ -1353,6 +1351,10 @@
     "circuit_reset": "back to ΔTmin/2 = {{v}} K",
     "calc": "Show calculation",
     "show_model": "Show COP model",
-    "show_pump": "Show heat pump"
+    "show_pump": "Show heat pump",
+    "curve_axis": "T* (shifted)",
+    "curve_hint": "The part of the curve the heat pump works on, between inlet and outlet. The hot end is on the right, as in the drawing.",
+    "zoom_sink": "Zoom: sink side",
+    "zoom_source": "Zoom: source side"
   }
 }

@@ -15,7 +15,9 @@ import {
   INTEGRATIONS,
   type Integration,
   type OptimizedIntegrationPoint,
+  type Profile,
 } from '../../types/analysis';
+import PinchCurveSection from './PinchCurveSection';
 import ChartHelpButton from '../ui/ChartHelpButton';
 import type { IntegrationReason } from '../../utils/streamUtils';
 import {
@@ -63,6 +65,10 @@ interface Props {
   /** What a water circuit costs on its side, in K; null = ΔTmin/2. */
   circuitDt: number | null;
   onCircuitDt: (v: number | null) => void;
+  /** The profiles the optimization searched (shifted scale): their part
+   *  around the pump drawn as a zoom beside each circuit. */
+  sourceProfile?: Profile;
+  sinkProfile?: Profile;
 }
 
 const f1 = (v: number) => v.toFixed(1);
@@ -111,8 +117,16 @@ function CaseIcon({ c }: { c: Integration }) {
  *  1000 × 450 box) sits OY lower, in the middle. */
 const H = 760;
 const OY = (H - 450) / 2;
+/** The drawing's box: the pump from x 110 to 890, the curve section beside it
+ *  from 905 to 1285. The COP model (drawn for 0–1000) is moved MX to the right. */
+const VIEW_X = 0;
+const VIEW_W = 1000;
+const MX = 0;
+/** The zooms on the curve: the sink's above circuit 3, the source's below
+ *  circuit 1, each ZH high, so the pipes run on into them. */
+const ZH = 160;
 /** The model's coordinates for a point of the upright drawing. */
-const at = (x: number, y: number): [number, number] => [x, y - OY];
+const at = (x: number, y: number): [number, number] => [x - MX, y - OY];
 
 export default function HeatPumpIntegration({
   point,
@@ -125,6 +139,8 @@ export default function HeatPumpIntegration({
   onOpenDialog,
   circuitDt,
   onCircuitDt,
+  sourceProfile,
+  sinkProfile,
 }: Props) {
   const { t } = useTranslation();
   const morphState = useMorph();
@@ -137,6 +153,20 @@ export default function HeatPumpIntegration({
   const star = point ? { source: point.T_source, sink: point.T_sink } : null;
   const pump = star ? pumpTemperatures(star.source, star.sink, tMin, integration, extra) : null;
   const need = star ? processTemperatures(star.source, star.sink, tMin) : null;
+  // The inlets the optimization chose (toward the pinch, at most the data's
+  // largest spread), as the model sees them; the process's own inlet is
+  // ΔT_circ further off on a side with a water circuit.
+  const pumpIn = {
+    source: point?.T_vorlauf_quelle ?? null,
+    sink: point?.T_ruecklauf_senke ?? null,
+  };
+  const needIn = {
+    source: pumpIn.source != null ? pumpIn.source + (srcIndirect ? extra : 0) : null,
+    sink: pumpIn.sink != null ? pumpIn.sink - (snkIndirect ? extra : 0) : null,
+  };
+  // From the model's scale back to the curve's (T*).
+  const kSrc = half - (srcIndirect ? extra : 0);
+  const kSnk = half - (snkIndirect ? extra : 0);
   // The right box: the condenser, or the evaporator when the pump's sink
   // medium is steam (it raises the steam itself).
   const steam = point?.medium_sink === 'Steam';
@@ -156,7 +186,7 @@ export default function HeatPumpIntegration({
     {
       key: 'source',
       color: SOURCE,
-      from: srcIndirect ? at(560, 598) : at(640, 702),
+      from: srcIndirect ? at(580, 590) : at(640, 708),
       symbol: <>T{sub('Source,out', 9)}</>,
       value: pump ? `${f1(pump.source)} °C` : '–',
       name: t('hp_view.name.sourceOut'),
@@ -165,7 +195,7 @@ export default function HeatPumpIntegration({
     {
       key: 'sink',
       color: SINK,
-      from: snkIndirect ? at(440, 165) : at(360, 80),
+      from: snkIndirect ? at(580, 162) : at(640, 80),
       symbol: <>T{sub('Sink,out', 9)}</>,
       value: pump ? `${f1(pump.sink)} °C` : '–',
       name: t('hp_view.name.sinkOut'),
@@ -237,86 +267,91 @@ export default function HeatPumpIntegration({
   // the heat pump reaches, the model's input, with its training column. With a
   // water circuit on a side the pump's value sits at that circuit, next to the
   // pump, and the process line keeps its own temperature (108 there, 113 here).
-  const procTemp = (v: number | undefined) =>
+  const procTemp = (v: number | null | undefined) =>
     `${t('hp_int.process_temp')} ${v != null ? `${f1(v)} °C` : '–'}`;
-  const pumpOut = (side: 'Source' | 'Sink', v: number | undefined) => (
+  const pumpT = (name: string, v: number | null | undefined) => (
     <>
-      T{sub(`${side},out`)} {v != null ? `${f1(v)} °C` : '–'}
+      T{sub(name)} {v != null ? `${f1(v)} °C` : '–'}
     </>
   );
-  // Sink on top: in from above on the right, out upwards on the left.
-  // Source at the bottom: in from below on the left, out downwards on the
-  // right. With a water circuit the pump's own value sits at that circuit.
+  // The hot end of each side on the right, as on the curve beside it: the
+  // sink comes in (cold) on the left and leaves (hot) upwards on the right;
+  // the source comes in (hot) from below on the right and leaves (cold)
+  // downwards on the left. Each end: its name, the process temperature, and
+  // what the pump sees with its training column, at the process line when
+  // connected directly, at the water circuit otherwise.
+  const pipeEnd = (
+    x: number,
+    anchor: 'start' | 'end',
+    y0: number,
+    color: string,
+    title: string,
+    procValue: number | null | undefined,
+    name: string,
+    pumpValue: number | null | undefined,
+    column: string,
+    loop: { x: number; anchor: 'start' | 'end'; y: number } | null
+  ) => (
+    <>
+      <text x={x} y={y0} textAnchor={anchor} className="hpv-small" fill={color}>
+        {title}
+      </text>
+      <text x={x} y={y0 + 22} textAnchor={anchor} className="hpi-temp" fill={color}>
+        {procTemp(procValue)}
+      </text>
+      <text
+        x={loop ? loop.x : x}
+        y={loop ? loop.y : y0 + 46}
+        textAnchor={loop ? loop.anchor : anchor}
+        className="hpi-temp"
+        fill={color}
+      >
+        {pumpT(name, pumpValue)}
+      </text>
+      <text
+        x={loop ? loop.x : x}
+        y={(loop ? loop.y : y0 + 46) + 18}
+        textAnchor={loop ? loop.anchor : anchor}
+        className="hpi-column"
+        fill={color}
+      >
+        {column}
+      </text>
+    </>
+  );
   const sinkLabels = (
     <>
-      <text x={408} y={40} textAnchor="end" className="hpv-small" fill={SINK}>
-        {t('hp_int.sink_out')}
-      </text>
-      <text x={408} y={62} textAnchor="end" className="hpi-temp" fill={SINK}>
-        {procTemp(need?.sink)}
-      </text>
-      {snkIndirect ? (
-        <>
-          <text x={468} y={168} textAnchor="end" className="hpi-temp" fill={SINK}>
-            {pumpOut('Sink', pump?.sink)}
-          </text>
-          <text x={468} y={186} textAnchor="end" className="hpi-column" fill={SINK}>
-            T_Vorlauf_Senke
-          </text>
-        </>
-      ) : (
-        <>
-          <text x={408} y={86} textAnchor="end" className="hpi-temp" fill={SINK}>
-            {pumpOut('Sink', pump?.sink)}
-          </text>
-          <text x={408} y={104} textAnchor="end" className="hpi-column" fill={SINK}>
-            T_Vorlauf_Senke
-          </text>
-        </>
-      )}
-      <text x={592} y={40} className="hpv-small" fill={SINK}>
-        {t('hp_int.sink_in')}
-      </text>
-      <text x={592} y={62} className="hpi-temp" fill={SINK}>
-        T{sub('Sink,in')} <tspan className="hpi-column">T_Rücklauf_Senke</tspan>
-      </text>
+      {pipeEnd(408, 'end', 40, SINK, t('hp_int.sink_in'), needIn.sink, 'Sink,in', pumpIn.sink,
+        'T_Rücklauf_Senke', snkIndirect ? { x: 468, anchor: 'end', y: 140 } : null)}
+      {pipeEnd(592, 'start', 40, SINK, t('hp_int.sink_out'), need?.sink, 'Sink,out', pump?.sink,
+        'T_Vorlauf_Senke', snkIndirect ? { x: 532, anchor: 'start', y: 160 } : null)}
     </>
   );
   const sourceLabels = (
     <>
-      <text x={408} y={700} textAnchor="end" className="hpv-small" fill={SOURCE}>
-        {t('hp_int.source_in')}
-      </text>
-      <text x={408} y={722} textAnchor="end" className="hpi-temp" fill={SOURCE}>
-        T{sub('Source,in')} <tspan className="hpi-column">T_Vorlauf_Quelle</tspan>
-      </text>
-      <text x={592} y={668} className="hpv-small" fill={SOURCE}>
-        {t('hp_int.source_out')}
-      </text>
-      <text x={592} y={690} className="hpi-temp" fill={SOURCE}>
-        {procTemp(need?.source)}
-      </text>
-      {srcIndirect ? (
-        <>
-          <text x={532} y={592} className="hpi-temp" fill={SOURCE}>
-            {pumpOut('Source', pump?.source)}
-          </text>
-          <text x={532} y={610} className="hpi-column" fill={SOURCE}>
-            T_Rücklauf_Quelle
-          </text>
-        </>
-      ) : (
-        <>
-          <text x={592} y={714} className="hpi-temp" fill={SOURCE}>
-            {pumpOut('Source', pump?.source)}
-          </text>
-          <text x={592} y={732} className="hpi-column" fill={SOURCE}>
-            T_Rücklauf_Quelle
-          </text>
-        </>
-      )}
+      {pipeEnd(408, 'end', 668, SOURCE, t('hp_int.source_in'), needIn.source, 'Source,in', pumpIn.source,
+        'T_Vorlauf_Quelle', srcIndirect ? { x: 468, anchor: 'end', y: 612 } : null)}
+      {pipeEnd(592, 'start', 668, SOURCE, t('hp_int.source_out'), need?.source, 'Source,out', pump?.source,
+        'T_Rücklauf_Quelle', srcIndirect ? { x: 532, anchor: 'start', y: 592 } : null)}
     </>
   );
+  // Where the four temperatures stand on the curve (T*), for the zooms
+  // beside circuit 3 (sink) and circuit 1 (source).
+  const zoom =
+    point && pump
+      ? {
+          sinkOut: { tStar: point.T_sink, label: <>T{sub('Sink,out', 9)}</>, value: pump.sink },
+          sinkIn:
+            pumpIn.sink != null
+              ? { tStar: pumpIn.sink + kSnk, label: <>T{sub('Sink,in', 9)}</>, value: pumpIn.sink }
+              : null,
+          sourceOut: { tStar: point.T_source, label: <>T{sub('Source,out', 9)}</>, value: pump.source },
+          sourceIn:
+            pumpIn.source != null
+              ? { tStar: pumpIn.source - kSrc, label: <>T{sub('Source,in', 9)}</>, value: pumpIn.source }
+              : null,
+        }
+      : null;
 
   return (
     <section className="hpi-panel" aria-label={t('hp_int.title')}>
@@ -407,7 +442,7 @@ export default function HeatPumpIntegration({
       <div className="hpi-drawing">
         <svg
           className="hpv-diagram hpi-diagram"
-          viewBox={`0 0 1000 ${H}`}
+          viewBox={`${VIEW_X} ${-ZH - 6} ${VIEW_W} ${H + 2 * ZH + 12}`}
           role="img"
           aria-label={`${t(`hp_int.case.${integration}`)}: ${t(`hp_int.case_desc.${integration}`)}`}
         >
@@ -444,13 +479,13 @@ export default function HeatPumpIntegration({
               {snkIndirect ? (
                 <>
                   <polyline
-                    points="580,4 580,110 534,110"
+                    points="420,4 420,110 466,110"
                     className="hpv-pipe"
                     stroke={SINK}
                     markerEnd="url(#hpv-a-snk)"
                   />
                   <polyline
-                    points="468,110 420,110 420,8"
+                    points="532,110 580,110 580,8"
                     className="hpv-pipe"
                     stroke={SINK}
                     markerEnd="url(#hpv-a-snk)"
@@ -460,32 +495,32 @@ export default function HeatPumpIntegration({
                     {t('hp_int.hex')}
                   </text>
                   <polyline
-                    points="480,203 480,138"
+                    points="520,203 520,138"
                     className="hpv-pipe hpi-loop"
                     stroke={SINK_LOOP}
                     markerEnd="url(#hpv-a-snkl)"
                   />
                   <polyline
-                    points="520,133 520,201"
+                    points="480,133 480,201"
                     className="hpv-pipe hpi-loop"
                     stroke={SINK_LOOP}
                     markerEnd="url(#hpv-a-snkl)"
                   />
-                  <CirculationPump cx={520} cy={168} color={SINK_LOOP} dir={1} />
-                  <text x={542} y={172} className="hpv-small">
+                  <CirculationPump cx={480} cy={176} color={SINK_LOOP} dir={1} />
+                  <text x={458} y={180} textAnchor="end" className="hpv-small">
                     {t('hp_int.loop')}
                   </text>
                 </>
               ) : (
                 <>
                   <polyline
-                    points="580,4 580,203"
+                    points="420,4 420,203"
                     className="hpv-pipe"
                     stroke={SINK}
                     markerEnd="url(#hpv-a-snk)"
                   />
                   <polyline
-                    points="420,205 420,8"
+                    points="580,205 580,8"
                     className="hpv-pipe"
                     stroke={SINK}
                     markerEnd="url(#hpv-a-snk)"
@@ -525,8 +560,8 @@ export default function HeatPumpIntegration({
                     stroke={SOURCE_LOOP}
                     markerEnd="url(#hpv-a-srcl)"
                   />
-                  <CirculationPump cx={480} cy={592} color={SOURCE_LOOP} dir={-1} />
-                  <text x={458} y={596} textAnchor="end" className="hpv-small">
+                  <CirculationPump cx={480} cy={584} color={SOURCE_LOOP} dir={-1} />
+                  <text x={458} y={588} textAnchor="end" className="hpv-small">
                     {t('hp_int.loop')}
                   </text>
                 </>
@@ -629,11 +664,41 @@ export default function HeatPumpIntegration({
                   {point.refrigerant} · {point.medium_sink}
                 </text>
               )}
+
+              {/* Beside each circuit: a zoom on its part of the curve. */}
+              {zoom && (
+                <>
+                  <PinchCurveSection
+                    side="sink"
+                    x={110}
+                    y={-ZH}
+                    w={780}
+                    h={ZH}
+                    xIn={420}
+                    xOut={580}
+                    profile={sinkProfile}
+                    inlet={zoom.sinkIn}
+                    outlet={zoom.sinkOut}
+                  />
+                  <PinchCurveSection
+                    side="source"
+                    x={110}
+                    y={H}
+                    w={780}
+                    h={ZH}
+                    xIn={420}
+                    xOut={580}
+                    profile={sourceProfile}
+                    inlet={zoom.sourceIn}
+                    outlet={zoom.sourceOut}
+                  />
+                </>
+              )}
             </g>
           )}
 
           {/* The model, drawn for 1000 × 450, in the middle of the upright drawing. */}
-          <g transform={`translate(0 ${OY})`}>
+          <g transform={`translate(${MX} ${OY})`}>
             <ModelLayer
               inputs={inputs}
               cop={cop}

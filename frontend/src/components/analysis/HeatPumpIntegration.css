@@ -182,3 +182,26 @@
 .dark-mode .hpi-mark {
   stroke: #fff;
 }
+
+/* The section of the pinch curve beside the drawing. */
+.hpi-curve-grid {
+  stroke: var(--border, #e2e8f0);
+  stroke-width: 1;
+}
+.hpi-curve-pinch {
+  stroke: #64748b;
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+.hpi-curve-tick {
+  font-size: 12px;
+  fill: var(--text-secondary, #64748b);
+}
+.hpi-curve-name {
+  font-size: 14px;
+  font-weight: 700;
+}
+.hpi-curve-value {
+  font-size: 13px;
+  font-weight: 600;
+}

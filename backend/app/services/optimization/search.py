@@ -23,6 +23,7 @@ from app.services.optimization.alternatives import (
     SEARCH_DEFAULT,
     _carnot_reference,
     _four_temperature_alternatives,
+    capped_inlets,
     _load_model_and_data,
     _theoretical_alternatives,
     _two_temperature_alternatives,
@@ -106,11 +107,18 @@ def run_hpi_optimization(request: HPIOptimizationRequest | PinchResult) -> HPIOp
         alternatives = _two_temperature_alternatives(alternatives, pinch, search, scale)
 
     def extra_temps(alt, t_src, t_snk):
-        # The two inlet temperatures the 4-temperature model saw at this point.
-        if not alt.get("four_t"):
+        # The two inlet temperatures at this point: toward the pinch, capped at
+        # the data's largest spread. The 4-temperature model reads them; for the
+        # 2-temperature model they only describe the pump (the drawing shows them).
+        if alt.get("four_t"):
+            src_in, snk_in = alt["inlets_fn"]([t_src + gs], [t_snk - gk])
+        elif not alt.get("theoretical") and alt.get("refrigerant_type") != "Custom formula":
+            e = inputs([t_src + gs], [t_snk - gk])
+            src_in, snk_in = capped_inlets(alt["medium_sink"], e["source_out"], e["source_in"],
+                                           e["sink_out"], e["sink_in"])
+        else:
             return {}
-        e = inputs([t_src + gs], [t_snk - gk])
-        return {"T_vorlauf_quelle": float(e["source_in"][0]), "T_ruecklauf_senke": float(e["sink_in"][0])}
+        return {"T_vorlauf_quelle": float(src_in[0]), "T_ruecklauf_senke": float(snk_in[0])}
 
     # The technology archetypes ride through the same grid as the trained
     # refrigerants so both end up in one table and one chart.
