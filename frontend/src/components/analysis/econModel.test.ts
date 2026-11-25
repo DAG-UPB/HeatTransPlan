@@ -52,6 +52,23 @@ describe('economic model', () => {
     expect(buildEconomics(i18n.t, DEFAULTS, 'gas', N.none)).toBeNull();
   });
 
+  it('draws any two inputs on the heatmap and the impact bars', () => {
+    const e = buildEconomics(i18n.t, DEFAULTS, 'gas', N.axes_impact)!;
+    const sens = e.figures.sens;
+    expect(sens.layout.title.text).toBe('Sensitivity: net present value by CO₂ price and Heat pump price (machine) (0 % funding)');
+    expect(sens.layout.xaxis.title.text).toBe('CO₂ price [€/t]');
+    expect(sens.layout.yaxis.title.text).toBe('Heat pump price (machine) [€/kW]');
+    expect(sens.data[0].x).toEqual(N.axes_impact!.sensitivity.xVals);
+    expect(e.sensExplain).toContain('CO₂ price');
+    const fig = e.figures.impact!;
+    const bars = N.axes_impact!.impact!.bars;
+    expect(fig.data[0].y).toHaveLength(bars.length);
+    expect(fig.data[0].y[0]).toBe('Natural gas price incl. CO₂ (+10 %)');
+    expect(fig.data[0].x).toEqual(bars.map((b) => b.delta));
+    expect(fig.data[0].marker.color).toEqual(bars.map((b) => (b.delta >= 0 ? '#16A34A' : '#DC2626')));
+    expect(dump(e.figures)).toMatchSnapshot();
+  });
+
   it('a theoretical pump: its archetype as a dashed line, the real machines as reference', () => {
     // The fixture's default pump is theoretical; its curve here is just the
     // pump itself, with the fixture's real machines as the reference.

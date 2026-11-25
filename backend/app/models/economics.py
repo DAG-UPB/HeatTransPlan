@@ -11,6 +11,9 @@ from app.models.cop_training import CustomCopModelSpec
 from app.models.project import ProjectState
 
 
+SensVar = Literal["pFuel", "pEl", "co2Price", "specCost", "funding", "hours", "i", "rFuel", "rEl", "rCo2", "T", "cop"]
+
+
 class ProjectAnalysisRequest(BaseModel):
     """Run the Potential Analysis page's chain on a project."""
     state: ProjectState
@@ -41,6 +44,9 @@ class EconomicsRequest(BaseModel):
     # Centre of the price-sensitivity heatmap, ct/kWh ({"fuel": .., "el": ..});
     # None centres it on the current prices.
     sens_base: Optional[Dict[str, float]] = None
+    # The heatmap's two axes (SENS_VARS in services/economics/model.py).
+    sens_x: SensVar = "pFuel"
+    sens_y: SensVar = "pEl"
 
     @field_validator("form")
     @classmethod

@@ -15,7 +15,7 @@ import type {
   StatusQuoResult,
   OptimizedIntegrationPoint,
 } from '../types/analysis';
-import type { EconNumbers } from '../types/economics';
+import type { EconNumbers, SensBase, SensVar } from '../types/economics';
 import type { EconDefaults } from '../components/analysis/econConfig';
 import { useAnalysisStore } from '../store/analysisStore';
 
@@ -67,7 +67,8 @@ export async function runEconomics(
   refType: string,
   selected: OptimizedIntegrationPoint[],
   opt: HPIOptimizationResult | null | undefined,
-  sensBase: { fuel: number; el: number } | null = null
+  sensBase: SensBase | null = null,
+  sensAxes: [SensVar, SensVar] = ['pFuel', 'pEl']
 ): Promise<EconNumbers | null> {
   const analysed = selected.length ? selected : opt?.max_q_point ? [opt.max_q_point] : [];
   const archetypes = new Set(analysed.filter((p) => p.theoretical).map((p) => p.refrigerant));
@@ -83,6 +84,8 @@ export async function runEconomics(
     selected_points: selected,
     optimization,
     sens_base: sensBase,
+    sens_x: sensAxes[0],
+    sens_y: sensAxes[1],
   });
   return data;
 }

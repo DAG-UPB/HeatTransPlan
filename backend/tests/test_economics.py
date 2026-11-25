@@ -311,3 +311,68 @@ def test_the_analysed_pump_is_always_on_its_line():
         out = economics(case["form"], case["refType"], [p], OPT, None)
         assert _on_line(out), (p.Q_demand, p.COP)
         assert out["size"]["optimum"]["npv"] >= out["core"]["results"][0]["npv"] - 1e-6
+
+# ---------------------------------------------------------------------------
+# Sensitivity over any two inputs, and the tornado.
+# ---------------------------------------------------------------------------
+
+from app.services.economics.model import DEFAULTS as _DEFAULTS, SENS_VARS, econ_core, impact, sensitivity  # noqa: E402
+
+
+def _core():
+    case = REF["cases"][0]
+    selected = [OptimizedIntegrationPoint(**p) for p in case["selected"]]
+    form = {**_DEFAULTS, **case["form"]}
+    return econ_core(form, case["refType"], selected, OPT), form
+
+
+@pytest.mark.parametrize("x", list(SENS_VARS))
+def test_every_variable_reproduces_todays_npv_on_its_axis(x):
+    """Each variable against the electricity price (or the fuel price): where
+    the axis passes today's value, the cell is today's net present value."""
+    core, form = _core()
+    y = "pFuel" if x == "pEl" else "pEl"
+    s = sensitivity(core, form, None, x, y)
+    assert (s["x"], s["y"]) == (x, y)
+    assert len(s["z"]) == len(s["yVals"]) and all(len(r) == len(s["xVals"]) for r in s["z"])
+    assert len(s["xVals"]) <= 16 and len(s["yVals"]) <= 16
+    base = core["results"][0]["npv"]
+    xs = [k for k, v in enumerate(s["xVals"]) if v == pytest.approx(s["xToday"])]
+    ys = [k for k, v in enumerate(s["yVals"]) if v == pytest.approx(s["yToday"])]
+    for j in xs:
+        for i in ys:
+            assert s["z"][i][j] == pytest.approx(base, rel=1e-9, abs=1e-6)
+
+
+def test_the_price_pair_keeps_its_break_even_line_and_others_have_none():
+    core, form = _core()
+    assert "beX" in sensitivity(core, form, None)
+    other = sensitivity(core, form, None, "co2Price", "specCost")
+    assert "beX" not in other and other["linear"] is True
+    assert sensitivity(core, form, None, "i", "pEl")["linear"] is False
+
+
+def test_a_higher_co2_price_and_cheaper_machine_raise_the_npv():
+    core, form = _core()
+    z = sensitivity(core, form, None, "co2Price", "specCost")["z"]
+    assert z[0][-1] > z[0][0]  # more CO₂ cost on the boiler: better for the pump
+    assert z[0][0] > z[-1][0]  # dearer machine: worse
+
+
+def test_impact_raises_each_input_one_step_and_sorts_by_size():
+    core, form = _core()
+    out = impact(core, form)
+    assert out["base"] == core["results"][0]["npv"]
+    sizes = [abs(b["delta"]) for b in out["bars"]]
+    assert sizes == sorted(sizes, reverse=True)
+    by = {b["var"]: b for b in out["bars"]}
+    assert by["pFuel"]["hi"] == pytest.approx(1.1 * form["pFuel"])
+    assert by["i"]["hi"] == pytest.approx(form["i"] + 1)
+    # Dearer gas, more hours, a better COP help the pump; dearer electricity,
+    # a dearer machine and dearer money do not.
+    for var in ("pFuel", "hours", "cop", "co2Price"):
+        assert by[var]["delta"] > 0, var
+    for var in ("pEl", "specCost", "i"):
+        assert by[var]["delta"] < 0, var
+    for b in out["bars"]:
+        assert b["npv"] - out["base"] == pytest.approx(b["delta"])

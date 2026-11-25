@@ -163,7 +163,8 @@ def economic_analysis(request: EconomicsRequest):
     null when there is no pump to analyse."""
     form = {**ECON_DEFAULTS, **request.form}
     return economics_payload(
-        economics(form, request.ref_type, request.selected_points, request.optimization, request.sens_base)
+        economics(form, request.ref_type, request.selected_points, request.optimization, request.sens_base,
+                  request.sens_x, request.sens_y)
     )
 
 

@@ -5,7 +5,7 @@
 import type { TFunction } from 'i18next';
 import { formatDe } from '../../utils/numberFormat';
 import type { OptimizedIntegrationPoint } from '../../types/analysis';
-import type { EconInputs, EconNumbers } from '../../types/economics';
+import type { EconInputs, EconNumbers, SensVar } from '../../types/economics';
 import { GREEN, RED, pointName, type Form } from './econConfig';
 
 export type Fig = { data: any[]; layout: any };
@@ -157,34 +157,81 @@ export function priceChart(c: ChartCtx): Fig {
   return price;
 }
 
-/** Net present value over fuel × electricity price, with the break-even line. */
+/** Units and decimals of the sensitivity variables (form units). */
+export const SENS_UNIT: Record<SensVar, string> = {
+  pFuel: 'ct/kWh',
+  pEl: 'ct/kWh',
+  co2Price: '€/t',
+  specCost: '€/kW',
+  funding: '%',
+  hours: 'h/a',
+  i: '%',
+  rFuel: '%/a',
+  rEl: '%/a',
+  rCo2: '%/a',
+  T: 'a',
+  cop: '',
+};
+
+/** How a sensitivity variable is named and shown: the prices with their CO₂
+ *  cost of the base year added (as on the bill and the price chart), the rest
+ *  as entered. The values in the data stay the form's, so a click writes back
+ *  what the form holds. */
+export function sensLabels(c: Pick<ChartCtx, 't' | 'inp' | 'fuel'>) {
+  const { t, inp, fuel } = c;
+  const co2Gas = inp.co2Priced ? (inp.co2Fuel / inp.hsHi / 1000) * inp.co2Price * 100 : 0;
+  const co2El = inp.co2ElPriced ? (inp.co2El / 1000) * inp.co2Price * 100 : 0;
+  const label = (v: SensVar) =>
+    v === 'pFuel'
+      ? t(co2Gas > 0 ? 'economics.charts.fuel_price_incl' : 'economics.charts.fuel_price_plain', { fuel })
+      : v === 'pEl'
+        ? t(co2El > 0 ? 'economics.charts.el_incl' : 'economics.charts.el')
+        : t(`economics.sens_vars.${v}`, { fuel });
+  const shown = (v: SensVar, x: number) => (v === 'pFuel' ? x + co2Gas : v === 'pEl' ? x + co2El : x);
+  const fmt = (v: SensVar, x: number) => formatDe(shown(v, x), 2);
+  const withUnit = (v: SensVar, x: number) => `${fmt(v, x)}${SENS_UNIT[v] ? ` ${SENS_UNIT[v]}` : ''}`;
+  const axisTitle = (v: SensVar) => (SENS_UNIT[v] ? `${label(v)} [${SENS_UNIT[v]}]` : label(v));
+  return { label, shown, fmt, withUnit, axisTitle };
+}
+
+/** Net present value over two inputs (fuel × electricity price by default),
+ *  with the break-even line. */
 export function sensitivityChart(c: ChartCtx): { sens: Fig; sensExplain: string } {
   const { t, form, breakEven, isDark, fuel, refName } = c;
   const { text, layout } = chartTheme(isDark);
-  // Sensitivity window: each price from 0 to twice today's (−100 % … +100 %),
-  // so today's prices sit in the middle. The step is picked so each axis has at
-  // most ~14 cells and every cell has room for its value.
   const idx = 0;
-  // The backend lays out the window (sensBase or today's prices in the middle)
-  // and computes every cell and the break-even line: the electricity price at
-  // which KW = 0, per gas price. On its cheaper-electricity side the heat pump
-  // beats the boiler.
-  const { gasStep, gasCt, elStep, elCt, z } = c.n.sensitivity;
+  // The backend lays out the window (around today's values, or around where
+  // the first click left it) and computes every cell.
+  const s = c.n.sensitivity;
+  const xVar: SensVar = s.x ?? 'pFuel';
+  const yVar: SensVar = s.y ?? 'pEl';
+  const xs = s.xVals ?? s.gasCt ?? [];
+  const ys = s.yVals ?? s.elCt ?? [];
+  const xStep = s.xStep ?? s.gasStep ?? 1;
+  const yStep = s.yStep ?? s.elStep ?? 1;
+  const xToday = s.xToday ?? form.pFuel;
+  const yToday = s.yToday ?? form.pEl;
+  const linear = s.linear ?? true;
+  const z = s.z;
+  const L = sensLabels(c);
+  const xLabel = L.label(xVar);
+  const yLabel = L.label(yVar);
   const pos = (i: number, j: number) => (z[i]?.[j] ?? 1) > 0;
   // The break-even as a dashed edge along every side where a green cell meets a
   // red one. One trace (pieces split by null) so it can be hovered: each piece
-  // carries the exact price pair where KW = 0 between its two cells (KW is
-  // linear, so the root between them is exact), which hover and click use.
+  // carries the value pair where the net present value is 0 between its two
+  // cells (exact when it is linear in both, interpolated otherwise), as the
+  // form's values (click) and as shown (hover).
   const edgeX: Array<number | null> = [];
   const edgeY: Array<number | null> = [];
-  const edgeAt: Array<[number, number] | null> = [];
+  const edgeAt: Array<[number, number, string, string] | null> = [];
   z.forEach((row, i) =>
     row.forEach((a, j) => {
       if (!pos(i, j)) return;
-      const xl = gasCt[j] - gasStep / 2;
-      const xr = gasCt[j] + gasStep / 2;
-      const yt = elCt[i] - elStep / 2;
-      const yb = elCt[i] + elStep / 2;
+      const xl = xs[j] - xStep / 2;
+      const xr = xs[j] + xStep / 2;
+      const yt = ys[i] - yStep / 2;
+      const yb = ys[i] + yStep / 2;
       const sides: Array<[number, number, number, number, number, number]> = [
         [i, j - 1, xl, yt, xl, yb],
         [i, j + 1, xr, yt, xr, yb],
@@ -195,15 +242,12 @@ export function sensitivityChart(c: ChartCtx): { sens: Fig; sensExplain: string 
         const b = z[ni]?.[nj];
         if (b === undefined || b > 0) return;
         const f = a / (a - b);
-        const root: [number, number] = [
-          gasCt[j] + (gasCt[nj] - gasCt[j]) * f,
-          elCt[i] + (elCt[ni] - elCt[i]) * f,
-        ];
-        // Five points per piece, so the hover catches anywhere along it.
-        for (let s = 0; s <= 4; s++) {
-          edgeX.push(x0 + ((x1 - x0) * s) / 4);
-          edgeY.push(y0 + ((y1 - y0) * s) / 4);
-          edgeAt.push(root);
+        const rx = xs[j] + (xs[nj] - xs[j]) * f;
+        const ry = ys[i] + (ys[ni] - ys[i]) * f;
+        for (let k = 0; k <= 4; k++) {
+          edgeX.push(x0 + ((x1 - x0) * k) / 4);
+          edgeY.push(y0 + ((y1 - y0) * k) / 4);
+          edgeAt.push([rx, ry, L.withUnit(xVar, rx), L.withUnit(yVar, ry)]);
         }
         edgeX.push(null);
         edgeY.push(null);
@@ -211,31 +255,31 @@ export function sensitivityChart(c: ChartCtx): { sens: Fig; sensExplain: string 
       });
     })
   );
-  // Today's prices as a "WP"/"HP" box like the pump on the optimization chart;
-  // hovering it names the selected pump.
   const { hpStroke, hpFill } = hpColors(isDark);
   const p = c.points[idx];
-  const fuelAxis = t('economics.charts.fuel_price', { fuel });
   // The sentence above the heatmap, with today's numbers.
+  const pricePair = xVar === 'pFuel' && yVar === 'pEl';
   const beNow = breakEven[idx];
-  const sensExplain =
-    beNow === null || beNow <= 0
-      ? t('economics.sens_never', { fuel, pf: formatDe(form.pFuel, 2), ref: refName })
+  const sensExplain = !pricePair
+    ? t('economics.sens_explain_any', { x: xLabel, y: yLabel })
+    : beNow === null || beNow <= 0
+      ? t('economics.sens_never', { fuel: xLabel, pf: L.fmt('pFuel', form.pFuel), ref: refName })
       : t('economics.sens_explain', {
-          fuel,
-          pf: formatDe(form.pFuel, 2),
-          pe: formatDe(100 * beNow, 2),
+          fuel: xLabel,
+          el: yLabel,
+          pf: L.fmt('pFuel', form.pFuel),
+          pe: L.fmt('pEl', 100 * beNow),
         });
-  // Cells coloured by Kapitalwert in soft tones (light red → near-white at 0 →
-  // light green, deeper with the amount), split by the break-even line, today's
-  // prices as a dot, the Kapitalwert written in every cell.
-  const xLo = gasCt[0] - gasStep / 2;
-  const xHi = gasCt[gasCt.length - 1] + gasStep / 2;
-  const yLo = elCt[0] - elStep / 2; // cheapest electricity, top of the chart
-  const yHi = elCt[elCt.length - 1] + elStep / 2;
-  const sensTitle = t('economics.charts.sens_title', { funding: form.funding, fuel });
-  // A hard break at 0: the smallest loss is still clearly red and the smallest
-  // gain clearly green, so the gap between them shows.
+  const xLo = xs[0] - xStep / 2;
+  const xHi = xs[xs.length - 1] + xStep / 2;
+  const yLo = ys[0] - yStep / 2;
+  const yHi = ys[ys.length - 1] + yStep / 2;
+  const sensTitle = t('economics.charts.sens_title', {
+    funding: form.funding,
+    fuel,
+    x: xLabel,
+    y: yLabel,
+  });
   // Each side spans its own range: the biggest loss is the darkest red and the
   // biggest gain the darkest green, with a hard break at 0 (position p0).
   const zs = z.flat();
@@ -249,29 +293,31 @@ export function sensitivityChart(c: ChartCtx): { sens: Fig; sensExplain: string 
     ...reds.map((col, k) => [(p0 * k) / (reds.length - 1), col]),
     ...greens.map((col, k) => [p0 + ((1 - p0) * k) / (greens.length - 1), col]),
   ];
-  const npvHover = `${fuelAxis}: %{x} ct/kWh<br>${t('economics.charts.el')}: %{y} ct/kWh<br>${t('economics.rows.npv')}: %{z:,.0f} €<extra></extra>`;
-  // Fixed ranges so the line is clipped to the price window.
-  // Electricity runs top-down.
+  const cellText = ys.map((y) =>
+    xs.map((x) => `${xLabel}: ${L.withUnit(xVar, x)}<br>${yLabel}: ${L.withUnit(yVar, y)}`)
+  );
+  const npvHover = `%{text}<br>${t('economics.rows.npv')}: %{z:,.0f} €<extra></extra>`;
   const xaxis = {
-    title: { text: `${fuelAxis} [ct/kWh]`, standoff: 8 },
+    title: { text: L.axisTitle(xVar), standoff: 8 },
     side: 'top',
-    dtick: gasStep,
-    ticksuffix: ' ct',
+    tickvals: xs,
+    ticktext: xs.map((x) => L.fmt(xVar, x)),
     range: [xLo, xHi],
     fixedrange: true,
     showgrid: false,
   };
+  // The second variable runs top-down.
   const yaxis = {
-    title: { text: `${t('economics.charts.el')} [ct/kWh]` },
-    dtick: elStep,
-    ticksuffix: ' ct',
+    title: { text: L.axisTitle(yVar) },
+    tickvals: ys,
+    ticktext: ys.map((y) => L.fmt(yVar, y)),
     range: [yHi, yLo],
     fixedrange: true,
     showgrid: false,
   };
   const hpBox = {
-    x: form.pFuel,
-    y: form.pEl,
+    x: xToday,
+    y: yToday,
     xref: 'x',
     yref: 'y',
     text: `<b>${t('economics.charts.hp_short')}</b>`,
@@ -286,8 +332,8 @@ export function sensitivityChart(c: ChartCtx): { sens: Fig; sensExplain: string 
     borderpad: 2,
     hovertext: [
       p ? `${pointName(p)} · COP ${formatDe(p.COP, 2)} · ${formatDe(p.Q_demand)} kW` : '',
-      `${fuelAxis}: ${formatDe(form.pFuel, 2)} ct/kWh`,
-      `${t('economics.charts.el')}: ${formatDe(form.pEl, 2)} ct/kWh`,
+      `${xLabel}: ${L.withUnit(xVar, xToday)}`,
+      `${yLabel}: ${L.withUnit(yVar, yToday)}`,
     ]
       .filter(Boolean)
       .join('<br>'),
@@ -301,14 +347,16 @@ export function sensitivityChart(c: ChartCtx): { sens: Fig; sensExplain: string 
     marker: { symbol: 'square', size: 12, color: hpFill, line: { color: hpStroke, width: 2 } },
     hoverinfo: 'skip',
   };
-  const height = Math.max(520, 150 + 30 * elCt.length);
+  const beName = t('economics.charts.breakeven');
+  const height = Math.max(520, 150 + 30 * ys.length);
   const sens: Fig = {
     data: [
       {
         type: 'heatmap',
-        x: gasCt,
-        y: elCt,
+        x: xs,
+        y: ys,
         z,
+        text: cellText,
         zmin: zMin,
         zmax: zMax,
         colorscale,
@@ -327,13 +375,12 @@ export function sensitivityChart(c: ChartCtx): { sens: Fig; sensExplain: string 
         x: edgeX,
         y: edgeY,
         customdata: edgeAt,
-        name: t('economics.charts.breakeven'),
+        name: beName,
         line: { color: text, width: 3, dash: 'dash' },
-        hovertemplate: `<b>${t('economics.charts.breakeven')}</b><br>${t('economics.rows.npv')}: 0 €<br>${fuelAxis}: %{customdata[0]:,.2f} ct/kWh<br>${t('economics.charts.el')}: %{customdata[1]:,.2f} ct/kWh<extra></extra>`,
+        hovertemplate: `<b>${beName}</b>${linear ? '' : ` (${t('economics.charts.interpolated')})`}<br>${t('economics.rows.npv')}: 0 €<br>${xLabel}: %{customdata[2]}<br>${yLabel}: %{customdata[3]}<extra></extra>`,
       },
       hpLegend,
-      // Legend-only entries explaining the cell colours, in the map's order:
-      // the reference wins on the left (cheap fuel), the heat pump on the right.
+      // Legend-only entries explaining the cell colours.
       ...(
         [
           [reds[1], t('economics.charts.side_ref', { ref: refName })],
@@ -356,7 +403,7 @@ export function sensitivityChart(c: ChartCtx): { sens: Fig; sensExplain: string 
       // the most it takes. In a narrower card it shrinks to fit
       // (EconomicAnalysis drops the width from the layout and uses it as
       // max-width).
-      width: 230 + 95 * gasCt.length,
+      width: 230 + 95 * xs.length,
       // The top axis and its title need room below the chart title.
       margin: { l: 90, r: 20, t: 110, b: 30 },
       title: { text: sensTitle, font: { size: 14, color: text }, y: 0.98 },
@@ -367,6 +414,76 @@ export function sensitivityChart(c: ChartCtx): { sens: Fig; sensExplain: string 
     }),
   };
   return { sens, sensExplain };
+}
+
+/** Impact bars: each input raised one step on its own (+10 %, or points and
+ *  years), how far the net present value moves. Green helps the heat pump, red
+ *  hurts it; the largest change on top. */
+export function impactChart(c: ChartCtx): Fig | null {
+  const imp = c.n.impact;
+  if (!imp || !imp.bars.length) return null;
+  const { t, isDark } = c;
+  const { text, layout } = chartTheme(isDark);
+  const L = sensLabels(c);
+  // The step each input rose by, as SENS_VARS in the backend defines it.
+  const step = (v: SensVar) =>
+    v === 'funding'
+      ? t('economics.impact.step_pts', { n: 10 })
+      : v === 'i' || v === 'rFuel' || v === 'rEl' || v === 'rCo2'
+        ? t('economics.impact.step_pts', { n: 1 })
+        : v === 'T'
+          ? t('economics.impact.step_years', { n: 5 })
+          : t('economics.impact.step_rel', { n: 10 });
+  const names = imp.bars.map((b) => `${L.label(b.var)} ${step(b.var)}`);
+  const good = isDark ? '#4ADE80' : '#16A34A';
+  const bad = isDark ? '#F87171' : '#DC2626';
+  const kEuro = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : '±'}${formatDe(Math.abs(x) / 1000)} k€`;
+  const legend = (color: string, name: string) => ({
+    type: 'scatter',
+    mode: 'markers',
+    x: [null],
+    y: [null],
+    name,
+    marker: { symbol: 'square', size: 12, color },
+    hoverinfo: 'skip',
+  });
+  return {
+    data: [
+      {
+        type: 'bar',
+        orientation: 'h',
+        y: names,
+        x: imp.bars.map((b) => b.delta),
+        marker: { color: imp.bars.map((b) => (b.delta >= 0 ? good : bad)) },
+        text: imp.bars.map((b) => kEuro(b.delta)),
+        textposition: 'outside',
+        cliponaxis: false,
+        textfont: { size: 11, color: text },
+        customdata: imp.bars.map((b) => [
+          L.withUnit(b.var, b.today),
+          L.withUnit(b.var, b.hi),
+          `${formatDe(b.npv)} €`,
+        ]),
+        hovertemplate: `<b>%{y}</b><br>%{customdata[0]} → %{customdata[1]}<br>${t('economics.rows.npv')}: %{customdata[2]} (%{text})<extra></extra>`,
+        showlegend: false,
+      },
+      legend(good, t('economics.impact.better')),
+      legend(bad, t('economics.impact.worse')),
+    ],
+    layout: layout(t('economics.impact.title', { npv: formatDe(imp.base) }), {
+      height: 110 + 30 * imp.bars.length,
+      margin: { l: 10, r: 80, t: 40, b: 60 },
+      xaxis: {
+        title: { text: t('economics.impact.axis') },
+        tickformat: ',.0f',
+        zeroline: true,
+        zerolinecolor: text,
+        zerolinewidth: 1.5,
+      },
+      yaxis: { autorange: 'reversed', automargin: true },
+      legend: { orientation: 'h', y: -0.15, font: { color: text } },
+    }),
+  };
 }
 
 /** Net present value of every pump size on the optimization curve. */

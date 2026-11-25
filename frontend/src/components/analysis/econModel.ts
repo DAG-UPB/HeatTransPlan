@@ -28,6 +28,7 @@ import {
   npvChart,
   priceChart,
   sensitivityChart,
+  impactChart,
   sizeChart,
   type ChartCtx,
 } from './econCharts';
@@ -308,6 +309,7 @@ export function buildEconomics(
   const bar = investmentChart(ctx);
   const price = priceChart(ctx);
   const { sens, sensExplain } = sensitivityChart(ctx);
+  const impact = impactChart(ctx);
   const { size, sizeExplain, sizes } = sizeChart(ctx);
   const npv = npvChart(ctx);
 
@@ -323,7 +325,7 @@ export function buildEconomics(
     sensExplain,
     sizeExplain,
     sizes,
-    figures: { bar, price, npv, sens, size },
+    figures: { bar, price, npv, sens, size, impact },
   };
 }
 

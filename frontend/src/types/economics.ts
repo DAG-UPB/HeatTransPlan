@@ -1,5 +1,23 @@
 /** The economic analysis as the backend computes it (POST /analysis/economics). */
 
+/** What the sensitivity heatmap and the tornado can vary (form units). */
+export const SENS_VARS = [
+  'pFuel',
+  'pEl',
+  'co2Price',
+  'specCost',
+  'funding',
+  'hours',
+  'i',
+  'rFuel',
+  'rEl',
+  'rCo2',
+  'T',
+  'cop',
+] as const;
+export type SensVar = (typeof SENS_VARS)[number];
+export type SensBase = Partial<Record<SensVar, number>>;
+
 import type { OptimizedIntegrationPoint } from './analysis';
 
 export interface EconInputs {
@@ -77,13 +95,31 @@ export interface EconNumbers {
   prices: { fuel: number[]; el: number[] };
   horizon: number;
   sensitivity: {
-    gasStep: number;
-    gasCt: number[];
-    elStep: number;
-    elCt: number[];
+    /** The two inputs on the axes (SENS_VARS); absent in older answers = the price pair. */
+    x?: SensVar;
+    y?: SensVar;
+    xStep?: number;
+    xVals?: number[];
+    yStep?: number;
+    yVals?: number[];
+    xToday?: number;
+    yToday?: number;
+    /** Net present value linear in both: the break-even between cells is exact. */
+    linear?: boolean;
     z: number[][];
-    beX: number[];
-    beY: Array<number | null>;
+    // The price pair only (fuel × electricity):
+    gasStep?: number;
+    gasCt?: number[];
+    elStep?: number;
+    elCt?: number[];
+    beX?: number[];
+    beY?: Array<number | null>;
+  };
+  /** Each input raised one step on its own (+10 %, or points/years), the
+   *  largest change of the net present value first. */
+  impact?: {
+    base: number;
+    bars: Array<{ var: SensVar; today: number; hi: number; npv: number; delta: number }>;
   };
   size: {
     sizes: EconSize[];

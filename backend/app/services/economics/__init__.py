@@ -4,7 +4,7 @@ from dataclasses import asdict
 from typing import Any, Dict, Optional
 
 from app.services.economics.formulas import PAYBACK_HORIZON, el_price, fuel_price, vdi_specific_cost
-from app.services.economics.model import DEFAULTS, PRESETS, economics
+from app.services.economics.model import DEFAULTS, PRESETS, SENS_VARS, economics
 
 
 def economics_payload(out: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
@@ -33,6 +33,7 @@ def economics_payload(out: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]
         },
         "horizon": PAYBACK_HORIZON,
         "sensitivity": out["sensitivity"],
+        "impact": out["impact"],
         "size": {
             "sizes": [{"point": s["p"], "npv": s["npv"]} for s in size["sizes"]],
             "optimum": {"point": size["optimum"]["p"], "npv": size["optimum"]["npv"]} if size["optimum"] else None,
@@ -45,4 +46,4 @@ def economics_payload(out: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]
     }
 
 
-__all__ = ["DEFAULTS", "PRESETS", "economics", "economics_payload"]
+__all__ = ["DEFAULTS", "PRESETS", "SENS_VARS", "economics", "economics_payload"]

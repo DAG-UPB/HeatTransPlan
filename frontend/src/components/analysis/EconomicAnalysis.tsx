@@ -5,7 +5,7 @@
  *  formulas in backend/app/services/economics/formulas.py. */
 
 import { LoaderCircle, RotateCcw } from 'lucide-react';
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import Plot from './Plot';
 import { useTranslation } from 'react-i18next';
 import { useAnalysisStore } from '../../store/analysisStore';
@@ -13,6 +13,8 @@ import { useUIStore } from '../../store/uiStore';
 import ChartHelpButton from '../ui/ChartHelpButton';
 import Part from '../ui/Part';
 import { buildEconomics } from './econModel';
+import { SENS_UNIT, sensLabels } from './econCharts';
+import { SENS_VARS, type SensBase, type SensVar } from '../../types/economics';
 import { useEconomics } from '../../hooks/useEconomics';
 import { loadEconDefaults } from '../../api/analysis';
 import {
@@ -334,7 +336,17 @@ function EconomicAnalysisInputs({ defaults }: { defaults: EconDefaults }) {
   const [resetCount, setResetCount] = useState(0);
   // Prices the heatmap window is centred on. Set on the first click and kept,
   // so clicking only moves the dot; typing or sliding a price clears it.
-  const [sensBase, setSensBase] = useState<{ fuel: number; el: number } | null>(null);
+  const [sensBase, setSensBase] = useState<SensBase | null>(null);
+  // The heatmap's two inputs (fuel × electricity price by default).
+  const [sensAxes, setSensAxes] = useState<[SensVar, SensVar]>(['pFuel', 'pEl']);
+  const pickAxis = (k: 0 | 1, v: SensVar) => {
+    const next: [SensVar, SensVar] = [...sensAxes];
+    next[k] = v;
+    // The same input on both axes: swap them instead.
+    if (next[0] === next[1]) next[1 - k] = sensAxes[k];
+    setSensAxes(next);
+    setSensBase(null);
+  };
   const setPrice = (patch: Partial<Form>) => {
     setForm({ ...form, ...patch });
     setSensBase(null);
@@ -384,7 +396,7 @@ function EconomicAnalysisInputs({ defaults }: { defaults: EconDefaults }) {
 
   // The numbers come from the backend; until the first answer arrives there
   // is a pump to analyse but nothing to show yet.
-  const { numbers } = useEconomics(form, refType, selected, opt, sensBase);
+  const { numbers } = useEconomics(form, refType, selected, opt, sensBase, sensAxes);
   const hasPump = selected.length > 0 || Boolean(opt?.max_q_point);
   const e = buildEconomics(t, form, refType, hasPump ? numbers : null, isDark);
   if (!e) {
@@ -421,6 +433,7 @@ function EconomicAnalysisInputs({ defaults }: { defaults: EconDefaults }) {
     figures,
     capexOf,
   } = e;
+  const sensLabel = (v: SensVar) => sensLabels({ t, inp, fuel }).label(v);
   // Editing the investment sets c_spez, so both always agree.
   // The input is the heat pump's own price, so the factors are taken back out.
   const setCapexOf = (p: OptimizedIntegrationPoint, v: number) =>
@@ -482,20 +495,28 @@ function EconomicAnalysisInputs({ defaults }: { defaults: EconDefaults }) {
     </span>
   );
 
-  const plot = ({ data, layout }: { data: any[]; layout: any }, onClick?: (e: any) => void) => {
+  const plot = (
+    { data, layout }: { data: any[]; layout: any },
+    onClick?: (e: any) => void,
+    overlay?: ReactNode
+  ) => {
     // A width in the layout is the most the chart takes: it sits centred at
     // that width, and in a narrower card it shrinks to fit instead of
     // reaching past the card's edge. The others fill the card.
     const { width, ...fitted } = layout;
     return (
       <div className="pa-chart">
-        <Plot
-          data={data}
-          layout={fitted}
-          config={{ responsive: true }}
-          style={{ width: '100%', maxWidth: width, margin: '0 auto' }}
-          onClick={onClick}
-        />
+        {/* The box the overlay (e.g. the axis pickers) is placed in. */}
+        <div style={{ position: 'relative', maxWidth: width, margin: '0 auto' }}>
+          <Plot
+            data={data}
+            layout={fitted}
+            config={{ responsive: true }}
+            style={{ width: '100%' }}
+            onClick={onClick}
+          />
+          {overlay}
+        </div>
       </div>
     );
   };
@@ -504,15 +525,70 @@ function EconomicAnalysisInputs({ defaults }: { defaults: EconDefaults }) {
   const priceChart = plot(figures.price);
   const npvChart = plot(figures.npv);
   // Clicking a cell adopts its prices, so the table and charts follow it.
-  const sensChart = plot(figures.sens, (ev) => {
-    const pt = ev.points?.[0];
-    if (!pt) return;
-    setSensBase((b) => b ?? { fuel: form.pFuel, el: form.pEl });
-    // The break-even line carries its exact price pair in customdata.
-    const [fuelPrice, elPrice] = pt.customdata ?? [pt.x, pt.y];
-    setForm({ ...form, pFuel: Number(fuelPrice), pEl: Number(elPrice) });
-  });
+  // The heatmap's axis titles are pickers on the page: each sits where its
+  // title would, so what is compared is chosen right on the axis. The figure
+  // keeps its titles for the report.
+  const sensFig = figures.sens;
+  const m = sensFig.layout.margin;
+  const axisPicker = (k: 0 | 1) => (
+    <select
+      id={`econ-sens-axis-${k}`}
+      className="econ-axis-pick"
+      value={sensAxes[k]}
+      onChange={(ev) => pickAxis(k, ev.target.value as SensVar)}
+      title={t('economics.sens_pick_hint')}
+      aria-label={t(k === 0 ? 'economics.sens_axis_x' : 'economics.sens_axis_y')}
+    >
+      {SENS_VARS.map((v) => (
+        <option key={v} value={v}>
+          {sensLabel(v)}
+          {SENS_UNIT[v] ? ` [${SENS_UNIT[v]}]` : ''}
+        </option>
+      ))}
+    </select>
+  );
+  const sensPickers = (
+    <>
+      <div className="econ-axis-x" style={{ top: m.t - 64, left: m.l, right: m.r + 70 }}>
+        {axisPicker(0)}
+      </div>
+      <div className="econ-axis-y" style={{ top: m.t + (sensFig.layout.height - m.t - m.b) / 2 }}>
+        {axisPicker(1)}
+      </div>
+    </>
+  );
+  const sensLayout = {
+    ...sensFig.layout,
+    xaxis: { ...sensFig.layout.xaxis, title: { text: '' } },
+    yaxis: { ...sensFig.layout.yaxis, title: { text: '' } },
+  };
+  const sensChart = plot(
+    { data: sensFig.data, layout: sensLayout },
+    (ev) => {
+      const pt = ev.points?.[0];
+      if (!pt) return;
+      const s = numbers?.sensitivity;
+      const xVar: SensVar = s?.x ?? 'pFuel';
+      const yVar: SensVar = s?.y ?? 'pEl';
+      setSensBase(
+        (b) =>
+          b ?? {
+            [xVar]: s?.xToday ?? form[xVar as keyof Form],
+            [yVar]: s?.yToday ?? form[yVar as keyof Form],
+          }
+      );
+      // The break-even line carries its exact value pair in customdata.
+      const [xv, yv] = pt.customdata ?? [pt.x, pt.y];
+      // The COP is the pump's, not an input: a click only adopts the other value.
+      const patch: Partial<Form> = {};
+      if (xVar !== 'cop') (patch as Record<string, number>)[xVar] = Number(xv);
+      if (yVar !== 'cop') (patch as Record<string, number>)[yVar] = Number(yv);
+      setForm({ ...form, ...patch });
+    },
+    sensPickers
+  );
   // Clicking a size analyses that pump in everything above.
+  const impactChart = figures.impact ? plot(figures.impact) : null;
   const sizeChart = plot(figures.size, (ev) => {
     const x = Number(ev.points?.[0]?.x);
     const hit = sizes.find((s) => s.p.Q_demand === x);
@@ -853,7 +929,7 @@ function EconomicAnalysisInputs({ defaults }: { defaults: EconDefaults }) {
       <div className="econ-card">
         <div className="econ-card-title">{t('economics.blocks.sensitivity')}</div>
 
-        <p
+        <div
           style={{
             fontSize: '0.85rem',
             margin: '0.25rem 0 0',
@@ -876,16 +952,41 @@ function EconomicAnalysisInputs({ defaults }: { defaults: EconDefaults }) {
               </>
             }
           />
-        </p>
+        </div>
+        <div className="econ-sens-axes">
+          <span style={{ opacity: 0.8 }}>{t('economics.sens_pick_hint')}</span>
+          {(sensAxes[0] !== 'pFuel' || sensAxes[1] !== 'pEl') && (
+            <button
+              type="button"
+              className="econ-sens-reset"
+              onClick={() => {
+                setSensAxes(['pFuel', 'pEl']);
+                setSensBase(null);
+              }}
+            >
+              {t('economics.sens_axes_reset')}
+            </button>
+          )}
+        </div>
         <p style={{ fontSize: '0.75rem', opacity: 0.75, margin: '0.1rem 0 0' }}>
           {t('economics.sens_click')}
         </p>
         {sensChart}
       </div>
 
+      {impactChart && (
+        <div className="econ-card">
+          <div className="econ-card-title">{t('economics.impact.block')}</div>
+          <p style={{ fontSize: '0.85rem', margin: '0.25rem 0 0' }}>
+            {t('economics.impact.explain')}
+          </p>
+          {impactChart}
+        </div>
+      )}
+
       <div className="econ-card">
         <div className="econ-card-title">{t('economics.blocks.size')}</div>
-        <p
+        <div
           style={{
             fontSize: '0.85rem',
             margin: '0.25rem 0 0',
@@ -908,7 +1009,7 @@ function EconomicAnalysisInputs({ defaults }: { defaults: EconDefaults }) {
               </>
             }
           />
-        </p>
+        </div>
         <p style={{ fontSize: '0.75rem', opacity: 0.75, margin: '0.1rem 0 0' }}>
           {t('economics.size_click')}
         </p>

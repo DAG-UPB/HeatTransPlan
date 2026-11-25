@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { runEconomics } from '../api/analysis';
 import type { HPIOptimizationResult, OptimizedIntegrationPoint } from '../types/analysis';
-import type { EconNumbers } from '../types/economics';
+import type { EconNumbers, SensBase, SensVar } from '../types/economics';
 
 const DEBOUNCE_MS = 250;
 
@@ -20,7 +20,8 @@ export function useEconomicsList(
   jobs: EconJob[],
   form: Record<string, number> | null,
   refType: string,
-  sensBase: { fuel: number; el: number } | null = null
+  sensBase: SensBase | null = null,
+  sensAxes: [SensVar, SensVar] = ['pFuel', 'pEl']
 ) {
   const [numbers, setNumbers] = useState<Array<EconNumbers | null>>([]);
   const [error, setError] = useState<string | null>(null);
@@ -31,7 +32,7 @@ export function useEconomicsList(
     // No inputs yet: the backend's defaults are still on their way.
     if (!form) return;
     const timer = setTimeout(() => {
-      Promise.all(jobs.map((j) => runEconomics(form, refType, j.selected, j.opt, sensBase)))
+      Promise.all(jobs.map((j) => runEconomics(form, refType, j.selected, j.opt, sensBase, sensAxes)))
         .then((all) => {
           if (id !== latest.current) return;
           setNumbers(all);
@@ -42,7 +43,8 @@ export function useEconomicsList(
         });
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [jobs, form, refType, sensBase]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jobs, form, refType, sensBase, sensAxes[0], sensAxes[1]]);
 
   return { numbers, error };
 }
@@ -53,9 +55,10 @@ export function useEconomics(
   refType: string,
   selected: OptimizedIntegrationPoint[],
   opt: HPIOptimizationResult | null | undefined,
-  sensBase: { fuel: number; el: number } | null = null
+  sensBase: SensBase | null = null,
+  sensAxes: [SensVar, SensVar] = ['pFuel', 'pEl']
 ) {
   const jobs = useMemo(() => [{ selected, opt }], [selected, opt]);
-  const { numbers, error } = useEconomicsList(jobs, form, refType, sensBase);
+  const { numbers, error } = useEconomicsList(jobs, form, refType, sensBase, sensAxes);
   return { numbers: numbers[0] ?? null, error };
 }

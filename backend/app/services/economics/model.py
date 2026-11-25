@@ -200,32 +200,140 @@ def econ_core(
     }
 
 
-def _axis_ct(today: float) -> Dict[str, Any]:
-    """Sensitivity window: each price from 0 to twice today's, so today's
-    prices sit in the middle, with at most ~14 cells per axis."""
-    hi = max(2 * today, 1)
-    step = next((st for st in (0.5, 1, 2, 5, 10, 20) if hi / st <= 14), 50)
+def _axis_ct(today: float, lo_hi: float = 1) -> Dict[str, Any]:
+    """Sensitivity window: from 0 to twice today's value, so today sits in the
+    middle, with at most ~14 cells per axis."""
+    hi = max(2 * today, lo_hi)
+    step = next((st for st in (0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000) if hi / st <= 14), 2000)
     return {"step": step, "ct": [float(f"{k * step:.2f}") for k in range(0, math.ceil(hi / step) + 1)]}
 
 
-def sensitivity(core: Dict[str, Any], form: Dict[str, float], sens_base: Optional[Dict[str, float]]) -> Dict[str, Any]:
-    """Net present value over fuel × electricity price, and the break-even line."""
-    inp, ref_sys, variant = core["inp"], core["refSys"], core["variants"][0]
-    gas = _axis_ct(sens_base["fuel"] if sens_base else form["pFuel"])
-    el = _axis_ct(sens_base["el"] if sens_base else form["pEl"])
-    gas_ct, el_ct, gas_step = gas["ct"], el["ct"], gas["step"]
-    z = [
-        [evaluate(dc_replace(inp, pFuel=g / 100, pEl=e / 100), ref_sys, variant, with_irr=False)["npv"] for g in gas_ct]
-        for e in el_ct
-    ]
-    # Break-even line: the electricity price at which KW = 0, per gas price.
-    # On the cheaper-electricity side of it the heat pump beats the boiler.
-    be_x = [gas_ct[0] - gas_step / 2, *gas_ct, gas_ct[-1] + gas_step / 2]
-    be_y = []
-    for g in be_x:
-        p = break_even_el_price(inp, ref_sys, variant, g / 100)
-        be_y.append(None if p is None else 100 * p)
-    return {"gasStep": gas_step, "gasCt": gas_ct, "elStep": el["step"], "elCt": el_ct, "z": z, "beX": be_x, "beY": be_y}
+def _fixed(values: Sequence[float]) -> Dict[str, Any]:
+    return {"step": values[1] - values[0], "ct": [float(v) for v in values]}
+
+
+def _cop_axis(today: float) -> Dict[str, Any]:
+    """COP from half to one and a half times the pump's, in tenths of it."""
+    step = round(today / 10, 2) or 0.1
+    return {"step": step, "ct": [round(today * k / 10, 2) for k in range(5, 16)]}
+
+
+def _with_capex(core: Dict[str, Any], variant: EconVariant, spec: float, form: Dict[str, float]) -> EconVariant:
+    """The variant at another price of the heat pump itself, €/kW (machine only)."""
+    return dc_replace(variant, capex=js_round(spec * form["fPI"] * form["fPer"] * variant.Q))
+
+
+# What the sensitivity heatmap and the tornado can vary, in the form's units:
+# how a value goes into the calculation, the heatmap's axis around today's
+# value, the step it rises by for the impact bars, and whether the net present
+# value is linear in it (then the break-even between two cells is exact).
+#   apply(inp, variant, value, form, core) -> (inp, variant)
+#   step: ("rel", 0.1) = +10 %, ("abs", 1) = +1 unit (rates and shares: points)
+SENS_VARS: Dict[str, Dict[str, Any]] = {
+    "pFuel": {"apply": lambda inp, v, x, f, c: (dc_replace(inp, pFuel=x / 100), v),
+              "axis": lambda t: _axis_ct(t), "step": ("rel", 0.1), "linear": True},
+    "pEl": {"apply": lambda inp, v, x, f, c: (dc_replace(inp, pEl=x / 100), v),
+            "axis": lambda t: _axis_ct(t), "step": ("rel", 0.1), "linear": True},
+    "co2Price": {"apply": lambda inp, v, x, f, c: (dc_replace(inp, co2Price=x), v),
+                 "axis": lambda t: _axis_ct(t, 100), "step": ("rel", 0.1), "linear": True},
+    "specCost": {"apply": lambda inp, v, x, f, c: (inp, _with_capex(c, v, x, f)),
+                 "axis": lambda t: _axis_ct(t, 100), "step": ("rel", 0.1), "linear": True},
+    "funding": {"apply": lambda inp, v, x, f, c: (dc_replace(inp, funding=x / 100), v),
+                "axis": lambda t: _fixed(range(0, 90, 10)), "step": ("abs", 10), "lo": 0, "hi": 100,
+                "linear": True},
+    "hours": {"apply": lambda inp, v, x, f, c: (dc_replace(inp, hours=x), v),
+              "axis": lambda t: {"step": 1000, "ct": [float(h) for h in (*range(1000, 9000, 1000), 8760)]},
+              "step": ("rel", 0.1), "lo": 0, "hi": 8760, "linear": True},
+    "i": {"apply": lambda inp, v, x, f, c: (dc_replace(inp, i=x / 100), v),
+          "axis": lambda t: _fixed(range(0, 18, 2)), "step": ("abs", 1), "lo": 0, "linear": False},
+    "rFuel": {"apply": lambda inp, v, x, f, c: (dc_replace(inp, rFuel=x / 100), v),
+              "axis": lambda t: _fixed(range(-2, 9)), "step": ("abs", 1), "linear": False},
+    "rEl": {"apply": lambda inp, v, x, f, c: (dc_replace(inp, rEl=x / 100), v),
+            "axis": lambda t: _fixed(range(-2, 9)), "step": ("abs", 1), "linear": False},
+    "rCo2": {"apply": lambda inp, v, x, f, c: (dc_replace(inp, rCo2=x / 100), v),
+             "axis": lambda t: _fixed(range(-2, 9)), "step": ("abs", 1), "linear": False},
+    "T": {"apply": lambda inp, v, x, f, c: (dc_replace(inp, T=max(1, js_round(x))), v),
+          "axis": lambda t: _fixed(range(5, 35, 5)), "step": ("abs", 5), "lo": 1, "linear": False},
+    "cop": {"apply": lambda inp, v, x, f, c: (inp, dc_replace(v, cop=x)),
+            "axis": _cop_axis, "step": ("rel", 0.1), "lo": 1.01, "linear": False},
+}
+SENS_DEFAULT = ("pFuel", "pEl")
+# Legacy keys of sens_base for the price pair.
+_LEGACY_BASE = {"pFuel": "fuel", "pEl": "el"}
+
+
+def sens_today(core: Dict[str, Any], form: Dict[str, float], var: str) -> float:
+    """Today's value of a sensitivity variable, in the form's units."""
+    return core["variants"][0].cop if var == "cop" else float(form[var])
+
+
+def _npv_at(core: Dict[str, Any], form: Dict[str, float], values: Dict[str, float]) -> float:
+    inp, variant = core["inp"], core["variants"][0]
+    for var, x in values.items():
+        inp, variant = SENS_VARS[var]["apply"](inp, variant, x, form, core)
+    return evaluate(inp, core["refSys"], variant, with_irr=False)["npv"]
+
+
+def sensitivity(
+    core: Dict[str, Any],
+    form: Dict[str, float],
+    sens_base: Optional[Dict[str, float]],
+    x_var: str = SENS_DEFAULT[0],
+    y_var: str = SENS_DEFAULT[1],
+) -> Dict[str, Any]:
+    """Net present value over two inputs (fuel × electricity price by default):
+    each from its axis around today's value (or sens_base, so clicking a cell
+    keeps the window). For the price pair also the break-even line."""
+    if x_var == y_var:
+        y_var = next(v for v in SENS_DEFAULT if v != x_var)
+
+    def centre(var: str) -> float:
+        base = sens_base or {}
+        if var in base:
+            return float(base[var])
+        if _LEGACY_BASE.get(var) in base:
+            return float(base[_LEGACY_BASE[var]])
+        return sens_today(core, form, var)
+
+    xa, ya = SENS_VARS[x_var]["axis"](centre(x_var)), SENS_VARS[y_var]["axis"](centre(y_var))
+    xs, ys = xa["ct"], ya["ct"]
+    z = [[_npv_at(core, form, {x_var: x, y_var: y}) for x in xs] for y in ys]
+    out: Dict[str, Any] = {
+        "x": x_var, "y": y_var, "xStep": xa["step"], "xVals": xs, "yStep": ya["step"], "yVals": ys, "z": z,
+        "xToday": sens_today(core, form, x_var), "yToday": sens_today(core, form, y_var),
+        "linear": bool(SENS_VARS[x_var]["linear"] and SENS_VARS[y_var]["linear"]),
+    }
+    if (x_var, y_var) == SENS_DEFAULT:
+        # Break-even line: the electricity price at which KW = 0, per gas price.
+        # On the cheaper-electricity side of it the heat pump beats the boiler.
+        inp, ref_sys, variant = core["inp"], core["refSys"], core["variants"][0]
+        be_x = [xs[0] - xa["step"] / 2, *xs, xs[-1] + xa["step"] / 2]
+        be_y = []
+        for g in be_x:
+            p = break_even_el_price(inp, ref_sys, variant, g / 100)
+            be_y.append(None if p is None else 100 * p)
+        out.update({"gasStep": xa["step"], "gasCt": xs, "elStep": ya["step"], "elCt": ys, "beX": be_x, "beY": be_y})
+    return out
+
+
+def impact(core: Dict[str, Any], form: Dict[str, float]) -> Dict[str, Any]:
+    """Each input raised on its own by its step (+10 %, or a fixed amount for
+    rates, shares and the period; see SENS_VARS), the others as entered: how
+    far the net present value moves. Sorted by the size of the change."""
+    base = core["results"][0]["npv"]
+    bars = []
+    for var, spec in SENS_VARS.items():
+        today = sens_today(core, form, var)
+        kind, amount = spec["step"]
+        hi = today + (abs(today) * amount if kind == "rel" else amount)
+        if "hi" in spec:
+            hi = min(hi, spec["hi"])
+        if hi - today < 1e-12:
+            continue
+        npv = _npv_at(core, form, {var: hi})
+        bars.append({"var": var, "today": today, "hi": hi, "npv": npv, "delta": npv - base})
+    bars.sort(key=lambda b: -abs(b["delta"]))
+    return {"base": base, "bars": bars}
 
 
 def _best_per_size(core: Dict[str, Any], pool: Sequence[OptimizedIntegrationPoint]) -> List[Dict[str, Any]]:
@@ -305,6 +413,8 @@ def economics(
     selected: Sequence[OptimizedIntegrationPoint],
     opt: Optional[HPIOptimizationResult],
     sens_base: Optional[Dict[str, float]] = None,
+    sens_x: str = SENS_DEFAULT[0],
+    sens_y: str = SENS_DEFAULT[1],
 ) -> Optional[Dict[str, Any]]:
     """Everything the economic analysis shows, as numbers."""
     core = econ_core(form, ref_type, selected, opt)
@@ -312,7 +422,8 @@ def economics(
         return None
     return {
         "core": core,
-        "sensitivity": sensitivity(core, form, sens_base),
+        "sensitivity": sensitivity(core, form, sens_base, sens_x, sens_y),
+        "impact": impact(core, form),
         "size": size_curve(core),
         "npv": npv_runs(core),
     }

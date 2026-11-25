@@ -36,6 +36,7 @@ const SAME_IN_BOTH = new Set([
   'tour.tmin_title', // symbol
   'hp_view.pred.carnot_ideal', // proper noun
   'hp_view.algo.cop_title', // symbol
+  'economics.impact.step_rel', // a percentage only
 ]);
 
 type Tree = { [k: string]: string | Tree };
