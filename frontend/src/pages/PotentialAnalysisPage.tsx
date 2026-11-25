@@ -36,6 +36,7 @@ import Section from '../components/ui/Section';
 import Part from '../components/ui/Part';
 import CopCoverageChart from '../components/analysis/CopCoverageChart';
 import HeatRecoveryToggle from '../components/analysis/HeatRecoveryToggle';
+import DeferredNumberInput from '../components/ui/DeferredNumberInput';
 import { useTranslation } from 'react-i18next';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import { useAnalysisPipeline } from '../hooks/useAnalysisPipeline';
@@ -596,13 +597,14 @@ export default function PotentialAnalysisPage() {
 
                   <label className="pa-input-label pa-tmin-label">
                     ΔTmin
-                    <input
-                      type="number"
+                    {/* Handed on once typing stops, so "1" on the way to
+                        "12" does not rerun the whole analysis. */}
+                    <DeferredNumberInput
                       min={1}
                       max={50}
                       step={1}
                       value={tMin}
-                      onChange={(e) => setTMin(parseFloat(e.target.value) || 10)}
+                      onCommit={setTMin}
                       className="pa-number-input pa-tmin-input"
                     />
                   </label>

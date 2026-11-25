@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { CopFormulaSpec } from '../../types/analysis';
+import type { CopFormulaSpec, CopModel } from '../../types/analysis';
 import type { CustomCopModelSpec } from '../../types/copTraining';
 import { formatDe } from '../../utils/numberFormat';
 import ChartHelpButton from '../ui/ChartHelpButton';
@@ -46,6 +46,9 @@ interface Props {
   shownCount: number;
   copFormula: CopFormulaSpec | null;
   onOpenFormula: () => void;
+  /** The trained model that rates the real heat pumps. */
+  copModel: CopModel;
+  onCopModel: (m: CopModel) => void;
   // COP training module; off when the server does not run it.
   trainingAvailable: boolean;
   customModel: CustomCopModelSpec | null;
@@ -370,6 +373,27 @@ export default function HPIOptimizationFilters(p: Props) {
           {/* Both ways to bring your own COP, side by side; the line under a
             name appears once one is in use. */}
           <div className="cf-trigger-row">
+            {/* The trained model for the real heat pumps: 4 temperatures
+                (standard) or only the two outlets. */}
+            <div
+              className="cf-model-switch"
+              role="radiogroup"
+              aria-label={t('optimization.panel.filters.cop_model')}
+              title={t('optimization.panel.filters.cop_model_hint')}
+            >
+              {(['4t', '2t'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="radio"
+                  aria-checked={p.copModel === m}
+                  className={p.copModel === m ? 'active' : ''}
+                  onClick={() => p.onCopModel(m)}
+                >
+                  {t(`optimization.panel.filters.cop_model_${m}`)}
+                </button>
+              ))}
+            </div>
             <button
               className={`cf-trigger ${p.copFormula ? 'active' : ''}`}
               onClick={p.onOpenFormula}

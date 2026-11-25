@@ -34,11 +34,13 @@ Both models are neural networks (scikit-learn `MLPRegressor`, two hidden layers 
 
 MAE and $R^2$ are measured on the 20 % of the points held back from training (mean COP there 4.61), so the 4-temperature model misses by about 1.3 % on average, the 2-temperature model by about 5 %.
 
-The grid search varies only source return and sink supply. For the 4-temperature model the other two are taken from the pinch, the same for every point:
+The grid search varies only source return and sink supply. The 4-temperature model gets the two inlets from the outlets: toward the pinch, because a larger spread gives a better COP for the same outlet, but no further than the training data reaches (`capped_inlets`):
 
-$$T_{Vorlauf,Quelle} = T_{pinch} - \frac{\Delta T_{min}}{2} \qquad T_{R\ddot{u}cklauf,Senke} = T_{pinch} + \frac{\Delta T_{min}}{2}$$
+$$T_{Vorlauf,Quelle} = T_{R\ddot{u}cklauf,Quelle} + \min(T_{pinch} - T_{R\ddot{u}cklauf,Quelle},\ 10\,K) \qquad T_{R\ddot{u}cklauf,Senke} = T_{Vorlauf,Senke} - \min(T_{Vorlauf,Senke} - T_{pinch},\ 30\,K)$$
 
-The 2-temperature model cannot see how far the source is cooled down or how much the sink is heated up, which is where most of its error comes from. It stays selectable on the page for comparison. Training: `cop_analysis/train_cop_4t.py`; the models are `models/cop/best_model_4t.joblib` and `models/cop/best_model.joblib`.
+A steam sink always has 60 K. The pinch is on the scale the model reads (moved like the outlets for the connection case).
+
+The 2-temperature model cannot see how far the source is cooled down or how much the sink is heated up, which is where most of its error comes from. The page has a switch next to the COP source (**4 temperatures** / **2 temperatures**, request field `cop_model`, default `"4t"`); the 2-temperature model stays there for comparison. Training: `cop_analysis/train_cop_4t.py`; the models are `models/cop/best_model_4t.joblib` and `models/cop/best_model.joblib`.
 
 <details>
 <summary><b>Source code:</b> <code>backend/app/services/optimization/alternatives.py</code> (<code>_four_temperature_alternatives</code>)</summary>

@@ -145,12 +145,6 @@
   font-size: 0.78rem;
 }
 /* The formulas, folded. */
-.hpi-calc > summary {
-  cursor: pointer;
-  font-size: 0.8rem;
-  color: var(--text-muted, #64748b);
-  margin-top: 4px;
-}
 
 /* The heat pump in the drawing: the same lilac box as "HP" in the chart. */
 .hpi-hp-band {
@@ -248,8 +242,6 @@
   stroke: #a78bfa;
 }
 
-/* The pump/model switch in the drawing's top right corner, over the empty
-   space above circuit 3's frame, so the drawing keeps the whole height. */
 .hpi-drawing-panel {
   position: relative;
   /* As tall as the chart beside it: the drawing takes the room left and
@@ -266,12 +258,6 @@
   inset: 0;
   width: 100%;
   height: 100%;
-}
-.hpi-drawing-head {
-  position: absolute;
-  top: 8px;
-  right: 10px;
-  z-index: 1;
 }
 
 /* The short explanation under the cases, with the button to the drawing. */
@@ -295,4 +281,167 @@
   width: auto;
   padding: 4px 12px;
   font-size: 0.78rem;
+}
+
+/* Beside the chart, on click: the pump, its calculation or the COP model, in
+   the same place, chosen by tabs on top. */
+.hpi-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.hpi-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.hpi-tab {
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  background: none;
+  color: var(--text-muted, #64748b);
+  cursor: pointer;
+  margin-bottom: -1px;
+}
+.hpi-tab:hover {
+  color: #7c3aed;
+}
+.hpi-tab.active {
+  color: #7c3aed;
+  border-color: var(--border);
+  background: var(--surface);
+}
+.hpi-calc {
+  font-size: 0.85rem;
+}
+
+/* The COP model on top of its tab: as tall as its width asks for. */
+.hpi-model-panel .hpi-diagram {
+  width: 100%;
+  height: auto;
+}
+
+/* The integration temperatures: one card per side, plain steps, the values
+   large on the right. */
+.hpi-calc {
+  font-size: 0.9rem;
+}
+.hpi-c2-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+}
+.hpi-c2-card {
+  border: 1px solid var(--border);
+  border-top: 4px solid;
+  border-radius: 8px;
+  padding: 10px 14px 4px;
+  background: var(--surface);
+}
+.hpi-c2-card h5 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+.hpi-c2-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+.hpi-c2-row:first-of-type {
+  border-top: 0;
+}
+.hpi-c2-label {
+  font-weight: 600;
+}
+.hpi-c2-sub {
+  font-size: 0.8rem;
+  color: var(--text-muted, #64748b);
+  margin-top: 2px;
+  line-height: 1.4;
+}
+.hpi-c2-value {
+  font-size: 1.25rem;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.hpi-c2-lift {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(124, 58, 237, 0.07);
+  font-size: 0.95rem;
+}
+.hpi-c2-lift b {
+  font-size: 1.25rem;
+}
+.hpi-c2-cop {
+  color: #7e3fa8;
+}
+.dark .hpi-c2-cop,
+.dark-mode .hpi-c2-cop {
+  color: #c4b5fd;
+}
+.hpi-c2-arrow {
+  color: var(--text-muted, #64748b);
+}
+.hpi-c2-why {
+  margin: 10px 0 0;
+  font-size: 0.82rem;
+  color: var(--text-muted, #64748b);
+}
+
+/* Changing tab: the new content fades and slides in. */
+@keyframes hpi-tab-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hpi-tab-body > * {
+  animation: hpi-tab-in 0.3s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hpi-tab-body > * {
+    animation: none;
+  }
+}
+
+/* The tab's content: as tall as the room beside the chart, scrolling inside
+   when it needs more (the COP model tab), so every tab is the same size. */
+.hpi-tab-body {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Each switch between pump and model starts the drawing with a short fade. */
+.hpi-drawing {
+  animation: hpi-tab-in 0.35s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hpi-drawing {
+    animation: none;
+  }
 }

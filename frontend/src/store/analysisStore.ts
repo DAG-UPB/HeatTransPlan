@@ -3,6 +3,7 @@
 import { create } from 'zustand';
 import type {
   CopFormulaSpec,
+  CopModel,
   SearchTemp,
   Integration,
   EnergyDemandLocal,
@@ -52,6 +53,9 @@ interface AnalysisStore {
   copFormula: CopFormulaSpec | null;
   // A COP network trained on the user's data (COP training module).
   customCopModel: CustomCopModelSpec | null;
+  /** Which trained COP model rates the real heat pumps: all four
+   *  temperatures ('4t', the standard) or only the two outlets ('2t'). */
+  copModel: CopModel;
   /** The heat pump temperatures the optimization searches (heat pump view). */
   searchTemps: SearchTemp[];
   /** How the heat pump is connected, as picked by the user; null follows the
@@ -113,6 +117,7 @@ interface AnalysisStore {
   setRecoveryPct: (pct: number) => void;
   setCopFormula: (formula: CopFormulaSpec | null) => void;
   setCustomCopModel: (model: CustomCopModelSpec | null) => void;
+  setCopModel: (model: CopModel) => void;
   setSearchTemps: (temps: SearchTemp[]) => void;
   setIntegration: (integration: Integration | null) => void;
   setCircuitDt: (circuitDt: number | null) => void;
@@ -183,8 +188,11 @@ export const useAnalysisStore = create<AnalysisStore>((set) => ({
   recoveryPct: 100,
   copFormula: null,
   customCopModel: null,
-  // The 2-temperature model is the standard; the 4-temperature one is offered next to it.
-  // Source out and sink out follow the search; source in and sink in sit at the pinch.
+  // The 4-temperature model is the standard (more accurate: MAE 0.06 against
+  // 0.22); the 2-temperature one can be picked for comparison. Source out and
+  // sink out follow the search; the inlets go toward the pinch, capped at the
+  // training data's spread.
+  copModel: '4t',
   searchTemps: ['source_out', 'sink_out'],
   integration: null,
   circuitDt: null,
@@ -284,6 +292,7 @@ export const useAnalysisStore = create<AnalysisStore>((set) => ({
     set({ recoveryPct: pct, profileMode: pct === 0 ? 'composite' : 'net_load' }),
   setCopFormula: (formula) => set({ copFormula: formula }),
   setCustomCopModel: (model) => set({ customCopModel: model }),
+  setCopModel: (copModel) => set({ copModel }),
   setSearchTemps: (temps) => set({ searchTemps: temps }),
   setIntegration: (integration) => set({ integration }),
   setCircuitDt: (circuitDt) => set({ circuitDt }),

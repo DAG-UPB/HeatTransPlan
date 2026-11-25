@@ -34,9 +34,9 @@ const SAME_IN_BOTH = new Set([
   'optimization.train.rmse', // abbreviation
   'optimization.train.optional_title', // same word in both
   'tour.tmin_title', // symbol
+  'economics.impact.step_rel', // a percentage only
   'hp_view.pred.carnot_ideal', // proper noun
   'hp_view.algo.cop_title', // symbol
-  'economics.impact.step_rel', // a percentage only
 ]);
 
 type Tree = { [k: string]: string | Tree };

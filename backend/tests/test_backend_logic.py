@@ -118,8 +118,13 @@ def test_cop_point_balances_the_profiles(client):
         "sink_profile": {"H": [0, 375, 900], "T": [73, 113, 150]},
         "T_source_profile": 58.2, "T_sink_profile": 113.0, "q_sink_default": 1.0}).json()
     assert r["q_sink"] == pytest.approx(375) and r["q_available"] == pytest.approx(300)
-    want = balance(375, r["cop_2t"], 300)
-    assert r["balance"] == pytest.approx(want)
+    # The 4-temperature model is the standard; "2t" balances with the other.
+    assert r["balance"] == pytest.approx(balance(375, r["cop_4t"], 300))
+    r2 = client.post("/api/analysis/cop-point", json={
+        **body, "cop_model": "2t", "source_profile": {"H": [0, 300, 600], "T": [40, 58.2, 73]},
+        "sink_profile": {"H": [0, 375, 900], "T": [73, 113, 150]},
+        "T_source_profile": 58.2, "T_sink_profile": 113.0, "q_sink_default": 1.0}).json()
+    assert r2["balance"] == pytest.approx(balance(375, r2["cop_2t"], 300))
     # No sink profile: the point's own duty.
     r = client.post("/api/analysis/cop-point", json={
         **body, "source_profile": {"H": [0, 300], "T": [40, 73]}, "sink_profile": {"H": [], "T": []},

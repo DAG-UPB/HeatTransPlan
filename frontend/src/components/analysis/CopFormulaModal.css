@@ -388,3 +388,31 @@
   background: var(--surface-hover);
   font-weight: 600;
 }
+
+/* COP model: 4 or 2 temperatures, as one segmented switch before the
+   formula and training buttons. */
+.cf-model-switch {
+  display: inline-flex;
+  flex: 0 0 auto;
+  border: 1px solid var(--border-strong, var(--border));
+  border-radius: 8px;
+  overflow: hidden;
+}
+.cf-model-switch button {
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 6px 10px;
+  border: 0;
+  background: var(--bg);
+  color: var(--text-muted, #64748b);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cf-model-switch button + button {
+  border-left: 1px solid var(--border);
+}
+.cf-model-switch button.active {
+  background: var(--primary-light, #ede9fe);
+  color: var(--primary, #7c3aed);
+}

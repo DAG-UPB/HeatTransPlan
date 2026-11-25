@@ -228,6 +228,8 @@ export interface CopPointRequest {
   T_source_out: number;
   T_sink_in: number;
   T_sink_out: number;
+  /** Which model's COP the heat balance is worked out with ('4t' standard). */
+  cop_model?: CopModel;
   /** ΔTmin: Carnot reads the real temperatures, ΔTmin/2 off these. */
   delta_t_min?: number;
   /** The temperatures are moved to what the pump sees in this case first. */

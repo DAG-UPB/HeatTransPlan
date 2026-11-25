@@ -5,11 +5,11 @@
  *  big the search was, its steps, where this point stands on the profiles
  *  and what is calculated there. */
 
-import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { rateCopPoint } from '../../api/analysis';
 import type {
+  CopModel,
   CopPointResult,
   Integration,
   OptimizedIntegrationPoint,
@@ -36,7 +36,6 @@ const API: Record<Temp, SearchTemp> = {
   sinkIn: 'sink_in',
   sinkOut: 'sink_out',
 };
-const TEMPS: Temp[] = ['sourceIn', 'sourceOut', 'sinkIn', 'sinkOut'];
 // The trained models' own column names for the temperatures.
 const GERMAN: Record<Temp, string> = {
   sourceIn: 'T_vorlauf_Quelle',
@@ -66,7 +65,12 @@ interface Props {
   integration?: Integration;
   /** What a water circuit costs on its side, in K; null = ΔTmin/2. */
   circuitDt?: number | null;
-  onClose: () => void;
+  /** Which part is shown: the COP model to try with the optimization
+   *  explained, or where the search stands with what it calculates. null
+   *  shows nothing but keeps the values typed in. */
+  view: 'model' | null;
+  /** The trained model the optimization rates the pumps with. */
+  copModel: CopModel;
 }
 
 export default function HeatPumpView({
@@ -80,7 +84,8 @@ export default function HeatPumpView({
   onSearchTemps,
   integration,
   circuitDt,
-  onClose,
+  view,
+  copModel,
 }: Props) {
   const { t } = useTranslation();
   const half = tMin / 2;
@@ -152,6 +157,7 @@ export default function HeatPumpView({
         T_sink_in: sinkIn,
         T_sink_out: sinkOut,
         delta_t_min: tMin,
+        cop_model: copModel,
         integration,
         circuit_dt: circuitDt ?? undefined,
         // The backend reads demand and waste heat off the profiles and
@@ -184,6 +190,7 @@ export default function HeatPumpView({
     point.Q_demand,
     integration,
     circuitDt,
+    copModel,
   ]);
 
   const reset = () => {
@@ -203,9 +210,13 @@ export default function HeatPumpView({
   const toggle = (k: Temp) =>
     onSearchTemps(searched(k) ? searchTemps.filter((s) => s !== API[k]) : [...searchTemps, API[k]]);
 
-  // Only what the 2-temperature model reads: source out and sink out ranges.
-  const rangeChecks = result?.checks.filter((c) => c.code.endsWith('_range')) ?? [];
-  const cop = result?.cop_2t;
+  // What the model in use reads: with 4 temperatures every check (spreads,
+  // direction, ranges), with 2 only the outlets' ranges.
+  const four = copModel === '4t';
+  const rangeChecks =
+    (four ? result?.checks : result?.checks.filter((c) => c.code.endsWith('_range'))) ?? [];
+  const cop = four ? result?.cop_4t : result?.cop_2t;
+  const modelName = t(four ? 'hp_view.case_4t' : 'hp_view.case_2t');
   // The optimization's own steps: the demand above the sink position off the
   // sink profile, the waste heat down to the source position off the source
   // profile, and whether the COP makes them meet.
@@ -217,14 +228,6 @@ export default function HeatPumpView({
   const bal = cop != null ? (result?.balance ?? null) : null;
   const pEl = bal ? bal.p_el : null;
   const kw = (v: number | null) => (v === null ? '–' : `${v.toFixed(1)} kW`);
-  const range = (p: Profile) => [Math.min(...p.T), Math.max(...p.T)] as const;
-  type Slider = { side: Side; color: string; r: readonly [number, number] };
-  const sliders = (
-    [
-      { side: 'source', color: SOURCE, r: range(sourceProfile) },
-      { side: 'sink', color: SINK, r: range(sinkProfile) },
-    ] as Slider[]
-  ).filter((s) => Number.isFinite(s.r[0]) && s.r[1] > s.r[0]);
 
   const field = (k: Temp, color: string) => (
     <div className="hpv-temp" style={{ color }}>
@@ -261,174 +264,123 @@ export default function HeatPumpView({
   // The same pump rated every way the optimization can: the trained models
   // and the Carnot reference.
   const predictions: Array<{ key: string; value: number | null | undefined; main?: boolean }> = [
-    { key: 'cop_2t', value: result?.cop_2t, main: true },
-    { key: 'cop_4t', value: result?.cop_4t },
+    { key: 'cop_4t', value: result?.cop_4t, main: four },
+    { key: 'cop_2t', value: result?.cop_2t, main: !four },
     { key: 'carnot_50', value: result?.carnot_50 },
     { key: 'carnot_ideal', value: result?.carnot_ideal },
   ];
+  if (view === null) return null;
   return (
-    <div className="cf-backdrop" role="presentation" onClick={onClose}>
-      <div
-        className="cf-modal hpv-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('hp_view.title')}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <header className="cf-header">
-          <h3>{t('hp_view.title')}</h3>
-          <button className="cf-close" onClick={onClose} aria-label={t('cop_modal.close')}>
-            <X size={16} />
-          </button>
-        </header>
-
-        <div className="cf-body">
-          {/* The COP model to try out. */}
-          <section className="hpv-test" aria-label={t('hp_view.test_title')}>
-            <h4>{t('hp_view.test_title')}</h4>
-            <p className="cf-muted hpv-test-intro">
-              {t(integration ? 'hp_view.scale_model' : 'hp_view.scale', { half: half.toFixed(1) })}
-            </p>
-            <div className="hpv-test-row">
-              <label className="hpv-test-pump">
-                <span>{t('hp_view.pump')}</span>
-                <select
-                  value={pump ? `${pump.refrigerant}|${pump.medium_sink}` : ''}
-                  onChange={(e) => {
-                    const [refrigerant, medium_sink] = e.target.value.split('|');
-                    setPump({ refrigerant, medium_sink });
-                  }}
+    <div className="hpv-inline">
+      {/* The COP model to try out. */}
+      <section className="hpv-test" aria-label={t('hp_view.test_title')}>
+        <h4>{t('hp_view.test_title')}</h4>
+        <p className="cf-muted hpv-test-intro">
+          {t(integration ? 'hp_view.scale_model' : 'hp_view.scale', { half: half.toFixed(1) })}
+        </p>
+        <div className="hpv-test-row">
+          <label className="hpv-test-pump">
+            <span>{t('hp_view.pump')}</span>
+            <select
+              value={pump ? `${pump.refrigerant}|${pump.medium_sink}` : ''}
+              onChange={(e) => {
+                const [refrigerant, medium_sink] = e.target.value.split('|');
+                setPump({ refrigerant, medium_sink });
+              }}
+            >
+              {pumps.map((p) => (
+                <option
+                  key={`${p.refrigerant}|${p.medium_sink}`}
+                  value={`${p.refrigerant}|${p.medium_sink}`}
                 >
-                  {pumps.map((p) => (
-                    <option
-                      key={`${p.refrigerant}|${p.medium_sink}`}
-                      value={`${p.refrigerant}|${p.medium_sink}`}
-                    >
-                      {p.refrigerant} · {p.medium_sink}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {field('sourceOut', SOURCE)}
-              {field('sinkOut', SINK)}
-            </div>
-            <div className="hpv-predictions">
-              {predictions.map(({ key, value, main }) => (
-                <div key={key} className={`hpv-pred ${main ? 'hpv-pred-main' : ''}`}>
-                  <span className="hpv-pred-value">{value != null ? value.toFixed(2) : '–'}</span>
-                  <span className="hpv-pred-name">{t(`hp_view.pred.${key}`)}</span>
-                </div>
+                  {p.refrigerant} · {p.medium_sink}
+                </option>
               ))}
-            </div>
-            {error && <p className="hpv-warn">{error}</p>}
-            {rangeChecks.length > 0 && (
-              <ul className="hpv-warn">
-                {rangeChecks.map((c) => (
-                  <li key={c.code}>
-                    {t(`hp_view.check.${c.code}`, {
-                      value: c.value?.toFixed(1),
-                      min: c.min?.toFixed(0),
-                      max: c.max?.toFixed(0),
-                    })}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          {/* The optimization: how big, how it works, and this point in it. */}
-          <section className="hpv-opt" aria-label={t('hp_view.opt_title')}>
-            <h4>{t('hp_view.opt_title')}</h4>
-            <SearchSize />
-            <ol className="hpv-algo">
-              {(['grid', 'inlets', 'cop', 'balance', 'best'] as const).map((k) => (
-                <li key={k}>
-                  <b>{t(`hp_view.algo.${k}_title`)}</b> {t(`hp_view.algo.${k}`)}
-                </li>
-              ))}
-            </ol>
-          </section>
-
-          <div className="hpv-calc-row">
-            <section className="hpv-search">
-              <h4>{t('hp_view.search_title')}</h4>
-              {sliders.map(({ side, color, r }) => {
-                const follow = TEMPS.filter((k) => SIDE[k] === side && searched(k));
-                return (
-                  <label key={side} className="hpv-slider" style={{ color }}>
-                    <span>
-                      {t(`hp_view.search_${side}`)} {grid[side].toFixed(1)} °C
-                    </span>
-                    <input
-                      type="range"
-                      min={r[0]}
-                      max={r[1]}
-                      step={0.1}
-                      value={Math.min(r[1], Math.max(r[0], grid[side]))}
-                      onChange={(e) => {
-                        setEditing(null);
-                        setGrid((g) => ({ ...g, [side]: parseFloat(e.target.value) }));
-                      }}
-                      style={{ accentColor: color }}
-                    />
-                    <span className="cf-muted">
-                      {r[0].toFixed(1)} – {r[1].toFixed(1)} °C {t('hp_view.along_profile')} ·{' '}
-                      {follow.length
-                        ? t('hp_view.follows', {
-                            names: follow.map((k) => `T ${t(`hp_view.sub.${k}`)}`).join(', '),
-                          })
-                        : t('hp_view.follows_none')}
-                    </span>
-                  </label>
-                );
-              })}
-            </section>
-
-            <section className="hpv-calc">
-              <h4>{t('hp_view.calc_title')}</h4>
-              <ol>
-                <li>
-                  {t('hp_view.step_qsink', { t: grid.sink.toFixed(1) })} <b>{kw(qSink)}</b>
-                </li>
-                <li>
-                  {t('hp_view.step_cop', { name: t('hp_view.case_2t') })}{' '}
-                  <b>{cop != null ? cop.toFixed(2) : '–'}</b>
-                </li>
-                <li>
-                  {t('hp_view.step_needed')} <code>Q_sink · (COP − 1) / COP</code> ={' '}
-                  <b>{kw(bal ? bal.needed : null)}</b>
-                </li>
-                <li>
-                  {t('hp_view.step_available', { t: grid.source.toFixed(1) })}{' '}
-                  <b>{kw(qAvailable)}</b>
-                </li>
-                <li>
-                  {t('hp_view.step_pel')} <code>Q_sink / COP</code> = <b>{kw(pEl)}</b>
-                </li>
-              </ol>
-              {bal && (
-                <p className={`hpv-verdict hpv-${bal.state}`}>
-                  {t(`hp_view.state.${bal.state}`, {
-                    gap: Math.abs(bal.gap).toFixed(1),
-                    possible: bal.q_sink_possible.toFixed(1),
-                  })}
-                </p>
-              )}
-            </section>
-          </div>
-
-          <p className="cf-muted hpv-note">{t('hp_view.optimization_note')}</p>
+            </select>
+          </label>
+          {/* The inlets only where the model reads them. */}
+          {four && field('sourceIn', SOURCE)}
+          {field('sourceOut', SOURCE)}
+          {four && field('sinkIn', SINK)}
+          {field('sinkOut', SINK)}
         </div>
+        <div className="hpv-predictions">
+          {predictions.map(({ key, value, main }) => (
+            <div key={key} className={`hpv-pred ${main ? 'hpv-pred-main' : ''}`}>
+              <span className="hpv-pred-value">{value != null ? value.toFixed(2) : '–'}</span>
+              <span className="hpv-pred-name">
+                {t(`hp_view.pred.${key}`)}
+                {main && ` · ${t('hp_view.pred.used')}`}
+              </span>
+            </div>
+          ))}
+        </div>
+        {error && <p className="hpv-warn">{error}</p>}
+        {rangeChecks.length > 0 && (
+          <ul className="hpv-warn">
+            {rangeChecks.map((c) => (
+              <li key={c.code}>
+                {t(`hp_view.check.${c.code}`, {
+                  value: c.value?.toFixed(1),
+                  min: c.min?.toFixed(0),
+                  max: c.max?.toFixed(0),
+                })}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
-        <footer className="cf-footer">
-          <button className="cf-btn" onClick={reset}>
-            {t('hp_view.reset')}
-          </button>
-          <span className="cf-spacer" />
-          <button className="cf-btn cf-btn-primary" onClick={onClose}>
-            {t('hp_view.close')}
-          </button>
-        </footer>
+      {/* The optimization: how big, how it works, and this point in it. */}
+      <section className="hpv-opt" aria-label={t('hp_view.opt_title')}>
+        <h4>{t('hp_view.opt_title')}</h4>
+        <SearchSize />
+        <ol className="hpv-algo">
+          {(['grid', 'inlets', 'cop', 'best'] as const).map((k) => (
+            <li key={k}>
+              <b>{t(`hp_view.algo.${k}_title`)}</b> {t(`hp_view.algo.${k}`)}
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <div className="hpv-calc-row hpv-calc-one">
+        <section className="hpv-calc">
+          <h4>{t('hp_view.calc_title')}</h4>
+          <ol>
+            <li>
+              {t('hp_view.step_qsink', { t: grid.sink.toFixed(1) })} <b>{kw(qSink)}</b>
+            </li>
+            <li>
+              {t('hp_view.step_cop', { name: modelName })}{' '}
+              <b>{cop != null ? cop.toFixed(2) : '–'}</b>
+            </li>
+            <li>
+              {t('hp_view.step_needed')} <code>Q_sink · (COP − 1) / COP</code> ={' '}
+              <b>{kw(bal ? bal.needed : null)}</b>
+            </li>
+            <li>
+              {t('hp_view.step_available', { t: grid.source.toFixed(1) })} <b>{kw(qAvailable)}</b>
+            </li>
+            <li>
+              {t('hp_view.step_pel')} <code>Q_sink / COP</code> = <b>{kw(pEl)}</b>
+            </li>
+          </ol>
+          {bal && (
+            <p className={`hpv-verdict hpv-${bal.state}`}>
+              {t(`hp_view.state.${bal.state}`, {
+                gap: Math.abs(bal.gap).toFixed(1),
+                possible: bal.q_sink_possible.toFixed(1),
+              })}
+            </p>
+          )}
+        </section>
+      </div>
+
+      <div className="hpv-inline-foot">
+        <button className="cf-btn" onClick={reset}>
+          {t('hp_view.reset')}
+        </button>
       </div>
     </div>
   );

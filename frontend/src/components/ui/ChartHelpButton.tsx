@@ -42,9 +42,16 @@ export default function ChartHelpButton({
     right = Math.max(right, MARGIN);
 
     // The popup is shifted up by its own height, so `top` is its bottom edge.
-    // Flip below the button when there is not enough room above it.
+    // Above the button when it fits, else below; when neither does, as low as
+    // the screen allows. It is never taller than the screen (CSS max-height,
+    // the text scrolls inside), so it always stays on the page.
     const fitsAbove = btn.top - 8 - height >= MARGIN;
-    const top = fitsAbove ? btn.top - 8 : btn.bottom + 8 + height;
+    const fitsBelow = btn.bottom + 8 + height <= window.innerHeight - MARGIN;
+    const top = fitsAbove
+      ? btn.top - 8
+      : fitsBelow
+        ? btn.bottom + 8 + height
+        : Math.min(window.innerHeight - MARGIN, Math.max(MARGIN + height, btn.bottom + 8 + height));
 
     setCoords({ top, right });
   }, [isOpen]);

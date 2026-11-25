@@ -377,12 +377,15 @@
         "refrigerant": "KÄLTEMITTEL",
         "hp_stages": "ANZ. VERDICHTER",
         "cop_source": "COP-QUELLE",
-        "cop_model": "COP-MODELL",
+        "cop_model": "COP-Modell",
         "more_options": "Weitere Optionen",
         "custom_cop_btn": "Eigene COP-Formel verwenden",
         "custom_cop_desc": "Hier kann eine eigene COP-Formel eingefügt werden, um Integration und Optimierung mit einer bestimmten Wärmepumpe durchzuführen.",
         "show_theoretical": "Theoretische Wärmepumpen anzeigen",
-        "show_theoretical_desc": "Carnot und der beste Technologie-Archetyp als Referenzpunkte zu den modellierten Maschinen."
+        "show_theoretical_desc": "Carnot und der beste Technologie-Archetyp als Referenzpunkte zu den modellierten Maschinen.",
+        "cop_model_4t": "4 Temperaturen",
+        "cop_model_2t": "2 Temperaturen",
+        "cop_model_hint": "Trainiertes Modell für die realen Wärmepumpen. 4 Temperaturen (Standard): liest Ein- und Austritte, mittlere Abweichung 0,06 COP. 2 Temperaturen: nur die beiden Austritte, mittlere Abweichung 0,22 COP."
       }
     },
     "title_actual_source_temp": "Tatsächliche Quellentemperatur",
@@ -1280,7 +1283,8 @@
       "stages": "Verdichter",
       "medium": "Senkenmedium",
       "medium_short": "Medium",
-      "one_column_note": "Kältemittel und Verdichter sind ein Modelleingang (z. B. „Butane_2“)"
+      "one_column_note": "Kältemittel und Verdichter sind ein Modelleingang (z. B. „Butane_2“)",
+      "kind_4t": "trainiert, 4 Temperaturen"
     },
     "morph_label": "Von der Wärmepumpe zum COP-Modell",
     "pump": "Wärmepumpe",
@@ -1342,23 +1346,25 @@
     "test_title": "COP-Modell testen",
     "opt_title": "Wie die Optimierung arbeitet",
     "pred": {
-      "cop_2t": "2-Temperaturen-Modell (genutzt)",
+      "cop_2t": "2-Temperaturen-Modell",
       "cop_4t": "4-Temperaturen-Modell",
       "carnot_50": "50 % von Carnot",
-      "carnot_ideal": "Carnot (ideal)"
+      "carnot_ideal": "Carnot (ideal)",
+      "used": "genutzt"
     },
     "algo": {
       "grid_title": "Raster.",
       "grid": "Jede Quellen-Austrittstemperatur entlang des Quellenprofils wird mit jeder Senken-Austrittstemperatur entlang des Senkenprofils kombiniert, in 0,5-K-Schritten auf der verschobenen Skala (T*).",
       "inlets_title": "Eintritte.",
-      "inlets": "Die Eintrittstemperaturen liegen Richtung Pinch, höchstens so weit, wie die Trainingsdaten reichen (Quelle 10 K, Wasser-Senke 30 K, Dampf 60 K).",
+      "inlets": "Die Eintrittstemperaturen gehen Richtung Pinch, so weit, wie das COP-Modell erlaubt (Quelle 10 K, Wasser-Senke 30 K, Dampf 60 K): die größte Spreizung gibt den besten COP.",
       "cop_title": "COP.",
       "cop": "Jede Wärmepumpe (reale Maschinen und Referenzmodelle) wird an jedem Paar bewertet, bei den Temperaturen, die sie sieht: der Prozesstemperatur, auf einer Seite mit Wasserkreis plus ΔT Kreis. Nur dort, wo die Pumpe arbeiten kann.",
       "balance_title": "Wärmebilanz.",
       "balance": "Der Bedarf oberhalb T Senke,aus wird am Senkenprofil abgelesen. Die Pumpe braucht Q_sink · (COP − 1) / COP an Abwärme; die muss am Quellenprofil bis T Quelle,aus vorhanden sein.",
       "best_title": "Bester Punkt.",
       "best": "Unter den passenden Punkten kommt zuerst eine reale Wärmepumpe, die auf beide Profile passt, dann die meiste gelieferte Wärme, dann der höchste COP."
-    }
+    },
+    "case_4t": "4-Temperaturen-Modell"
   },
   "hp_int": {
     "title": "Einbindung der Wärmepumpe",
@@ -1417,6 +1423,32 @@
       "indirect_source": "Ein Wasserkreis auf der Quellenseite: die Pumpe bekommt die Abwärme {{dt}} K kälter.",
       "indirect_both": "Wasserkreise auf beiden Seiten: je Seite {{dt}} K mehr Hub."
     },
-    "short_temps": "{{pump}} kühlt die Abwärme auf {{srcPump}} °C (Prozess {{srcNeed}} °C) und heizt auf {{snkPump}} °C (Prozess {{snkNeed}} °C), COP {{cop}}."
+    "short_temps": "{{pump}} kühlt die Abwärme auf {{srcPump}} °C (Prozess {{srcNeed}} °C) und heizt auf {{snkPump}} °C (Prozess {{snkNeed}} °C), COP {{cop}}.",
+    "tab": {
+      "pump": "Wärmepumpe",
+      "calc": "Berechnung der Integrationstemperaturen",
+      "model": "COP-Modell & Optimierung"
+    },
+    "calc2": {
+      "side_sink": "Senke · Prozesswärme",
+      "side_source": "Quelle · Abwärme",
+      "process": "Prozess braucht",
+      "process_sub_sink": "Verschiebung zurücknehmen: {{star}} − {{half}} = {{need}} °C. Die echte Temperatur, die der Prozess braucht.",
+      "process_sub_source": "Verschiebung zurücknehmen: {{star}} + {{half}} = {{need}} °C. Die echte Temperatur der Abwärme.",
+      "out": "Pumpe Austritt",
+      "out_direct": "Direkt angebunden: gleich wie der Prozess.",
+      "out_circ_sink": "{{dt}} K heißer als der Prozess, für den Wasserkreis.",
+      "out_circ_source": "{{dt}} K kälter als der Prozess, für den Wasserkreis.",
+      "in": "Pumpe Eintritt",
+      "dir_sink": "unter",
+      "dir_source": "über",
+      "in_capped": "{{spread}} K {{dir}} dem Austritt: so viel, wie das COP-Modell erlaubt, und damit sein bester Wert. Der Pinch ({{pinch}} °C) würde {{gap}} K erlauben.",
+      "in_pinch": "{{spread}} K {{dir}} dem Austritt: so weit, wie der Pinch ({{pinch}} °C) erlaubt. Das COP-Modell würde bis {{cap}} K erlauben.",
+      "in_steam": "60 K unter dem Austritt (Dampfsenke, fest).",
+      "why": "Warum Richtung Pinch: Bei gleichem Austritt gibt eine größere Spreizung zwischen Ein- und Austritt einen besseren COP. Darum geht der Eintritt so weit wie erlaubt.",
+      "star": "Verschobene Temperatur",
+      "star_sub_sink": "Der Punkt im Diagramm. Das Diagramm zeigt verschobene Temperaturen: jeder kalte Strom (Senke) {{half}} K höher, als er wirklich ist, jeder warme Strom {{half}} K tiefer. So treffen sich warm und kalt, die ΔTmin = {{tmin}} K auseinander liegen, auf einer Linie.",
+      "star_sub_source": "Der Punkt im Diagramm. Das Diagramm zeigt verschobene Temperaturen: jeder warme Strom (Quelle) {{half}} K tiefer, als er wirklich ist, jeder kalte Strom {{half}} K höher. So treffen sich warm und kalt, die ΔTmin = {{tmin}} K auseinander liegen, auf einer Linie."
+    }
   }
 }

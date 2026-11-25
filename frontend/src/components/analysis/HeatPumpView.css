@@ -376,3 +376,18 @@ label.hpv-badge {
 .hpv-algo li + li {
   margin-top: 4px;
 }
+
+/* Shown beside the chart instead of in a window. */
+.hpv-inline {
+  font-size: 0.85rem;
+}
+.hpv-inline-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+/* Only the calculation left in the row: the whole width. */
+.hpv-calc-row.hpv-calc-one {
+  grid-template-columns: 1fr;
+}

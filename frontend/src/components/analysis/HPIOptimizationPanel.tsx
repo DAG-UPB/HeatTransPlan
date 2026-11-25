@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useAnalysisStore } from '../../store/analysisStore';
 import { useUIStore } from '../../store/uiStore';
 import HPIOptimizationChart from './HPIOptimizationChart';
@@ -26,6 +27,7 @@ import {
 } from './hpiOptimizationRows';
 
 export default function HPIOptimizationPanel() {
+  const { t } = useTranslation();
   const hpiOptimizationResult = useAnalysisStore((s) => s.hpiOptimizationResult);
   const pinchResult = useAnalysisStore((s) => s.pinchResult);
   const tMin = useAnalysisStore((s) => s.tMin);
@@ -48,14 +50,17 @@ export default function HPIOptimizationPanel() {
   const circuitDt = useAnalysisStore((s) => s.circuitDt);
   const setCircuitDt = useAnalysisStore((s) => s.setCircuitDt);
   const setCopFormula = useAnalysisStore((s) => s.setCopFormula);
+  const copModel = useAnalysisStore((s) => s.copModel);
+  const setCopModel = useAnalysisStore((s) => s.setCopModel);
   const [formulaOpen, setFormulaOpen] = useState(false);
   // Trained COP model (COP training module).
   const customCopModel = useAnalysisStore((s) => s.customCopModel);
   const setCustomCopModel = useAnalysisStore((s) => s.setCustomCopModel);
   const [trainingOpen, setTrainingOpen] = useState(false);
-  const [heatPumpOpen, setHeatPumpOpen] = useState(false);
-  // The lines from the chart's "HP" box to the drawing, a zoom on it.
-  const [linked, setLinked] = useState(false);
+  // Right of the chart, on click, in the same place: the pump drawn (a zoom
+  // on the chart's "HP" box, with lines to it), its calculation, or the COP
+  // model with the optimization explained.
+  const [detail, setDetail] = useState<'pump' | 'calc' | 'model' | null>(null);
   const optRowRef = useRef<HTMLDivElement>(null);
   const trainingAvailable = useFeatures().cop_training;
 
@@ -196,7 +201,8 @@ export default function HPIOptimizationPanel() {
   const toggle = (prev: string[], v: string) =>
     prev.includes(v) ? prev.filter((x) => x !== v) : [...prev, v];
 
-  const zoomOpen = linked && boxedPoint != null;
+  const shown = boxedPoint != null ? detail : null;
+  const zoomOpen = shown === 'pump';
   const integrationProps = {
     point: boxedPoint,
     tMin,
@@ -205,11 +211,12 @@ export default function HPIOptimizationPanel() {
     suggestion: connection.suggestion,
     auto: connection.auto,
     onFollowStreams: connection.followStreams,
-    onOpenDialog: () => setHeatPumpOpen(true),
-    linked: zoomOpen,
-    onToggleLink: () => setLinked((v) => !v),
+    linked: shown != null,
+    onToggleLink: () => setDetail((d) => (d ? null : 'pump')),
     circuitDt,
     onCircuitDt: setCircuitDt,
+    pinch: pinchResult.pinch_temperature,
+    copModel,
   };
 
   return (
@@ -239,8 +246,8 @@ export default function HPIOptimizationPanel() {
               className="pa-opt-row"
               style={{
                 gap: '1.5rem',
-                // With the drawing open both sides are as tall as the chart's.
-                alignItems: zoomOpen ? 'stretch' : 'flex-start',
+                // With details open both sides are as tall as the chart's.
+                alignItems: shown ? 'stretch' : 'flex-start',
                 position: 'relative',
               }}
             >
@@ -285,6 +292,8 @@ export default function HPIOptimizationPanel() {
                   feasibleCount={feasible_points.length}
                   shownCount={chartPoints.length}
                   copFormula={copFormula}
+                  copModel={copModel}
+                  onCopModel={setCopModel}
                   onOpenFormula={() => setFormulaOpen(true)}
                   trainingAvailable={trainingAvailable}
                   customModel={customCopModel}
@@ -305,7 +314,7 @@ export default function HPIOptimizationPanel() {
                   onSelectPoints={setSelectedPoints}
                   pinchTemperature={pinchResult.pinch_temperature}
                   profileMode={hpiOptimizationResult.profile_mode}
-                  onOpenHeatPump={() => setHeatPumpOpen(true)}
+                  onOpenHeatPump={() => setDetail('model')}
                   pointTemps={(p) => ({
                     process: processTemperatures(p.T_source, p.T_sink, tMin),
                     pump: pumpTemperatures(
@@ -318,36 +327,63 @@ export default function HPIOptimizationPanel() {
                   })}
                 />
               </div>
-              {/* Right of the chart, on click: the pump drawn, a zoom on the
-                chart's "HP" box. */}
               {/* Right of it: how the pump is connected, in short; the pump
                 drawn (a zoom on the chart's "HP" box) on click. */}
               <div className="pa-opt-side">
                 <HeatPumpIntegration part="head" {...integrationProps} />
-                {zoomOpen && <HeatPumpIntegration part="drawing" {...integrationProps} />}
+                {shown && boxedPoint && (
+                  <div className="hpi-detail">
+                    <div className="hpi-tabs" role="tablist">
+                      {(['pump', 'calc', 'model'] as const).map((k) => (
+                        <button
+                          key={k}
+                          type="button"
+                          role="tab"
+                          aria-selected={shown === k}
+                          className={`hpi-tab ${shown === k ? 'active' : ''}`}
+                          onClick={() => setDetail(k)}
+                        >
+                          {t(`hp_int.tab.${k}`)}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="hpi-tab-body">
+                      {/* One drawing for both: switching between the pump and
+                        the COP model glides from one to the other. */}
+                      {shown !== 'calc' && (
+                        <HeatPumpIntegration
+                          part="drawing"
+                          mode={shown === 'model' ? 'model' : 'pump'}
+                          {...integrationProps}
+                        />
+                      )}
+                      {shown === 'calc' && (
+                        <HeatPumpIntegration part="calc" {...integrationProps} />
+                      )}
+                      <HeatPumpView
+                        // A new search gives a new point: start the view from it.
+                        key={`${boxedPoint.refrigerant}|${boxedPoint.T_source}|${boxedPoint.T_sink}|${searchTemps.join()}|${integration}|${circuitDt}`}
+                        view={shown === 'model' ? 'model' : null}
+                        point={boxedPoint}
+                        pinchTemperature={pinchResult.pinch_temperature}
+                        tMin={tMin}
+                        pumps={realPumps}
+                        sourceProfile={hpiOptimizationResult.pocketless_source}
+                        sinkProfile={hpiOptimizationResult.pocketless_sink}
+                        searchTemps={searchTemps}
+                        onSearchTemps={setSearchTemps}
+                        integration={integration}
+                        circuitDt={circuitDt}
+                        copModel={copModel}
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>
         </div>
       </div>
-
-      {heatPumpOpen && boxedPoint && (
-        <HeatPumpView
-          // A new search gives a new point: start the view from it.
-          key={`${boxedPoint.refrigerant}|${boxedPoint.T_source}|${boxedPoint.T_sink}|${searchTemps.join()}|${integration}|${circuitDt}`}
-          point={boxedPoint}
-          pinchTemperature={pinchResult.pinch_temperature}
-          tMin={tMin}
-          pumps={realPumps}
-          sourceProfile={hpiOptimizationResult.pocketless_source}
-          sinkProfile={hpiOptimizationResult.pocketless_sink}
-          searchTemps={searchTemps}
-          onSearchTemps={setSearchTemps}
-          integration={integration}
-          circuitDt={circuitDt}
-          onClose={() => setHeatPumpOpen(false)}
-        />
-      )}
 
       {trainingOpen && (
         <CopModelTrainModal

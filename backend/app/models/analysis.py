@@ -340,6 +340,8 @@ class CopPointRequest(BaseModel):
     delta_t_min: float = Field(0.0, ge=0)
     # As in HPIOptimizationRequest: the temperatures above are moved to what the
     # heat pump sees in this integration case before any model reads them.
+    # Which model's COP the heat balance below is worked out with.
+    cop_model: Literal["2t", "4t"] = "4t"
     integration: Optional[Literal["direct", "indirect_sink", "indirect_source", "indirect_both"]] = None
     # The extra temperature a water circuit costs on its side, in K: ΔTmin/2
     # when not given (the pump then sits at T* there); any value can be set.
@@ -394,10 +396,10 @@ class HPIOptimizationRequest(BaseModel):
     # Optional user-supplied correlation, evaluated alongside the trained model
     # so the two can be compared in the same chart and table.
     cop_formula: Optional[CopFormulaSpec] = None
-    # "2t" (standard): source return + sink supply only. "4t": all four
-    # temperatures, source supply and sink return taken from the pinch as
-    # temp_scale places them (see _four_temperature_alternatives).
-    cop_model: Literal["2t", "4t"] = "2t"
+    # "4t" (standard, more accurate: MAE 0.06 against 0.22): all four
+    # temperatures, the inlets toward the pinch, capped at the training data's
+    # spread (capped_inlets). "2t": source return + sink supply only.
+    cop_model: Literal["2t", "4t"] = "4t"
     # Share of the maximum heat recovery credited, %. Below 100 (net_load only)
     # the heat not recovered flows through the pinch: GCC and profiles shift.
     recovery_pct: float = Field(100.0, ge=0, le=100)

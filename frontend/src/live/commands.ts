@@ -336,6 +336,13 @@ const BUILT_IN: Record<string, Handler> = {
   },
 
   // ── Heat pumps ──────────────────────────────────────────────────────────
+  /** Which trained COP model rates the real heat pumps: '4t' (standard) or '2t'. */
+  set_cop_model: (args) => {
+    const m = args.model;
+    if (m !== '2t' && m !== '4t') throw new CommandError("model must be '2t' or '4t'");
+    analysis().setCopModel(m);
+    return { model: analysis().copModel };
+  },
   set_cop_formula: (args) => {
     analysis().setCopFormula((args.formula as CopFormulaSpec | null) ?? null);
     return { formula: analysis().copFormula };

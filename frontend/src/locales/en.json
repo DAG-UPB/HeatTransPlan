@@ -377,12 +377,15 @@
         "refrigerant": "REFRIGERANT",
         "hp_stages": "NR. COMPRESSORS",
         "cop_source": "COP SOURCE",
-        "cop_model": "COP MODEL",
+        "cop_model": "COP model",
         "more_options": "More options",
         "custom_cop_btn": "Use my own COP formula",
         "custom_cop_desc": "A custom COP formula can be pasted here to run the integration and optimization with a specific heat pump.",
         "show_theoretical": "Show theoretical heat pumps",
-        "show_theoretical_desc": "Carnot and the best technology archetype, as reference points against the modelled machines."
+        "show_theoretical_desc": "Carnot and the best technology archetype, as reference points against the modelled machines.",
+        "cop_model_4t": "4 temperatures",
+        "cop_model_2t": "2 temperatures",
+        "cop_model_hint": "Trained model for the real heat pumps. 4 temperatures (standard): reads inlets and outlets, average miss 0.06 COP. 2 temperatures: only the two outlets, average miss 0.22 COP."
       }
     },
     "title_actual_source_temp": "Actual source temperature",
@@ -1280,7 +1283,8 @@
       "stages": "Compressors",
       "medium": "Sink medium",
       "medium_short": "Medium",
-      "one_column_note": "Refrigerant and compressors are one model input (e.g. \"Butane_2\")"
+      "one_column_note": "Refrigerant and compressors are one model input (e.g. \"Butane_2\")",
+      "kind_4t": "trained, 4 temperatures"
     },
     "morph_label": "From the heat pump to the COP model",
     "pump": "Heat pump",
@@ -1342,23 +1346,25 @@
     "test_title": "Try the COP model",
     "opt_title": "How the optimization works",
     "pred": {
-      "cop_2t": "2-temperature model (used)",
+      "cop_2t": "2-temperature model",
       "cop_4t": "4-temperature model",
       "carnot_50": "50 % of Carnot",
-      "carnot_ideal": "Carnot (ideal)"
+      "carnot_ideal": "Carnot (ideal)",
+      "used": "used"
     },
     "algo": {
       "grid_title": "Grid.",
       "grid": "Every source outlet temperature along the source profile is paired with every sink outlet temperature along the sink profile, in 0.5 K steps on the shifted scale (T*).",
       "inlets_title": "Inlets.",
-      "inlets": "The inlet temperatures are set toward the pinch, at most as far as the training data reaches (source 10 K, water sink 30 K, steam 60 K).",
+      "inlets": "The inlet temperatures go toward the pinch, as far as the COP model allows (source 10 K, water sink 30 K, steam 60 K): the largest spread gives the best COP.",
       "cop_title": "COP.",
       "cop": "Each heat pump (real machines and reference models) is rated at each pair, at the temperatures it sees: the process temperature, plus ΔT circ on a side with a water circuit. Only where the pump can operate.",
       "balance_title": "Heat balance.",
       "balance": "The demand above T sink,out is read off the sink profile. The pump needs Q_sink · (COP − 1) / COP of waste heat, which must be available down to T source,out on the source profile.",
       "best_title": "Best point.",
       "best": "Of the points that fit, a real heat pump that fits both profiles comes first, then the most heat delivered, then the highest COP."
-    }
+    },
+    "case_4t": "4-temperature model"
   },
   "hp_int": {
     "title": "How the heat pump is connected",
@@ -1417,6 +1423,32 @@
       "indirect_source": "A water circuit on the source side: the pump gets the waste heat {{dt}} K colder.",
       "indirect_both": "Water circuits on both sides: {{dt}} K more lift on each side."
     },
-    "short_temps": "{{pump}} cools the waste heat to {{srcPump}} °C (process {{srcNeed}} °C) and heats to {{snkPump}} °C (process {{snkNeed}} °C), COP {{cop}}."
+    "short_temps": "{{pump}} cools the waste heat to {{srcPump}} °C (process {{srcNeed}} °C) and heats to {{snkPump}} °C (process {{snkNeed}} °C), COP {{cop}}.",
+    "tab": {
+      "pump": "Heat pump",
+      "calc": "Calculation of integration temperatures",
+      "model": "COP model & optimization"
+    },
+    "calc2": {
+      "side_sink": "Sink · process heat",
+      "side_source": "Source · waste heat",
+      "process": "Process needs",
+      "process_sub_sink": "Undo the shift: {{star}} − {{half}} = {{need}} °C. The real temperature the process needs.",
+      "process_sub_source": "Undo the shift: {{star}} + {{half}} = {{need}} °C. The real temperature of the waste heat.",
+      "out": "Pump outlet",
+      "out_direct": "Connected directly: the same as the process.",
+      "out_circ_sink": "{{dt}} K hotter than the process, for the water circuit.",
+      "out_circ_source": "{{dt}} K colder than the process, for the water circuit.",
+      "in": "Pump inlet",
+      "dir_sink": "below",
+      "dir_source": "above",
+      "in_capped": "{{spread}} K {{dir}} the outlet: the most the COP model allows, and so its best value. The pinch ({{pinch}} °C) would allow {{gap}} K.",
+      "in_pinch": "{{spread}} K {{dir}} the outlet: as far as the pinch ({{pinch}} °C) allows. The COP model would allow up to {{cap}} K.",
+      "in_steam": "60 K below the outlet (steam sink, fixed).",
+      "why": "Why toward the pinch: for the same outlet, a bigger spread between inlet and outlet gives a better COP. So the inlet goes as far as allowed.",
+      "star": "Shifted temperature",
+      "star_sub_sink": "The point in the chart. The chart is drawn on shifted temperatures: every cold stream (sink) {{half}} K higher than it really is, every hot stream {{half}} K lower. Then hot and cold that are ΔTmin = {{tmin}} K apart meet on one line.",
+      "star_sub_source": "The point in the chart. The chart is drawn on shifted temperatures: every hot stream (source) {{half}} K lower than it really is, every cold stream {{half}} K higher. Then hot and cold that are ΔTmin = {{tmin}} K apart meet on one line."
+    }
   }
 }

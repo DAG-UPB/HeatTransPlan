@@ -40,6 +40,7 @@ export function useAnalysisPipeline() {
   const energyDemands = useAnalysisStore((s) => s.energyDemands);
   const copFormula = useAnalysisStore((s) => s.copFormula);
   const customCopModel = useAnalysisStore((s) => s.customCopModel);
+  const copModel = useAnalysisStore((s) => s.copModel);
   const searchTemps = useAnalysisStore((s) => s.searchTemps);
   const { integration } = useIntegration();
   const circuitDt = useAnalysisStore((s) => s.circuitDt);
@@ -137,7 +138,7 @@ export function useAnalysisPipeline() {
     if (!pinchResult) return;
     runHPIOptimizationAnalysis(pinchResult);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [copFormula, customCopModel, recoveryPct, searchTemps, integration, circuitDt]);
+  }, [copFormula, customCopModel, copModel, recoveryPct, searchTemps, integration, circuitDt]);
 
   // The newest request of each kind. The server answers them in parallel, so an
   // older one can come back last; only the newest may change the page.
@@ -195,6 +196,7 @@ export function useAnalysisPipeline() {
           profile_mode: profileMode,
           cop_formula: copFormula,
           custom_cop_model: customCopModel,
+          cop_model: copModel,
           recovery_pct: recoveryPct,
           search_temps: searchTemps,
           integration,
@@ -214,6 +216,7 @@ export function useAnalysisPipeline() {
       profileMode,
       copFormula,
       customCopModel,
+      copModel,
       recoveryPct,
       searchTemps,
       integration,

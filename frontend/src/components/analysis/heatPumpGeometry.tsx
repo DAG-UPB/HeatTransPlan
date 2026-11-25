@@ -33,12 +33,18 @@ export const INPUT_X = 250;
 export const INPUT_R = 38;
 export const MODEL = { x: 440, y: 160, w: 200, h: 170 };
 export const OUTPUT = { x: 850, y: 245, r: 52 };
-export const inputY = (i: number) => 56 + i * 82;
+/** The i-th of n inputs, the column centred on the model (5 inputs: 56–384). */
+export const inputY = (i: number, n = 5) => 220 + (i - (n - 1) / 2) * 82;
+/** The model's drawing from top to bottom, for n inputs (5: −8 to 455). */
+export const modelSpan = (n: number) => ({
+  top: inputY(0, n) - 64,
+  bottom: Math.max(440, inputY(n - 1, n) + 60) + 15,
+});
 
 /** The slider's position and a glide to either end (a click on an end
  *  glides there instead of jumping). */
-export function useMorph() {
-  const [morph, setMorph] = useState(0);
+export function useMorph(initial = 0) {
+  const [morph, setMorph] = useState(initial);
   const frame = useRef(0);
   const glide = (to: number) => {
     cancelAnimationFrame(frame.current);

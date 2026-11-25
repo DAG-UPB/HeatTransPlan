@@ -88,7 +88,7 @@ def cop_point(request: CopPointRequest):
         raise HTTPException(404, str(exc.args[0]))
     if request.source_profile is not None or request.sink_profile is not None:
         out.update(point_balance(
-            out["cop_2t"], request.source_profile, request.sink_profile,
+            out["cop_4t"] if request.cop_model == "4t" else out["cop_2t"], request.source_profile, request.sink_profile,
             request.T_source_out if request.T_source_profile is None else request.T_source_profile,
             request.T_sink_out if request.T_sink_profile is None else request.T_sink_profile,
             request.q_sink_default,

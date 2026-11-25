@@ -186,7 +186,7 @@ export function ModelLayer({
   if (opacity <= 0) return null;
   return (
     <g opacity={opacity}>
-      <text x={INPUT_X} y={16} textAnchor="middle" className="hpm-head">
+      <text x={INPUT_X} y={inputY(0, inputs.length) - 40} textAnchor="middle" className="hpm-head">
         {t('hp_view.model.inputs')}
       </text>
       <text x={OUTPUT.x} y={OUTPUT.y - OUTPUT.r - 16} textAnchor="middle" className="hpm-head">
@@ -194,19 +194,27 @@ export function ModelLayer({
       </text>
       {inputs.map((v, i) => (
         <g key={v.key}>
-          <text x={INPUT_X - INPUT_R - 14} y={inputY(i) - 2} textAnchor="end" className="hpm-name">
+          <text
+            x={INPUT_X - INPUT_R - 14}
+            y={inputY(i, inputs.length) - 2}
+            textAnchor="end"
+            className="hpm-name"
+          >
             {v.name}
           </text>
           <text
             x={INPUT_X - INPUT_R - 14}
-            y={inputY(i) + 14}
+            y={inputY(i, inputs.length) + 14}
             textAnchor="end"
             className="hpm-column"
           >
             {v.column}
           </text>
           <path
-            d={`M${INPUT_X + INPUT_R} ${inputY(i)} C ${INPUT_X + 110} ${inputY(i)}, ${
+            d={`M${INPUT_X + INPUT_R} ${inputY(i, inputs.length)} C ${INPUT_X + 110} ${inputY(
+              i,
+              inputs.length
+            )}, ${
               MODEL.x - 80
             } ${lerp(MODEL.y + 25, MODEL.y + MODEL.h - 25, i / (inputs.length - 1))}, ${
               MODEL.x - 4
@@ -259,7 +267,12 @@ export function ModelLayer({
       <text x={OUTPUT.x} y={OUTPUT.y + OUTPUT.r + 22} textAnchor="middle" className="hpv-small">
         {t('hp_view.model.cop_name')}
       </text>
-      <text x={500} y={440} textAnchor="middle" className="hpm-meaning">
+      <text
+        x={500}
+        y={Math.max(440, inputY(inputs.length - 1, inputs.length) + 60)}
+        textAnchor="middle"
+        className="hpm-meaning"
+      >
         {cop != null
           ? t('hp_view.model.cop_meaning', { cop: cop.toFixed(2) })
           : t('hp_view.model.cop_meaning_none')}
@@ -291,7 +304,7 @@ export function TravelLayer({
           key={v.key}
           transform={`translate(${lerp(v.from[0], INPUT_X, travel)} ${lerp(
             v.from[1],
-            inputY(i),
+            inputY(i, inputs.length),
             travel
           )}) scale(${lerp(0.45, 1, travel)})`}
         >
