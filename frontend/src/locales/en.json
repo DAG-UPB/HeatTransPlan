@@ -1351,10 +1351,6 @@
     "circuit_reset": "back to ΔTmin/2 = {{v}} K",
     "calc": "Show calculation",
     "show_model": "Show COP model",
-    "show_pump": "Show heat pump",
-    "curve_axis": "T* (shifted)",
-    "curve_hint": "The part of the curve the heat pump works on, between inlet and outlet. The hot end is on the right, as in the drawing.",
-    "zoom_sink": "Zoom: sink side",
-    "zoom_source": "Zoom: source side"
+    "show_pump": "Show heat pump"
   }
 }

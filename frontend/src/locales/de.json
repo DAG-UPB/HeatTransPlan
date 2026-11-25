@@ -1351,10 +1351,6 @@
     "circuit_reset": "zurück auf ΔTmin/2 = {{v}} K",
     "calc": "Berechnung anzeigen",
     "show_model": "COP-Modell zeigen",
-    "show_pump": "Wärmepumpe zeigen",
-    "curve_axis": "T* (verschoben)",
-    "curve_hint": "Der Teil der Kurve, auf dem die Wärmepumpe arbeitet, zwischen Ein- und Austritt. Das warme Ende liegt rechts, wie in der Zeichnung.",
-    "zoom_sink": "Zoom: Senkenseite",
-    "zoom_source": "Zoom: Quellenseite"
+    "show_pump": "Wärmepumpe zeigen"
   }
 }

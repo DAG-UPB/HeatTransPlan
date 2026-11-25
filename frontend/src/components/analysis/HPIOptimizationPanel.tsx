@@ -300,8 +300,6 @@ export default function HPIOptimizationPanel() {
                 onOpenDialog={() => setHeatPumpOpen(true)}
                 circuitDt={circuitDt}
                 onCircuitDt={setCircuitDt}
-                sourceProfile={hpiOptimizationResult.pocketless_source}
-                sinkProfile={hpiOptimizationResult.pocketless_sink}
               />
             </div>
           </div>

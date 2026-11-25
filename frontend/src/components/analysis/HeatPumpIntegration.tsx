@@ -15,9 +15,7 @@ import {
   INTEGRATIONS,
   type Integration,
   type OptimizedIntegrationPoint,
-  type Profile,
 } from '../../types/analysis';
-import PinchCurveSection from './PinchCurveSection';
 import ChartHelpButton from '../ui/ChartHelpButton';
 import type { IntegrationReason } from '../../utils/streamUtils';
 import {
@@ -65,10 +63,6 @@ interface Props {
   /** What a water circuit costs on its side, in K; null = ΔTmin/2. */
   circuitDt: number | null;
   onCircuitDt: (v: number | null) => void;
-  /** The profiles the optimization searched (shifted scale): their part
-   *  around the pump drawn as a zoom beside each circuit. */
-  sourceProfile?: Profile;
-  sinkProfile?: Profile;
 }
 
 const f1 = (v: number) => v.toFixed(1);
@@ -122,9 +116,6 @@ const OY = (H - 450) / 2;
 const VIEW_X = 0;
 const VIEW_W = 1000;
 const MX = 0;
-/** The zooms on the curve: the sink's above circuit 3, the source's below
- *  circuit 1, each ZH high, so the pipes run on into them. */
-const ZH = 160;
 /** The model's coordinates for a point of the upright drawing. */
 const at = (x: number, y: number): [number, number] => [x - MX, y - OY];
 
@@ -139,8 +130,6 @@ export default function HeatPumpIntegration({
   onOpenDialog,
   circuitDt,
   onCircuitDt,
-  sourceProfile,
-  sinkProfile,
 }: Props) {
   const { t } = useTranslation();
   const morphState = useMorph();
@@ -164,9 +153,6 @@ export default function HeatPumpIntegration({
     source: pumpIn.source != null ? pumpIn.source + (srcIndirect ? extra : 0) : null,
     sink: pumpIn.sink != null ? pumpIn.sink - (snkIndirect ? extra : 0) : null,
   };
-  // From the model's scale back to the curve's (T*).
-  const kSrc = half - (srcIndirect ? extra : 0);
-  const kSnk = half - (snkIndirect ? extra : 0);
   // The right box: the condenser, or the evaporator when the pump's sink
   // medium is steam (it raises the steam itself).
   const steam = point?.medium_sink === 'Steam';
@@ -335,24 +321,6 @@ export default function HeatPumpIntegration({
         'T_Rücklauf_Quelle', srcIndirect ? { x: 532, anchor: 'start', y: 592 } : null)}
     </>
   );
-  // Where the four temperatures stand on the curve (T*), for the zooms
-  // beside circuit 3 (sink) and circuit 1 (source).
-  const zoom =
-    point && pump
-      ? {
-          sinkOut: { tStar: point.T_sink, label: <>T{sub('Sink,out', 9)}</>, value: pump.sink },
-          sinkIn:
-            pumpIn.sink != null
-              ? { tStar: pumpIn.sink + kSnk, label: <>T{sub('Sink,in', 9)}</>, value: pumpIn.sink }
-              : null,
-          sourceOut: { tStar: point.T_source, label: <>T{sub('Source,out', 9)}</>, value: pump.source },
-          sourceIn:
-            pumpIn.source != null
-              ? { tStar: pumpIn.source - kSrc, label: <>T{sub('Source,in', 9)}</>, value: pumpIn.source }
-              : null,
-        }
-      : null;
-
   return (
     <section className="hpi-panel" aria-label={t('hp_int.title')}>
       <div className="hpi-head">
@@ -442,7 +410,7 @@ export default function HeatPumpIntegration({
       <div className="hpi-drawing">
         <svg
           className="hpv-diagram hpi-diagram"
-          viewBox={`${VIEW_X} ${-ZH - 6} ${VIEW_W} ${H + 2 * ZH + 12}`}
+          viewBox={`${VIEW_X} -6 ${VIEW_W} ${H + 12}`}
           role="img"
           aria-label={`${t(`hp_int.case.${integration}`)}: ${t(`hp_int.case_desc.${integration}`)}`}
         >
@@ -665,35 +633,6 @@ export default function HeatPumpIntegration({
                 </text>
               )}
 
-              {/* Beside each circuit: a zoom on its part of the curve. */}
-              {zoom && (
-                <>
-                  <PinchCurveSection
-                    side="sink"
-                    x={110}
-                    y={-ZH}
-                    w={780}
-                    h={ZH}
-                    xIn={420}
-                    xOut={580}
-                    profile={sinkProfile}
-                    inlet={zoom.sinkIn}
-                    outlet={zoom.sinkOut}
-                  />
-                  <PinchCurveSection
-                    side="source"
-                    x={110}
-                    y={H}
-                    w={780}
-                    h={ZH}
-                    xIn={420}
-                    xOut={580}
-                    profile={sourceProfile}
-                    inlet={zoom.sourceIn}
-                    outlet={zoom.sourceOut}
-                  />
-                </>
-              )}
             </g>
           )}
 
