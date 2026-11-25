@@ -445,3 +445,118 @@
     animation: none;
   }
 }
+
+/* The ⓘ beside each temperature in the drawing, and what it opens. */
+.hpi-info {
+  fill: #7c3aed;
+  font-weight: 400;
+  cursor: pointer;
+}
+.hpi-info:hover {
+  fill: #5b21b6;
+}
+.hpi-info-pop {
+  position: absolute;
+  z-index: 6;
+  width: 300px;
+  max-width: calc(100% - 16px);
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg, 0 8px 24px rgba(0, 0, 0, 0.15));
+  font-size: 0.83rem;
+  line-height: 1.45;
+  animation: hpi-info-in 0.15s ease-out;
+}
+.hpi-info-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.hpi-info-head button {
+  border: 0;
+  background: none;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--text-muted, #64748b);
+}
+.hpi-info-pop p {
+  margin: 0;
+  color: var(--text-main);
+}
+@keyframes hpi-info-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* The help's rule tables; the row the streams call for is tinted. */
+.hpi-help p {
+  margin: 0 0 8px;
+}
+.hpi-help-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 10px;
+  font-size: 0.8rem;
+}
+.hpi-help-table th,
+.hpi-help-table td {
+  text-align: left;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.hpi-help-table th {
+  font-weight: 600;
+  color: var(--text-main);
+}
+.hpi-help-now td {
+  background: rgba(124, 58, 237, 0.1);
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+/* At a glance: share of the demand covered, of the waste heat used, and the
+   heat's make-up, as thin bars under the summary. */
+.hpi-cover {
+  display: grid;
+  gap: 12px;
+  margin-top: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.hpi-cover-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.hpi-cover-label b {
+  font-size: 1.1rem;
+}
+.hpi-cover-bar {
+  display: flex;
+  height: 12px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(127, 127, 127, 0.15);
+}
+.hpi-cover-bar > div {
+  height: 100%;
+  transition: width 0.4s ease;
+}
+.hpi-cover-sub {
+  margin-top: 4px;
+  font-size: 0.78rem;
+  color: var(--text-muted, #64748b);
+}

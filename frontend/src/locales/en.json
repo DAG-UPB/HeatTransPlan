@@ -1449,6 +1449,47 @@
       "star": "Shifted temperature",
       "star_sub_sink": "The point in the chart. The chart is drawn on shifted temperatures: every cold stream (sink) {{half}} K higher than it really is, every hot stream {{half}} K lower. Then hot and cold that are ΔTmin = {{tmin}} K apart meet on one line.",
       "star_sub_source": "The point in the chart. The chart is drawn on shifted temperatures: every hot stream (source) {{half}} K lower than it really is, every cold stream {{half}} K higher. Then hot and cold that are ΔTmin = {{tmin}} K apart meet on one line."
+    },
+    "info": {
+      "open": "Why this temperature",
+      "sinkOut": "The temperature the pump delivers; the COP model reads it. It comes from the sink point in the chart (T* {{star}} °C). {{how}}",
+      "how_direct_sink": "Connected directly, it is the process temperature: {{star}} − {{half}} = {{v}} °C.",
+      "how_circ_sink": "The process needs {{need}} °C; the water circuit in between costs {{dt}} K more: {{need}} + {{dt}} = {{v}} °C.",
+      "sourceOut": "How far the pump cools the waste heat; the COP model reads it. It comes from the source point in the chart (T* {{star}} °C). {{how}}",
+      "how_direct_source": "Connected directly, it is the process temperature: {{star}} + {{half}} = {{v}} °C.",
+      "how_circ_source": "The waste heat leaves the process at {{need}} °C; the water circuit in between costs {{dt}} K: {{need}} − {{dt}} = {{v}} °C.",
+      "procSinkOut": "What the process needs: the sink point in the chart, T* {{star}} °C, with the shift taken back: {{star}} − {{half}} = {{v}} °C.",
+      "procSourceOut": "Where the waste heat leaves the process: the source point in the chart, T* {{star}} °C, with the shift taken back: {{star}} + {{half}} = {{v}} °C.",
+      "procSinkIn_circ": "The process water comes back {{dt}} K colder than the pump inlet, across the water circuit: {{pin}} − {{dt}} = {{v}} °C.",
+      "procSinkIn_direct": "Connected directly, the process water comes back at the pump inlet temperature.",
+      "procSourceIn_circ": "The waste heat arrives {{dt}} K hotter than the pump inlet, across the water circuit: {{pin}} + {{dt}} = {{v}} °C.",
+      "procSourceIn_direct": "Connected directly, the waste heat arrives at the pump inlet temperature.",
+      "cop": "From the {{model}}, at the temperatures shown. The lift T Sink,out − T Source,out is {{lift}} K: the smaller the lift, the higher the COP. 1 kW of electricity gives {{cop}} kW of heat."
+    },
+    "helpx": {
+      "intro": "The case is suggested from the selected streams, with the same rule on each side (source = the streams cooled, sink = the streams heated):",
+      "if_side": "If a side has …",
+      "then": "then",
+      "one_stream": "one stream, water or steam",
+      "many_streams": "more than one stream",
+      "other_medium": "a stream that is neither water nor steam (air, product, …)",
+      "direct": "direct",
+      "circuit": "water circuit",
+      "source": "Source",
+      "sink": "Sink",
+      "suggestion": "Suggestion",
+      "now": "now",
+      "override": "Click a case to use it instead; it stays until you click “Use the suggestion”. Every change reruns the optimization.",
+      "circuit_cost": "A water circuit costs ΔT circ on its side (ΔTmin/2 unless typed in): the pump has to deliver that much hotter, or take the waste heat that much colder."
+    },
+    "cover": {
+      "sink": "Heat demand covered",
+      "sink_sub": "{{part}} of {{total}} above the pinch; {{rest}} left for other heating",
+      "source": "Waste heat used",
+      "source_sub": "{{part}} of {{total}} below the pinch; {{rest}} still to be cooled otherwise",
+      "mix": "Heat delivered: {{q}}",
+      "mix_waste": "waste heat {{q}}",
+      "mix_el": "electricity {{q}} (COP {{cop}})"
     }
   }
 }

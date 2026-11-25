@@ -10,7 +10,7 @@
  *  side too; the right box is then the process's evaporator). A water circuit
  *  on a side costs another ΔTmin/2 there: the pump reaches T* (108 → 113). */
 
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import DeferredNumberInput from '../ui/DeferredNumberInput';
 import { useTranslation } from 'react-i18next';
 import {
@@ -75,12 +75,17 @@ interface Props {
   copModel?: CopModel;
   /** The pinch (T*, shifted scale): the inlets are worked out from it. */
   pinch?: number;
+  /** All the demand above the pinch and all the waste heat below it, kW. */
+  sinkTotal?: number;
+  sourceTotal?: number;
   /** What a water circuit costs on its side, in K; null = ΔTmin/2. */
   circuitDt: number | null;
   onCircuitDt: (v: number | null) => void;
 }
 
 const f1 = (v: number) => v.toFixed(1);
+/** Electricity, in the chart's green. */
+const EL = '#16A34A';
 
 /** A pictogram of a case: the process's heat exchanger as a circle at each
  *  end, the pump as the square in the middle; a water circuit is one more
@@ -153,6 +158,8 @@ export default function HeatPumpIntegration({
   linked = false,
   onToggleLink,
   part,
+  sinkTotal,
+  sourceTotal,
   mode = 'pump',
   copModel = '4t',
   pinch,
@@ -167,6 +174,7 @@ export default function HeatPumpIntegration({
   useEffect(() => {
     // To the model: the pump turns into it. Back: no reverse morph (it
     // looked muddled); the pump is simply there again and fades in.
+    setInfo(null);
     if (mode === 'model') glide(1);
     else morphState.setMorph(0);
     // Only a change of tab moves it.
@@ -298,6 +306,44 @@ export default function HeatPumpIntegration({
   // the heat pump reaches, the model's input, with its training column. With a
   // water circuit on a side the pump's value sits at that circuit, next to the
   // pump, and the process line keeps its own temperature (108 there, 113 here).
+  // The small ⓘ next to each temperature: a click opens why it is that value
+  // (infoBody below), placed where it was clicked inside the panel.
+  type InfoKey =
+    | 'sinkIn'
+    | 'sinkOut'
+    | 'sourceIn'
+    | 'sourceOut'
+    | 'procSinkIn'
+    | 'procSinkOut'
+    | 'procSourceIn'
+    | 'procSourceOut'
+    | 'cop';
+  const [info, setInfo] = useState<{
+    key: InfoKey;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  } | null>(null);
+  const infoMark = (key: InfoKey) => (
+    <tspan
+      className="hpi-info"
+      role="button"
+      aria-label={t('hp_int.info.open')}
+      onClick={(e) => {
+        e.stopPropagation();
+        const box = (e.currentTarget as Element).closest('.hpi-panel')?.getBoundingClientRect();
+        if (!box) return;
+        setInfo((cur) =>
+          cur?.key === key
+            ? null
+            : { key, x: e.clientX - box.left, y: e.clientY - box.top, w: box.width, h: box.height }
+        );
+      }}
+    >
+      {' ⓘ'}
+    </tspan>
+  );
   const procTemp = (v: number | null | undefined) =>
     `${t('hp_int.process_temp')} ${v != null ? `${f1(v)} °C` : '–'}`;
   const pumpT = (name: string, v: number | null | undefined) => (
@@ -320,14 +366,19 @@ export default function HeatPumpIntegration({
     procValue: number | null | undefined,
     name: string,
     pumpValue: number | null | undefined,
-    loop: { x: number; anchor: 'start' | 'end'; y: number } | null
+    loop: { x: number; anchor: 'start' | 'end'; y: number } | null,
+    procKey: InfoKey,
+    pumpKey: InfoKey
   ) => (
     <>
       <text x={x} y={y0} textAnchor={anchor} className="hpv-small" fill={color}>
         {title}
       </text>
       <text x={x} y={y0 + 22} textAnchor={anchor} className="hpi-temp" fill={color}>
+        {anchor === 'end' && infoMark(procKey)}
+        {anchor === 'end' && ' '}
         {procTemp(procValue)}
+        {anchor === 'start' && infoMark(procKey)}
       </text>
       <text
         x={loop ? loop.x : x}
@@ -336,7 +387,10 @@ export default function HeatPumpIntegration({
         className="hpi-temp"
         fill={color}
       >
+        {(loop ? loop.anchor : anchor) === 'end' && infoMark(pumpKey)}
+        {(loop ? loop.anchor : anchor) === 'end' && ' '}
         {pumpT(name, pumpValue)}
+        {(loop ? loop.anchor : anchor) === 'start' && infoMark(pumpKey)}
       </text>
     </>
   );
@@ -351,7 +405,9 @@ export default function HeatPumpIntegration({
         needIn.sink,
         'Sink,in',
         pumpIn.sink,
-        snkIndirect ? { x: 468, anchor: 'end', y: 120 } : null
+        snkIndirect ? { x: 468, anchor: 'end', y: 120 } : null,
+        'procSinkIn',
+        'sinkIn'
       )}
       {pipeEnd(
         592,
@@ -362,7 +418,9 @@ export default function HeatPumpIntegration({
         need?.sink,
         'Sink,out',
         pump?.sink,
-        snkIndirect ? { x: 532, anchor: 'start', y: 130 } : null
+        snkIndirect ? { x: 532, anchor: 'start', y: 130 } : null,
+        'procSinkOut',
+        'sinkOut'
       )}
     </>
   );
@@ -377,7 +435,9 @@ export default function HeatPumpIntegration({
         needIn.source,
         'Source,in',
         pumpIn.source,
-        srcIndirect ? { x: 532, anchor: 'start', y: 630 } : null
+        srcIndirect ? { x: 532, anchor: 'start', y: 630 } : null,
+        'procSourceIn',
+        'sourceIn'
       )}
       {pipeEnd(
         408,
@@ -388,7 +448,9 @@ export default function HeatPumpIntegration({
         need?.source,
         'Source,out',
         pump?.source,
-        srcIndirect ? { x: 468, anchor: 'end', y: 656 } : null
+        srcIndirect ? { x: 468, anchor: 'end', y: 656 } : null,
+        'procSourceOut',
+        'sourceOut'
       )}
     </>
   );
@@ -402,11 +464,68 @@ export default function HeatPumpIntegration({
   // pump (or its COP model) and the calculation. The optimization panel
   // shows the head above the chart and the drawing beside it only while
   // the zoom on the chart's "HP" box is open.
+  // The help: the suggestion's rule as two small tables (each side, then the
+  // four cases), the row in use marked, and how to override it.
+  const sideRule: Array<[string, 'direct' | 'circuit']> = [
+    [t('hp_int.helpx.one_stream'), 'direct'],
+    [t('hp_int.helpx.many_streams'), 'circuit'],
+    [t('hp_int.helpx.other_medium'), 'circuit'],
+  ];
+  const caseRule: Array<['direct' | 'circuit', 'direct' | 'circuit', Integration]> = [
+    ['direct', 'direct', 'direct'],
+    ['direct', 'circuit', 'indirect_sink'],
+    ['circuit', 'direct', 'indirect_source'],
+    ['circuit', 'circuit', 'indirect_both'],
+  ];
+  const helpContent = (
+    <div className="hpi-help">
+      <p>{t('hp_int.helpx.intro')}</p>
+      <table className="hpi-help-table">
+        <thead>
+          <tr>
+            <th>{t('hp_int.helpx.if_side')}</th>
+            <th>{t('hp_int.helpx.then')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {sideRule.map(([cond, res]) => (
+            <tr key={cond}>
+              <td>{cond}</td>
+              <td>{t(`hp_int.helpx.${res}`)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <table className="hpi-help-table">
+        <thead>
+          <tr>
+            <th>{t('hp_int.helpx.source')}</th>
+            <th>{t('hp_int.helpx.sink')}</th>
+            <th>{t('hp_int.helpx.suggestion')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {caseRule.map(([src, snk, c]) => (
+            <tr key={c} className={suggestion.integration === c ? 'hpi-help-now' : ''}>
+              <td>{t(`hp_int.helpx.${src}`)}</td>
+              <td>{t(`hp_int.helpx.${snk}`)}</td>
+              <td>
+                {t(`hp_int.case.${c}`)}
+                {suggestion.integration === c && ` · ${t('hp_int.helpx.now')}`}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>{t('hp_int.helpx.circuit_cost')}</p>
+      <p>{t('hp_int.helpx.override')}</p>
+    </div>
+  );
   const head = (
     <>
       <div className="hpi-head">
         <span className="hpi-title">{t('hp_int.title')}</span>
-        <ChartHelpButton inline title={t('hp_int.title')} description={<p>{t('hp_int.help')}</p>} />
+        <ChartHelpButton inline title={t('hp_int.title')} description={helpContent} />
       </div>
 
       <div className="hpi-cases" role="radiogroup" aria-label={t('hp_int.title')}>
@@ -494,6 +613,74 @@ export default function HeatPumpIntegration({
           )}
         </div>
       )}
+
+      {/* At a glance: how much of the demand the pump covers, how much of the
+          waste heat it uses, and what its heat is made of. Hidden while the
+          details are open beside the chart. */}
+      {point && !linked && (
+        <div className="hpi-cover">
+          {[
+            {
+              key: 'sink',
+              color: SINK,
+              total: sinkTotal,
+              part: point.Q_demand,
+            },
+            {
+              key: 'source',
+              color: SOURCE,
+              total: sourceTotal,
+              part: point.Q_source,
+            },
+          ].map(({ key, color, total, part }) =>
+            total && total > 0 ? (
+              <div key={key} className="hpi-cover-row">
+                <div className="hpi-cover-label">
+                  <span>{t(`hp_int.cover.${key}`)}</span>
+                  <b style={{ color }}>{Math.round((Math.min(part, total) / total) * 100)} %</b>
+                </div>
+                <div className="hpi-cover-bar">
+                  <div
+                    style={{
+                      width: `${(Math.min(part, total) / total) * 100}%`,
+                      background: color,
+                    }}
+                  />
+                </div>
+                <div className="hpi-cover-sub">
+                  {t(`hp_int.cover.${key}_sub`, {
+                    part: kw(Math.min(part, total)),
+                    total: kw(total),
+                    rest: kw(Math.max(0, total - part)),
+                  })}
+                </div>
+              </div>
+            ) : null
+          )}
+          {pEl != null && point.Q_demand > 0 && (
+            <div className="hpi-cover-row">
+              <div className="hpi-cover-label">
+                <span>{t('hp_int.cover.mix', { q: kw(point.Q_demand) })}</span>
+              </div>
+              <div className="hpi-cover-bar">
+                <div
+                  style={{
+                    width: `${(point.Q_source / point.Q_demand) * 100}%`,
+                    background: SOURCE,
+                  }}
+                />
+                <div style={{ width: `${(pEl / point.Q_demand) * 100}%`, background: EL }} />
+              </div>
+              <div className="hpi-cover-sub">
+                <span style={{ color: SOURCE }}>■</span>{' '}
+                {t('hp_int.cover.mix_waste', { q: kw(point.Q_source) })}{' '}
+                <span style={{ color: EL }}>■</span>{' '}
+                {t('hp_int.cover.mix_el', { q: kw(pEl), cop: point.COP.toFixed(2) })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </>
   );
   const drawing = (
@@ -501,6 +688,7 @@ export default function HeatPumpIntegration({
       <div className="hpi-drawing" key={mode}>
         <svg
           className="hpv-diagram hpi-diagram"
+          onClick={() => setInfo(null)}
           viewBox={`${viewX} ${viewY} ${viewW} ${viewH}`}
           role="img"
           aria-label={`${t(`hp_int.case.${integration}`)}: ${t(`hp_int.case_desc.${integration}`)}`}
@@ -706,6 +894,7 @@ export default function HeatPumpIntegration({
               </text>
               <text x={500} y={384} textAnchor="middle" className="hpi-cop">
                 {cop != null ? `COP ${cop.toFixed(2)}` : 'COP –'}
+                {infoMark('cop')}
               </text>
               {point && (
                 <text x={500} y={408} textAnchor="middle" className="hpv-small">
@@ -865,6 +1054,119 @@ export default function HeatPumpIntegration({
       )}
     </div>
   );
+  // Why each temperature is what it is, with this pump's numbers.
+  const sideOf = (k: 'sink' | 'source') => sides.find((c) => c.key === k);
+  const infoBody = (key: InfoKey): { title: string; text: string } | null => {
+    const snk = sideOf('sink');
+    const src = sideOf('source');
+    if (!snk || !src || !pump || !need) return null;
+    const dt = f1(extra);
+    switch (key) {
+      case 'sinkOut':
+        return {
+          title: 'T Sink,out',
+          text: t('hp_int.info.sinkOut', {
+            star: f1(snk.star),
+            how: snkIndirect
+              ? t('hp_int.info.how_circ_sink', { need: f1(need.sink), dt, v: f1(pump.sink) })
+              : t('hp_int.info.how_direct_sink', {
+                  star: f1(snk.star),
+                  half: f1(half),
+                  v: f1(pump.sink),
+                }),
+          }),
+        };
+      case 'sourceOut':
+        return {
+          title: 'T Source,out',
+          text: t('hp_int.info.sourceOut', {
+            star: f1(src.star),
+            how: srcIndirect
+              ? t('hp_int.info.how_circ_source', { need: f1(need.source), dt, v: f1(pump.source) })
+              : t('hp_int.info.how_direct_source', {
+                  star: f1(src.star),
+                  half: f1(half),
+                  v: f1(pump.source),
+                }),
+          }),
+        };
+      case 'sinkIn':
+        return { title: 'T Sink,in', text: `${inletText(snk)} ${t('hp_int.calc2.why')}` };
+      case 'sourceIn':
+        return { title: 'T Source,in', text: `${inletText(src)} ${t('hp_int.calc2.why')}` };
+      case 'procSinkOut':
+        return {
+          title: t('hp_int.sink_out'),
+          text: t('hp_int.info.procSinkOut', {
+            star: f1(snk.star),
+            half: f1(half),
+            v: f1(need.sink),
+          }),
+        };
+      case 'procSourceOut':
+        return {
+          title: t('hp_int.source_out'),
+          text: t('hp_int.info.procSourceOut', {
+            star: f1(src.star),
+            half: f1(half),
+            v: f1(need.source),
+          }),
+        };
+      case 'procSinkIn':
+        return {
+          title: t('hp_int.sink_in'),
+          text: snkIndirect
+            ? t('hp_int.info.procSinkIn_circ', {
+                pin: f1(pumpIn.sink ?? 0),
+                dt,
+                v: f1(needIn.sink ?? 0),
+              })
+            : t('hp_int.info.procSinkIn_direct'),
+        };
+      case 'procSourceIn':
+        return {
+          title: t('hp_int.source_in'),
+          text: srcIndirect
+            ? t('hp_int.info.procSourceIn_circ', {
+                pin: f1(pumpIn.source ?? 0),
+                dt,
+                v: f1(needIn.source ?? 0),
+              })
+            : t('hp_int.info.procSourceIn_direct'),
+        };
+      case 'cop':
+        return {
+          title: 'COP',
+          text: t('hp_int.info.cop', {
+            model: t(copModel === '4t' ? 'hp_view.case_4t' : 'hp_view.case_2t'),
+            lift: f1(pump.sink - pump.source),
+            cop: cop != null ? cop.toFixed(2) : '–',
+          }),
+        };
+    }
+  };
+  const shownInfo = info && part !== 'head' && part !== 'calc' ? infoBody(info.key) : null;
+  const infoPopup = info && shownInfo && (
+    <div
+      className="hpi-info-pop"
+      role="dialog"
+      aria-label={shownInfo.title}
+      // Inside the panel: centred on the click, above it in the lower half.
+      style={{
+        left: Math.max(8, Math.min(info.x - 150, info.w - 308)),
+        top: info.y > info.h / 2 ? info.y - 12 : info.y + 12,
+        transform: info.y > info.h / 2 ? 'translateY(-100%)' : undefined,
+      }}
+    >
+      <div className="hpi-info-head">
+        <b>{shownInfo.title}</b>
+        <button type="button" onClick={() => setInfo(null)} aria-label={t('cop_modal.close')}>
+          ×
+        </button>
+      </div>
+      <p>{shownInfo.text}</p>
+    </div>
+  );
   return (
     <section
       className={`hpi-panel ${part === 'drawing' ? (mode === 'model' ? 'hpi-model-panel' : 'hpi-drawing-panel') : ''}`}
@@ -872,6 +1174,7 @@ export default function HeatPumpIntegration({
     >
       {(part == null || part === 'head') && head}
       {(part == null || part === 'drawing') && drawing}
+      {infoPopup}
       {(part == null || part === 'calc') && calc}
     </section>
   );

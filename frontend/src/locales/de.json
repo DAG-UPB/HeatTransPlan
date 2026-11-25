@@ -1449,6 +1449,47 @@
       "star": "Verschobene Temperatur",
       "star_sub_sink": "Der Punkt im Diagramm. Das Diagramm zeigt verschobene Temperaturen: jeder kalte Strom (Senke) {{half}} K höher, als er wirklich ist, jeder warme Strom {{half}} K tiefer. So treffen sich warm und kalt, die ΔTmin = {{tmin}} K auseinander liegen, auf einer Linie.",
       "star_sub_source": "Der Punkt im Diagramm. Das Diagramm zeigt verschobene Temperaturen: jeder warme Strom (Quelle) {{half}} K tiefer, als er wirklich ist, jeder kalte Strom {{half}} K höher. So treffen sich warm und kalt, die ΔTmin = {{tmin}} K auseinander liegen, auf einer Linie."
+    },
+    "info": {
+      "open": "Warum diese Temperatur",
+      "sinkOut": "Die Temperatur, die die Pumpe liefert; das COP-Modell liest sie. Sie kommt vom Senkenpunkt im Diagramm (T* {{star}} °C). {{how}}",
+      "how_direct_sink": "Direkt angebunden ist sie die Prozesstemperatur: {{star}} − {{half}} = {{v}} °C.",
+      "how_circ_sink": "Der Prozess braucht {{need}} °C; der Wasserkreis dazwischen kostet {{dt}} K mehr: {{need}} + {{dt}} = {{v}} °C.",
+      "sourceOut": "Wie weit die Pumpe die Abwärme abkühlt; das COP-Modell liest sie. Sie kommt vom Quellenpunkt im Diagramm (T* {{star}} °C). {{how}}",
+      "how_direct_source": "Direkt angebunden ist sie die Prozesstemperatur: {{star}} + {{half}} = {{v}} °C.",
+      "how_circ_source": "Die Abwärme verlässt den Prozess mit {{need}} °C; der Wasserkreis dazwischen kostet {{dt}} K: {{need}} − {{dt}} = {{v}} °C.",
+      "procSinkOut": "Was der Prozess braucht: der Senkenpunkt im Diagramm, T* {{star}} °C, ohne Verschiebung: {{star}} − {{half}} = {{v}} °C.",
+      "procSourceOut": "Wo die Abwärme den Prozess verlässt: der Quellenpunkt im Diagramm, T* {{star}} °C, ohne Verschiebung: {{star}} + {{half}} = {{v}} °C.",
+      "procSinkIn_circ": "Das Prozesswasser kommt über den Wasserkreis {{dt}} K kälter als der Pumpeneintritt zurück: {{pin}} − {{dt}} = {{v}} °C.",
+      "procSinkIn_direct": "Direkt angebunden kommt das Prozesswasser mit der Eintrittstemperatur der Pumpe zurück.",
+      "procSourceIn_circ": "Die Abwärme kommt über den Wasserkreis {{dt}} K wärmer als der Pumpeneintritt an: {{pin}} + {{dt}} = {{v}} °C.",
+      "procSourceIn_direct": "Direkt angebunden kommt die Abwärme mit der Eintrittstemperatur der Pumpe an.",
+      "cop": "Aus dem {{model}}, bei den gezeigten Temperaturen. Der Hub T Senke,aus − T Quelle,aus ist {{lift}} K: je kleiner der Hub, desto höher der COP. 1 kW Strom gibt {{cop}} kW Wärme."
+    },
+    "helpx": {
+      "intro": "Der Fall wird aus den gewählten Strömen vorgeschlagen, mit derselben Regel auf jeder Seite (Quelle = die gekühlten Ströme, Senke = die erwärmten):",
+      "if_side": "Hat eine Seite …",
+      "then": "dann",
+      "one_stream": "einen Strom, Wasser oder Dampf",
+      "many_streams": "mehr als einen Strom",
+      "other_medium": "einen Strom, der weder Wasser noch Dampf ist (Luft, Produkt, …)",
+      "direct": "direkt",
+      "circuit": "Wasserkreis",
+      "source": "Quelle",
+      "sink": "Senke",
+      "suggestion": "Vorschlag",
+      "now": "jetzt",
+      "override": "Ein Klick auf einen Fall nimmt ihn statt des Vorschlags; er bleibt, bis Sie „Vorschlag übernehmen“ klicken. Jede Änderung startet die Optimierung neu.",
+      "circuit_cost": "Ein Wasserkreis kostet auf seiner Seite ΔT Kreis (ΔTmin/2, wenn nicht eingegeben): die Pumpe muss so viel heißer liefern oder die Abwärme so viel kälter nehmen."
+    },
+    "cover": {
+      "sink": "Wärmebedarf gedeckt",
+      "sink_sub": "{{part}} von {{total}} oberhalb des Pinch; {{rest}} bleiben für andere Heizung",
+      "source": "Abwärme genutzt",
+      "source_sub": "{{part}} von {{total}} unterhalb des Pinch; {{rest}} müssen weiter anders gekühlt werden",
+      "mix": "Gelieferte Wärme: {{q}}",
+      "mix_waste": "Abwärme {{q}}",
+      "mix_el": "Strom {{q}} (COP {{cop}})"
     }
   }
 }

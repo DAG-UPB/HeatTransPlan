@@ -216,6 +216,10 @@ export default function HPIOptimizationPanel() {
     circuitDt,
     onCircuitDt: setCircuitDt,
     pinch: pinchResult.pinch_temperature,
+    // The whole demand above the pinch and all the waste heat below it, for
+    // the bars that show how much of each the pump covers and uses.
+    sinkTotal: Math.max(0, ...hpiOptimizationResult.pocketless_sink.H.map(Math.abs)),
+    sourceTotal: Math.max(0, ...hpiOptimizationResult.pocketless_source.H.map(Math.abs)),
     copModel,
   };
 
@@ -315,6 +319,7 @@ export default function HPIOptimizationPanel() {
                   pinchTemperature={pinchResult.pinch_temperature}
                   profileMode={hpiOptimizationResult.profile_mode}
                   onOpenHeatPump={() => setDetail('model')}
+                  integration={integration}
                   pointTemps={(p) => ({
                     process: processTemperatures(p.T_source, p.T_sink, tMin),
                     pump: pumpTemperatures(

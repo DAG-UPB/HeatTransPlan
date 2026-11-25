@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import Plot from './Plot';
 import { useUIStore } from '../../store/uiStore';
 import ChartHelpButton from '../ui/ChartHelpButton';
-import type { OptimizedIntegrationPoint } from '../../types/analysis';
+import type { Integration, OptimizedIntegrationPoint } from '../../types/analysis';
 import HPIOptimizationChartHelp from './HPIOptimizationChartHelp';
 import { heatPumpSchematic } from './hpSchematic';
 import { formulaHtml } from '../../utils/formulaHtml';
@@ -30,6 +30,8 @@ interface Props {
   onOpenHeatPump?: () => void;
   /** The process and heat pump temperatures of a point, for the hover. */
   pointTemps?: PointTemps;
+  /** How the pump is connected: its pictogram beside the HP box. */
+  integration?: Integration;
 }
 
 export default function HPIOptimizationChart({
@@ -44,6 +46,7 @@ export default function HPIOptimizationChart({
   profileMode = 'net_load',
   onOpenHeatPump,
   pointTemps,
+  integration,
 }: Props) {
   const { t } = useTranslation();
   const theme = useUIStore((s) => s.theme);
@@ -323,7 +326,7 @@ export default function HPIOptimizationChart({
   const hpBoxAnnotations: typeof traces = [];
   const colors = { SOURCE_SOFT, SINK_SOFT, EL_SOFT, HP_STROKE, HP_FILL };
   for (const boxPoint of boxPointsOf(activePoints)) {
-    const s = heatPumpSchematic(boxPoint, srcSign, colors, isDark, t);
+    const s = heatPumpSchematic(boxPoint, srcSign, colors, isDark, t, integration);
     hpBoxShapes.push(...s.shapes);
     hpBoxAnnotations.push(...s.annotations);
     traces.push(...s.traces);

@@ -2,7 +2,7 @@
  *  legs from source and to sink, the electrical input, and the readouts. */
 
 import type { TFunction } from 'i18next';
-import type { OptimizedIntegrationPoint } from '../../types/analysis';
+import type { Integration, OptimizedIntegrationPoint } from '../../types/analysis';
 
 export interface SchematicColors {
   SOURCE_SOFT: string;
@@ -21,7 +21,9 @@ export function heatPumpSchematic(
   srcSign: number,
   colors: SchematicColors,
   isDark: boolean,
-  t: TFunction
+  t: TFunction,
+  /** How the pump is connected: a water circuit as a square on its leg. */
+  integration?: Integration
 ) {
   const { SOURCE_SOFT, SINK_SOFT, EL_SOFT, HP_STROKE, HP_FILL } = colors;
   const hpBoxShapes: Record<string, unknown>[] = [];
@@ -58,6 +60,34 @@ export function heatPumpSchematic(
     fillcolor: HP_FILL,
     layer: 'above',
   });
+
+  // The connection case on the legs, as on its button: a small square on the
+  // line for each water circuit, on the sink leg just above the box and on
+  // the source leg just below it (the box itself is the pump, the legs' ends
+  // on the profiles are the process). In pixels, like the box.
+  if (integration) {
+    const paper = isDark ? '#0F172A' : '#FFFFFF';
+    const loop = (yc: number, color: string) => ({
+      type: 'rect',
+      xref: 'x',
+      yref: 'y',
+      xsizemode: 'pixel',
+      ysizemode: 'pixel',
+      xanchor: boxX,
+      yanchor: boxY,
+      x0: -5,
+      x1: 5,
+      y0: yc - 5,
+      y1: yc + 5,
+      line: { color, width: 2 },
+      fillcolor: paper,
+      layer: 'above',
+    });
+    if (integration === 'indirect_sink' || integration === 'indirect_both')
+      hpBoxShapes.push(loop(halfH + 28, SINK_SOFT));
+    if (integration === 'indirect_source' || integration === 'indirect_both')
+      hpBoxShapes.push(loop(-halfH - 32, SOURCE_SOFT));
+  }
 
   hpBoxAnnotations.push({
     x: boxX,
