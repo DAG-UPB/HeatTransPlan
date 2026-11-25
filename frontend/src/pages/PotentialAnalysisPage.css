@@ -431,6 +431,12 @@
   flex: 0 0 auto;
   width: calc(44% - 12px);
 }
+/* The card around the chart and, beside it, the connection. */
+.pa-opt-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
 
 /* ---------- Map ---------- */
 .pa-map-img {

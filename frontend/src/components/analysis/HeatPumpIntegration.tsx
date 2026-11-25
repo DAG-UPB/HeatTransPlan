@@ -60,6 +60,13 @@ interface Props {
   auto: boolean;
   onFollowStreams: () => void;
   onOpenDialog: () => void;
+  /** True while the link to the chart's "HP" box is drawn (see
+   *  HPIOptimizationPanel); onToggleLink shows or hides it. */
+  linked?: boolean;
+  onToggleLink?: () => void;
+  /** Only the head (title, buttons, cases) or only the drawing; both when
+   *  not given. */
+  part?: 'head' | 'drawing';
   /** What a water circuit costs on its side, in K; null = ΔTmin/2. */
   circuitDt: number | null;
   onCircuitDt: (v: number | null) => void;
@@ -111,10 +118,18 @@ function CaseIcon({ c }: { c: Integration }) {
  *  1000 × 450 box) sits OY lower, in the middle. */
 const H = 760;
 const OY = (H - 450) / 2;
+/** How much taller the two process circuits are drawn than the 170 they
+ *  started at, upward for the sink and downward for the source, so their
+ *  labels have room. */
+const CIRCUIT_EXTRA = 60;
 /** The drawing's box: the pump from x 110 to 890, the curve section beside it
  *  from 905 to 1285. The COP model (drawn for 0–1000) is moved MX to the right. */
 const VIEW_X = 0;
 const VIEW_W = 1000;
+/** The pump alone spans only 110–890 (its frames): shown, the view is cut to
+ *  that, so it fills the width; the COP model needs the whole 0–1000. */
+const PUMP_X = 104;
+const PUMP_W = 792;
 const MX = 0;
 /** The model's coordinates for a point of the upright drawing. */
 const at = (x: number, y: number): [number, number] => [x - MX, y - OY];
@@ -128,6 +143,9 @@ export default function HeatPumpIntegration({
   auto,
   onFollowStreams,
   onOpenDialog,
+  linked = false,
+  onToggleLink,
+  part,
   circuitDt,
   onCircuitDt,
 }: Props) {
@@ -172,7 +190,7 @@ export default function HeatPumpIntegration({
     {
       key: 'source',
       color: SOURCE,
-      from: srcIndirect ? at(580, 590) : at(640, 708),
+      from: srcIndirect ? at(580, 618) : at(640, 768),
       symbol: <>T{sub('Source,out', 9)}</>,
       value: pump ? `${f1(pump.source)} °C` : '–',
       name: t('hp_view.name.sourceOut'),
@@ -181,7 +199,7 @@ export default function HeatPumpIntegration({
     {
       key: 'sink',
       color: SINK,
-      from: snkIndirect ? at(580, 162) : at(640, 80),
+      from: snkIndirect ? at(580, 130) : at(640, 20),
       symbol: <>T{sub('Sink,out', 9)}</>,
       value: pump ? `${f1(pump.sink)} °C` : '–',
       name: t('hp_view.name.sinkOut'),
@@ -216,6 +234,9 @@ export default function HeatPumpIntegration({
     },
   ];
   const pumpOpacity = 1 - smooth(0.3, 0.7, morph);
+  // Glides from the pump's cut to the model's full width with the slider.
+  const viewX = PUMP_X + (VIEW_X - PUMP_X) * morph;
+  const viewW = PUMP_W + (VIEW_W - PUMP_W) * morph;
   const modelOpacity = smooth(0.55, 0.9, morph);
 
   // One side's formula. Direct: the process requirement, T* + ΔTmin/2 on the
@@ -275,7 +296,6 @@ export default function HeatPumpIntegration({
     procValue: number | null | undefined,
     name: string,
     pumpValue: number | null | undefined,
-    column: string,
     loop: { x: number; anchor: 'start' | 'end'; y: number } | null
   ) => (
     <>
@@ -294,48 +314,70 @@ export default function HeatPumpIntegration({
       >
         {pumpT(name, pumpValue)}
       </text>
-      <text
-        x={loop ? loop.x : x}
-        y={(loop ? loop.y : y0 + 46) + 18}
-        textAnchor={loop ? loop.anchor : anchor}
-        className="hpi-column"
-        fill={color}
-      >
-        {column}
-      </text>
     </>
   );
   const sinkLabels = (
     <>
-      {pipeEnd(408, 'end', 40, SINK, t('hp_int.sink_in'), needIn.sink, 'Sink,in', pumpIn.sink,
-        'T_Rücklauf_Senke', snkIndirect ? { x: 468, anchor: 'end', y: 140 } : null)}
-      {pipeEnd(592, 'start', 40, SINK, t('hp_int.sink_out'), need?.sink, 'Sink,out', pump?.sink,
-        'T_Vorlauf_Senke', snkIndirect ? { x: 532, anchor: 'start', y: 160 } : null)}
+      {pipeEnd(
+        408,
+        'end',
+        -20,
+        SINK,
+        t('hp_int.sink_in'),
+        needIn.sink,
+        'Sink,in',
+        pumpIn.sink,
+        snkIndirect ? { x: 468, anchor: 'end', y: 120 } : null
+      )}
+      {pipeEnd(
+        592,
+        'start',
+        -20,
+        SINK,
+        t('hp_int.sink_out'),
+        need?.sink,
+        'Sink,out',
+        pump?.sink,
+        snkIndirect ? { x: 532, anchor: 'start', y: 130 } : null
+      )}
     </>
   );
   const sourceLabels = (
     <>
-      {pipeEnd(408, 'end', 668, SOURCE, t('hp_int.source_in'), needIn.source, 'Source,in', pumpIn.source,
-        'T_Vorlauf_Quelle', srcIndirect ? { x: 468, anchor: 'end', y: 612 } : null)}
-      {pipeEnd(592, 'start', 668, SOURCE, t('hp_int.source_out'), need?.source, 'Source,out', pump?.source,
-        'T_Rücklauf_Quelle', srcIndirect ? { x: 532, anchor: 'start', y: 592 } : null)}
+      {pipeEnd(
+        408,
+        'end',
+        728,
+        SOURCE,
+        t('hp_int.source_in'),
+        needIn.source,
+        'Source,in',
+        pumpIn.source,
+        srcIndirect ? { x: 468, anchor: 'end', y: 640 } : null
+      )}
+      {pipeEnd(
+        592,
+        'start',
+        728,
+        SOURCE,
+        t('hp_int.source_out'),
+        need?.source,
+        'Source,out',
+        pump?.source,
+        srcIndirect ? { x: 532, anchor: 'start', y: 620 } : null
+      )}
     </>
   );
-  return (
-    <section className="hpi-panel" aria-label={t('hp_int.title')}>
+  // The head: title, buttons, the cases and the suggestion. The drawing: the
+  // pump (or its COP model) and the calculation. The optimization panel
+  // shows the head above the chart and the drawing beside it only while
+  // the zoom on the chart's "HP" box is open.
+  const head = (
+    <>
       <div className="hpi-head">
         <span className="hpi-title">{t('hp_int.title')}</span>
         <ChartHelpButton inline title={t('hp_int.title')} description={<p>{t('hp_int.help')}</p>} />
         <span className="cf-spacer" />
-        {/* One button instead of the slider: glides between the pump and
-            its COP model, and says which way it goes next. */}
-        <button
-          type="button"
-          className="cf-trigger hpi-open"
-          onClick={() => morphState.glide(morph >= 0.5 ? 0 : 1)}
-        >
-          {morph >= 0.5 ? t('hp_int.show_pump') : t('hp_int.show_model')}
-        </button>
         <button
           type="button"
           className="cf-trigger hpi-open"
@@ -407,10 +449,53 @@ export default function HeatPumpIntegration({
         )}
       </p>
 
+      {/* In short: what the pump reaches against what the process needs,
+          and the way to the drawing (a zoom on the chart's "HP" box). */}
+      {point && pump && need && (
+        <div className="hpi-short">
+          <p>
+            {t(`hp_int.short.${integration}`, { dt: f1(extra) })}{' '}
+            {t('hp_int.short_temps', {
+              pump: point.refrigerant,
+              srcPump: f1(pump.source),
+              srcNeed: f1(need.source),
+              snkPump: f1(pump.sink),
+              snkNeed: f1(need.sink),
+              cop: point.COP.toFixed(2),
+            })}
+          </p>
+          {onToggleLink && (
+            <button
+              type="button"
+              className={`cf-trigger hpi-open hpi-more ${linked ? 'hpi-linked' : ''}`}
+              aria-pressed={linked}
+              onClick={onToggleLink}
+              title={t('hp_int.show_in_chart_hint')}
+            >
+              {linked ? t('hp_int.hide_zoom') : t('hp_int.show_in_chart')}
+            </button>
+          )}
+        </div>
+      )}
+    </>
+  );
+  const drawing = (
+    <>
+      <div className="hpi-drawing-head">
+        {/* One button instead of the slider: glides between the pump and
+              its COP model, and says which way it goes next. */}
+        <button
+          type="button"
+          className="cf-trigger hpi-open"
+          onClick={() => morphState.glide(morph >= 0.5 ? 0 : 1)}
+        >
+          {morph >= 0.5 ? t('hp_int.show_pump') : t('hp_int.show_model')}
+        </button>
+      </div>
       <div className="hpi-drawing">
         <svg
           className="hpv-diagram hpi-diagram"
-          viewBox={`${VIEW_X} -6 ${VIEW_W} ${H + 12}`}
+          viewBox={`${viewX} ${-6 - CIRCUIT_EXTRA} ${viewW} ${H + 12 + 2 * CIRCUIT_EXTRA}`}
           role="img"
           aria-label={`${t(`hp_int.case.${integration}`)}: ${t(`hp_int.case_desc.${integration}`)}`}
         >
@@ -429,15 +514,25 @@ export default function HeatPumpIntegration({
                   pump itself (Kreis 2) as the same lilac box the chart draws
                   as "HP", around evaporator, compressor, condenser and valve.
                   All three the same width. */}
-              <rect x={110} y={20} width={780} height={170} className="hpv-frame" />
-              <text x={122} y={42} className="hpv-circuit">
+              <rect x={110} y={-40} width={780} height={230} className="hpv-frame" />
+              <text x={122} y={-18} className="hpv-circuit">
                 {t('hp_view.circuit3')}
               </text>
-              <rect x={110} y={570} width={780} height={170} className="hpv-frame" />
+              <rect x={110} y={570} width={780} height={230} className="hpv-frame" />
               <text x={122} y={592} className="hpv-circuit">
                 {t('hp_view.circuit1')}
               </text>
-              <rect x={110} y={196} width={780} height={368} rx={4} className="hpi-hp-band" />
+              <rect
+                x={110}
+                y={196}
+                width={780}
+                height={368}
+                rx={4}
+                className={`hpi-hp-band ${onToggleLink && point ? 'hpi-hp-band-link' : ''}`}
+                onClick={point ? onToggleLink : undefined}
+              >
+                <title>{t('hp_int.show_in_chart_hint')}</title>
+              </rect>
               <text x={250} y={330} className="hpv-circuit hpi-hp-text">
                 {t('hp_view.circuit2')}
               </text>
@@ -447,29 +542,29 @@ export default function HeatPumpIntegration({
               {snkIndirect ? (
                 <>
                   <polyline
-                    points="420,4 420,110 466,110"
+                    points="420,-56 420,50 466,50"
                     className="hpv-pipe"
                     stroke={SINK}
                     markerEnd="url(#hpv-a-snk)"
                   />
                   <polyline
-                    points="532,110 580,110 580,8"
+                    points="532,50 580,50 580,-52"
                     className="hpv-pipe"
                     stroke={SINK}
                     markerEnd="url(#hpv-a-snk)"
                   />
-                  <Exchanger cx={500} cy={110} color={SINK} />
-                  <text x={500} y={72} textAnchor="middle" className="hpv-small">
+                  <Exchanger cx={500} cy={50} color={SINK} />
+                  <text x={500} y={12} textAnchor="middle" className="hpv-small">
                     {t('hp_int.hex')}
                   </text>
                   <polyline
-                    points="520,203 520,138"
+                    points="520,203 520,78"
                     className="hpv-pipe hpi-loop"
                     stroke={SINK_LOOP}
                     markerEnd="url(#hpv-a-snkl)"
                   />
                   <polyline
-                    points="480,133 480,201"
+                    points="480,73 480,201"
                     className="hpv-pipe hpi-loop"
                     stroke={SINK_LOOP}
                     markerEnd="url(#hpv-a-snkl)"
@@ -482,13 +577,13 @@ export default function HeatPumpIntegration({
               ) : (
                 <>
                   <polyline
-                    points="420,4 420,203"
+                    points="420,-56 420,203"
                     className="hpv-pipe"
                     stroke={SINK}
                     markerEnd="url(#hpv-a-snk)"
                   />
                   <polyline
-                    points="580,205 580,8"
+                    points="580,205 580,-52"
                     className="hpv-pipe"
                     stroke={SINK}
                     markerEnd="url(#hpv-a-snk)"
@@ -501,29 +596,29 @@ export default function HeatPumpIntegration({
               {srcIndirect ? (
                 <>
                   <polyline
-                    points="420,756 420,650 466,650"
+                    points="420,816 420,710 466,710"
                     className="hpv-pipe"
                     stroke={SOURCE}
                     markerEnd="url(#hpv-a-src)"
                   />
                   <polyline
-                    points="532,650 580,650 580,752"
+                    points="532,710 580,710 580,812"
                     className="hpv-pipe"
                     stroke={SOURCE}
                     markerEnd="url(#hpv-a-src)"
                   />
-                  <Exchanger cx={500} cy={650} color={SOURCE} />
-                  <text x={500} y={698} textAnchor="middle" className="hpv-small">
+                  <Exchanger cx={500} cy={710} color={SOURCE} />
+                  <text x={500} y={758} textAnchor="middle" className="hpv-small">
                     {t('hp_int.hex')}
                   </text>
                   <polyline
-                    points="520,557 520,622"
+                    points="520,557 520,682"
                     className="hpv-pipe hpi-loop"
                     stroke={SOURCE_LOOP}
                     markerEnd="url(#hpv-a-srcl)"
                   />
                   <polyline
-                    points="480,627 480,559"
+                    points="480,687 480,559"
                     className="hpv-pipe hpi-loop"
                     stroke={SOURCE_LOOP}
                     markerEnd="url(#hpv-a-srcl)"
@@ -536,13 +631,13 @@ export default function HeatPumpIntegration({
               ) : (
                 <>
                   <polyline
-                    points="420,756 420,557"
+                    points="420,816 420,557"
                     className="hpv-pipe"
                     stroke={SOURCE}
                     markerEnd="url(#hpv-a-src)"
                   />
                   <polyline
-                    points="580,555 580,752"
+                    points="580,555 580,812"
                     className="hpv-pipe"
                     stroke={SOURCE}
                     markerEnd="url(#hpv-a-src)"
@@ -600,27 +695,6 @@ export default function HeatPumpIntegration({
                 </text>
               </CoilExchanger>
 
-              {/* The chart's two points, with the same marker and numbers
-                  (duty, T*), next to the boxes they stand for. */}
-              {point && (
-                <>
-                  <circle cx={642} cy={226} r={6} fill={SINK} className="hpi-mark" />
-                  <text x={654} y={230} className="hpv-small" fill={SINK}>
-                    {f1(point.Q_demand)} kW
-                  </text>
-                  <text x={654} y={246} className="hpv-small" fill={SINK}>
-                    {f1(point.T_sink)} °C
-                  </text>
-                  <circle cx={642} cy={516} r={6} fill={SOURCE} className="hpi-mark" />
-                  <text x={654} y={520} className="hpv-small" fill={SOURCE}>
-                    {f1(point.Q_source)} kW
-                  </text>
-                  <text x={654} y={536} className="hpv-small" fill={SOURCE}>
-                    {f1(point.T_source)} °C
-                  </text>
-                </>
-              )}
-
               <text x={500} y={350} textAnchor="middle" className="hpi-hp-text hpi-hp-name">
                 HP
               </text>
@@ -632,7 +706,6 @@ export default function HeatPumpIntegration({
                   {point.refrigerant} · {point.medium_sink}
                 </text>
               )}
-
             </g>
           )}
 
@@ -684,6 +757,15 @@ export default function HeatPumpIntegration({
           <p className="cf-muted">{t('hp_int.no_point')}</p>
         )}
       </details>
+    </>
+  );
+  return (
+    <section
+      className={`hpi-panel ${part === 'drawing' ? 'hpi-drawing-panel' : ''}`}
+      aria-label={t('hp_int.title')}
+    >
+      {part !== 'drawing' && head}
+      {part !== 'head' && drawing}
     </section>
   );
 }

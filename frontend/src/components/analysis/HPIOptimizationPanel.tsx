@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAnalysisStore } from '../../store/analysisStore';
 import { useUIStore } from '../../store/uiStore';
 import HPIOptimizationChart from './HPIOptimizationChart';
 import HeatPumpView from './HeatPumpView';
 import HeatPumpIntegration from './HeatPumpIntegration';
+import ChartLink from './ChartLink';
 import { processTemperatures, pumpTemperatures } from './heatPumpGeometry';
 import { activePointsOf, boxPointsOf } from './optimizationChartPoints';
 import HPIOptimizationFilters from './HPIOptimizationFilters';
@@ -53,6 +54,9 @@ export default function HPIOptimizationPanel() {
   const setCustomCopModel = useAnalysisStore((s) => s.setCustomCopModel);
   const [trainingOpen, setTrainingOpen] = useState(false);
   const [heatPumpOpen, setHeatPumpOpen] = useState(false);
+  // The lines from the chart's "HP" box to the drawing, a zoom on it.
+  const [linked, setLinked] = useState(false);
+  const optRowRef = useRef<HTMLDivElement>(null);
   const trainingAvailable = useFeatures().cop_training;
 
   // Filter states
@@ -192,6 +196,22 @@ export default function HPIOptimizationPanel() {
   const toggle = (prev: string[], v: string) =>
     prev.includes(v) ? prev.filter((x) => x !== v) : [...prev, v];
 
+  const zoomOpen = linked && boxedPoint != null;
+  const integrationProps = {
+    point: boxedPoint,
+    tMin,
+    integration,
+    onIntegration: connection.choose,
+    suggestion: connection.suggestion,
+    auto: connection.auto,
+    onFollowStreams: connection.followStreams,
+    onOpenDialog: () => setHeatPumpOpen(true),
+    linked: zoomOpen,
+    onToggleLink: () => setLinked((v) => !v),
+    circuitDt,
+    onCircuitDt: setCircuitDt,
+  };
+
   return (
     <div className={`analysis-panel ${isDark ? 'dark-mode' : ''}`} style={{ marginTop: '2rem' }}>
       <div className="pa-split-layout">
@@ -213,94 +233,99 @@ export default function HPIOptimizationPanel() {
         <div className="pa-right-col">
           {/* Direction and widths come from CSS (pa-opt-*) so they can stack
               on narrow screens — inline values would win over the media query. */}
-          <div className="pa-card pa-opt-row" style={{ gap: '1.5rem', alignItems: 'flex-start' }}>
-            {/* The chart on the left. */}
+          <div className="pa-card pa-opt-card">
             <div
-              className="pa-opt-chart"
+              ref={optRowRef}
+              className="pa-opt-row"
               style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 12,
-                minWidth: 0,
-                overflow: 'hidden',
+                gap: '1.5rem',
+                // With the drawing open both sides are as tall as the chart's.
+                alignItems: zoomOpen ? 'stretch' : 'flex-start',
+                position: 'relative',
               }}
             >
-              {/* Above the chart, in two lines: the filters with select/clear,
-                  then the COP source and the further options. */}
-              <HPIOptimizationFilters
-                lists={{
-                  options: filterOptions(feasible_points),
-                  mediumSink: mediumSinkFilter,
-                  onMediumSink: setMediumSinkFilter,
-                  refrigerantType: refrigerantTypeFilter,
-                  onRefrigerantType: setRefrigerantTypeFilter,
-                  refrigerants: refrigerantFilter,
-                  onToggleRefrigerant: (v) => setRefrigerantFilter((prev) => toggle(prev, v)),
-                  hpLevels: hpLevelFilter,
-                  onToggleHpLevel: (v) => setHpLevelFilter((prev) => toggle(prev, v)),
+              {zoomOpen && <ChartLink rowRef={optRowRef} />}
+              {/* The chart on the left. */}
+              <div
+                className="pa-opt-chart"
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 12,
+                  minWidth: 0,
+                  overflow: 'hidden',
                 }}
-                isDark={isDark}
-                onSelectAll={() => setSelectedPoints([...filteredPoints])}
-                onClear={() => setSelectedPoints([])}
-                theoreticalCount={theoreticalCount}
-                showTheoretical={showTheoretical}
-                onShowTheoretical={setShowTheoretical}
-                sourceLimitedCount={sourceLimitedCount}
-                showSourceLimited={showSourceLimited}
-                onShowSourceLimited={setShowSourceLimited}
-                demandLimitedCount={demandLimitedCount}
-                showDemandLimited={showDemandLimited}
-                onShowDemandLimited={setShowDemandLimited}
-                feasibleCount={feasible_points.length}
-                shownCount={chartPoints.length}
-                copFormula={copFormula}
-                onOpenFormula={() => setFormulaOpen(true)}
-                trainingAvailable={trainingAvailable}
-                customModel={customCopModel}
-                onOpenTraining={() => setTrainingOpen(true)}
-                onToggleCustomModel={(enabled) =>
-                  customCopModel && setCustomCopModel({ ...customCopModel, enabled })
-                }
-              />
+              >
+                {/* Above the chart, in two lines: the filters with select/clear,
+                  then the COP source and the further options. */}
+                <HPIOptimizationFilters
+                  lists={{
+                    options: filterOptions(feasible_points),
+                    mediumSink: mediumSinkFilter,
+                    onMediumSink: setMediumSinkFilter,
+                    refrigerantType: refrigerantTypeFilter,
+                    onRefrigerantType: setRefrigerantTypeFilter,
+                    refrigerants: refrigerantFilter,
+                    onToggleRefrigerant: (v) => setRefrigerantFilter((prev) => toggle(prev, v)),
+                    hpLevels: hpLevelFilter,
+                    onToggleHpLevel: (v) => setHpLevelFilter((prev) => toggle(prev, v)),
+                  }}
+                  isDark={isDark}
+                  onSelectAll={() => setSelectedPoints([...filteredPoints])}
+                  onClear={() => setSelectedPoints([])}
+                  theoreticalCount={theoreticalCount}
+                  showTheoretical={showTheoretical}
+                  onShowTheoretical={setShowTheoretical}
+                  sourceLimitedCount={sourceLimitedCount}
+                  showSourceLimited={showSourceLimited}
+                  onShowSourceLimited={setShowSourceLimited}
+                  demandLimitedCount={demandLimitedCount}
+                  showDemandLimited={showDemandLimited}
+                  onShowDemandLimited={setShowDemandLimited}
+                  feasibleCount={feasible_points.length}
+                  shownCount={chartPoints.length}
+                  copFormula={copFormula}
+                  onOpenFormula={() => setFormulaOpen(true)}
+                  trainingAvailable={trainingAvailable}
+                  customModel={customCopModel}
+                  onOpenTraining={() => setTrainingOpen(true)}
+                  onToggleCustomModel={(enabled) =>
+                    customCopModel && setCustomCopModel({ ...customCopModel, enabled })
+                  }
+                />
 
-              <HPIOptimizationChart
-                originalGCC={original_gcc}
-                pocketlessSource={hpiOptimizationResult.pocketless_source}
-                pocketlessSink={hpiOptimizationResult.pocketless_sink}
-                heatCascade={pinchResult.heat_cascade}
-                feasiblePoints={chartPoints}
-                maxQPoint={chartMaxQPoint}
-                selectedPoints={selectedPoints}
-                onSelectPoints={setSelectedPoints}
-                pinchTemperature={pinchResult.pinch_temperature}
-                profileMode={hpiOptimizationResult.profile_mode}
-                onOpenHeatPump={() => setHeatPumpOpen(true)}
-                pointTemps={(p) => ({
-                  process: processTemperatures(p.T_source, p.T_sink, tMin),
-                  pump: pumpTemperatures(
-                    p.T_source,
-                    p.T_sink,
-                    tMin,
-                    integration,
-                    circuitDt ?? tMin / 2
-                  ),
-                })}
-              />
-            </div>
-            {/* Right of the chart: how the pump is connected. */}
-            <div className="pa-opt-side">
-              <HeatPumpIntegration
-                point={boxedPoint}
-                tMin={tMin}
-                integration={integration}
-                onIntegration={connection.choose}
-                suggestion={connection.suggestion}
-                auto={connection.auto}
-                onFollowStreams={connection.followStreams}
-                onOpenDialog={() => setHeatPumpOpen(true)}
-                circuitDt={circuitDt}
-                onCircuitDt={setCircuitDt}
-              />
+                <HPIOptimizationChart
+                  originalGCC={original_gcc}
+                  pocketlessSource={hpiOptimizationResult.pocketless_source}
+                  pocketlessSink={hpiOptimizationResult.pocketless_sink}
+                  heatCascade={pinchResult.heat_cascade}
+                  feasiblePoints={chartPoints}
+                  maxQPoint={chartMaxQPoint}
+                  selectedPoints={selectedPoints}
+                  onSelectPoints={setSelectedPoints}
+                  pinchTemperature={pinchResult.pinch_temperature}
+                  profileMode={hpiOptimizationResult.profile_mode}
+                  onOpenHeatPump={() => setHeatPumpOpen(true)}
+                  pointTemps={(p) => ({
+                    process: processTemperatures(p.T_source, p.T_sink, tMin),
+                    pump: pumpTemperatures(
+                      p.T_source,
+                      p.T_sink,
+                      tMin,
+                      integration,
+                      circuitDt ?? tMin / 2
+                    ),
+                  })}
+                />
+              </div>
+              {/* Right of the chart, on click: the pump drawn, a zoom on the
+                chart's "HP" box. */}
+              {/* Right of it: how the pump is connected, in short; the pump
+                drawn (a zoom on the chart's "HP" box) on click. */}
+              <div className="pa-opt-side">
+                <HeatPumpIntegration part="head" {...integrationProps} />
+                {zoomOpen && <HeatPumpIntegration part="drawing" {...integrationProps} />}
+              </div>
             </div>
           </div>
         </div>

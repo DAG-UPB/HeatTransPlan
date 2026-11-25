@@ -18,7 +18,8 @@
   font-weight: 600;
   color: var(--text-secondary, #64748b);
 }
-.hpi-head .hpi-open {
+.hpi-head .hpi-open,
+.hpi-drawing-head .hpi-open {
   flex: 0 0 auto;
   width: auto;
   font-size: 0.78rem;
@@ -204,4 +205,94 @@
 .hpi-curve-value {
   font-size: 13px;
   font-weight: 600;
+}
+
+/* The lilac band is a zoom on the chart's HP box: clicking it, or the
+   button, draws the link (HPIOptimizationPanel's .hpi-link overlay). */
+.hpi-hp-band-link {
+  cursor: pointer;
+}
+.hpi-open.hpi-linked {
+  border-color: #7c3aed;
+  color: #7c3aed;
+  background: rgba(124, 58, 237, 0.08);
+}
+.hpi-link {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 5;
+}
+.hpi-link-line {
+  stroke: #7c3aed;
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+  fill: none;
+}
+.hpi-link-fill {
+  fill: rgba(124, 58, 237, 0.06);
+  stroke: none;
+}
+.hpi-link-box {
+  fill: none;
+  stroke: #7c3aed;
+  stroke-width: 2;
+}
+.dark .hpi-link-line,
+.dark-mode .hpi-link-line,
+.dark .hpi-link-box,
+.dark-mode .hpi-link-box {
+  stroke: #a78bfa;
+}
+
+/* The pump/model switch in the drawing's top right corner, over the empty
+   space above circuit 3's frame, so the drawing keeps the whole height. */
+.hpi-drawing-panel {
+  position: relative;
+  /* As tall as the chart beside it: the drawing takes the room left and
+     scales to fit it, instead of setting the height from its width. */
+  flex: 1 1 0;
+  min-height: 0;
+}
+.hpi-drawing-panel .hpi-drawing {
+  flex: 1 1 0;
+  min-height: 420px;
+}
+.hpi-drawing-panel .hpi-diagram {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hpi-drawing-head {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  z-index: 1;
+}
+
+/* The short explanation under the cases, with the button to the drawing. */
+.hpi-short {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(124, 58, 237, 0.06);
+  font-size: 0.82rem;
+}
+.hpi-short p {
+  margin: 0;
+  flex: 1 1 260px;
+}
+.hpi-short .hpi-more {
+  flex: 0 0 auto;
+  width: auto;
+  padding: 4px 12px;
+  font-size: 0.78rem;
 }

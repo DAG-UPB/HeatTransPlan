@@ -162,14 +162,25 @@ export function selectedStreams(
 }
 
 /** Why a way of connecting the heat pump is suggested (see suggestIntegration). */
-export type IntegrationReason = 'sink_steam' | 'sink_many' | 'source_not_water';
+export type IntegrationReason =
+  | 'source_many'
+  | 'source_medium'
+  | 'sink_many'
+  | 'sink_medium'
+  | 'sink_steam';
 
-/** The way of connecting the heat pump the selected streams call for. Sink
- *  side (the streams heated): more than one stream needs a water circuit
- *  (indirect sink); steam there stays direct, the pump's condenser raising the
- *  steam (drawn as the process's evaporator; listed as a reason only). Source side (the streams cooled): anything
- *  but water needs one too (indirect source). Both: indirect on both sides.
- *  Only a suggestion; the user can pick another case. */
+/** A stream that can run through the heat pump's evaporator or condenser
+ *  itself: water or steam (no type = water). Air, product and anything else
+ *  need a water circuit in between. */
+const DIRECT_MEDIA = new Set<string>(['water', 'steam']);
+
+/** The way of connecting the heat pump the selected streams call for. The
+ *  same rule on both sides (source = the streams cooled, sink = the streams
+ *  heated): a side gets a water circuit (indirect) when it has more than one
+ *  stream, or a stream that is neither water nor steam. Steam on the sink side
+ *  stays direct, the pump raising the steam itself (drawn as the process's
+ *  evaporator); it is listed as a reason only. Only a suggestion; the user can
+ *  pick another case. */
 export function suggestIntegration(
   processes: ProcessNode[],
   selection: Record<string, boolean>
@@ -189,12 +200,15 @@ export function suggestIntegration(
     if (info.tin === null || info.tout === null || info.CP === null) continue;
     (info.tin > info.tout ? hot : cold).push(stream);
   }
+  const notDirect = (s: Stream) => !DIRECT_MEDIA.has(s.type ?? 'water');
   const reasons: IntegrationReason[] = [];
-  if (cold.some((s) => s.type === 'steam')) reasons.push('sink_steam');
+  if (hot.length > 1) reasons.push('source_many');
+  if (hot.some(notDirect)) reasons.push('source_medium');
   if (cold.length > 1) reasons.push('sink_many');
-  if (hot.some((s) => (s.type ?? 'water') !== 'water')) reasons.push('source_not_water');
-  const sink = reasons.includes('sink_many');
-  const source = reasons.includes('source_not_water');
+  if (cold.some(notDirect)) reasons.push('sink_medium');
+  if (cold.some((s) => s.type === 'steam')) reasons.push('sink_steam');
+  const source = reasons.includes('source_many') || reasons.includes('source_medium');
+  const sink = reasons.includes('sink_many') || reasons.includes('sink_medium');
   return {
     integration:
       sink && source

@@ -1231,7 +1231,7 @@
   "hp_view": {
     "title": "COP-Modell",
     "open": "COP-Modell",
-    "open_hint": "Das COP-Modell mit 2 Temperaturen (Quelle aus, Senke aus): die Wärmepumpe gezeichnet, Werte lassen sich ausprobieren, der COP wird angezeigt",
+    "open_hint": "COP-Modell ausprobieren und sehen, wie die Optimierung arbeitet",
     "tab_pump": "Wärmepumpe",
     "tab_model": "COP-Modell",
     "model": {
@@ -1304,7 +1304,27 @@
     "search_sink": "Senkenprofil bei",
     "follows": "bewegt {{names}}",
     "follows_none": "keine Temperatur folgt",
-    "scale_model": "Temperaturen, wie das Modell sie liest: die Prozesstemperaturen (T* ± ΔTmin/2 = {{half}} K); auf einer Seite mit Wasserkreis T* selbst."
+    "scale_model": "Temperaturen, wie das Modell sie liest: die Prozesstemperaturen (T* ± ΔTmin/2 = {{half}} K); auf einer Seite mit Wasserkreis T* selbst.",
+    "test_title": "COP-Modell testen",
+    "opt_title": "Wie die Optimierung arbeitet",
+    "pred": {
+      "cop_2t": "2-Temperaturen-Modell (genutzt)",
+      "cop_4t": "4-Temperaturen-Modell",
+      "carnot_50": "50 % von Carnot",
+      "carnot_ideal": "Carnot (ideal)"
+    },
+    "algo": {
+      "grid_title": "Raster.",
+      "grid": "Jede Quellen-Austrittstemperatur entlang des Quellenprofils wird mit jeder Senken-Austrittstemperatur entlang des Senkenprofils kombiniert, in 0,5-K-Schritten auf der verschobenen Skala (T*).",
+      "inlets_title": "Eintritte.",
+      "inlets": "Die Eintrittstemperaturen liegen Richtung Pinch, höchstens so weit, wie die Trainingsdaten reichen (Quelle 10 K, Wasser-Senke 30 K, Dampf 60 K).",
+      "cop_title": "COP.",
+      "cop": "Jede Wärmepumpe (reale Maschinen und Referenzmodelle) wird an jedem Paar bewertet, bei den Temperaturen, die sie sieht: der Prozesstemperatur, auf einer Seite mit Wasserkreis plus ΔT Kreis. Nur dort, wo die Pumpe arbeiten kann.",
+      "balance_title": "Wärmebilanz.",
+      "balance": "Der Bedarf oberhalb T Senke,aus wird am Senkenprofil abgelesen. Die Pumpe braucht Q_sink · (COP − 1) / COP an Abwärme; die muss am Quellenprofil bis T Quelle,aus vorhanden sein.",
+      "best_title": "Bester Punkt.",
+      "best": "Unter den passenden Punkten kommt zuerst eine reale Wärmepumpe, die auf beide Profile passt, dann die meiste gelieferte Wärme, dann der höchste COP."
+    }
   },
   "hp_int": {
     "title": "Einbindung der Wärmepumpe",
@@ -1320,7 +1340,7 @@
       "indirect_source": "Indirekt Quelle: Wasserkreis auf der Quellenseite, noch einmal ΔTmin/2: T_Source,out = Prozesstemperatur − ΔTmin/2 = T*_Source.",
       "indirect_both": "Indirekt beidseitig: Wasserkreis auf beiden Seiten, Quelle und Senke jeweils bei T*."
     },
-    "help": "Wie die Wärmepumpe an den Prozess angeschlossen ist. Direkt arbeitet sie bei der Prozessanforderung (der echten Temperatur): T_Source,out = T*_Source + ΔTmin/2, T_Sink,out = T*_Sink − ΔTmin/2. Das gilt auch für Dampf auf der Senkenseite; rechts steht dann ein Verdampfer. Liegt auf einer Seite ein Wasserkreis dazwischen, kostet der zusätzliche Wärmeübertrager noch einmal ΔTmin/2: braucht der Prozess 108 °C, muss die Wärmepumpe 113 °C liefern (= T*), und dieser Wert geht ins COP-Modell; auf der Quellenseite entsprechend Prozesstemperatur − ΔTmin/2. T* ist die verschobene Temperatur aus den Kurven. Vorgewählt wird aus den ausgewählten Strömen: mehr als ein Senkenstrom → indirekt Senke; auf der Quellenseite etwas anderes als Wasser → indirekt Quelle; beides → indirekt beidseitig. Jeder Fall lässt sich von Hand wählen; die Optimierung läuft dann neu.",
+    "help": "Wie die Wärmepumpe an den Prozess angeschlossen ist. Direkt arbeitet sie bei der Prozessanforderung (der echten Temperatur): T_Source,out = T*_Source + ΔTmin/2, T_Sink,out = T*_Sink − ΔTmin/2. Das gilt auch für Dampf auf der Senkenseite; rechts steht dann ein Verdampfer. Liegt auf einer Seite ein Wasserkreis dazwischen, kostet der zusätzliche Wärmeübertrager noch einmal ΔTmin/2: braucht der Prozess 108 °C, muss die Wärmepumpe 113 °C liefern (= T*), und dieser Wert geht ins COP-Modell; auf der Quellenseite entsprechend Prozesstemperatur − ΔTmin/2. T* ist die verschobene Temperatur aus den Kurven. Vorgewählt wird aus den ausgewählten Strömen, auf beiden Seiten nach derselben Regel: eine Seite bekommt einen Wasserkreis, wenn sie mehr als einen Strom hat oder einen Strom, der weder Wasser noch Dampf ist (Luft, Produkt). Indirekt auf einer Seite → indirekt Senke bzw. indirekt Quelle; auf beiden → indirekt beidseitig. Jeder Fall lässt sich von Hand wählen; die Optimierung läuft dann neu.",
     "loop": "Zwischenkreis (Wasser)",
     "hex": "WÜT",
     "lift": "Hub",
@@ -1334,10 +1354,12 @@
     "suggest_manual": "Die Ströme schlagen vor:",
     "follow": "Vorschlag übernehmen",
     "reason": {
-      "sink_steam": "Dampf auf der Senkenseite (direkt, Verdampfer)",
+      "source_many": "mehr als ein Quellenstrom",
+      "source_medium": "Quellenseite weder Wasser noch Dampf",
       "sink_many": "mehr als ein Senkenstrom",
-      "source_not_water": "Quellenseite nicht Wasser",
-      "none": "Wasser auf der Quellenseite, ein Senkenstrom ohne Dampf"
+      "sink_medium": "Senkenseite weder Wasser noch Dampf",
+      "sink_steam": "Dampf auf der Senkenseite (direkt, Verdampfer)",
+      "none": "ein Strom je Seite, Wasser oder Dampf"
     },
     "process": "Prozess",
     "need": "Prozess-Temp.",
@@ -1351,6 +1373,16 @@
     "circuit_reset": "zurück auf ΔTmin/2 = {{v}} K",
     "calc": "Berechnung anzeigen",
     "show_model": "COP-Modell zeigen",
-    "show_pump": "Wärmepumpe zeigen"
+    "show_pump": "Wärmepumpe zeigen",
+    "show_in_chart": "Wärmepumpe im Detail",
+    "show_in_chart_hint": "Zeigt die Wärmepumpe gezeichnet, als Vergrößerung des „HP“-Kastens im Diagramm.",
+    "hide_zoom": "Details ausblenden",
+    "short": {
+      "direct": "Direkt angebunden: die Pumpe arbeitet bei den Prozesstemperaturen.",
+      "indirect_sink": "Ein Wasserkreis auf der Senkenseite: die Pumpe liefert {{dt}} K heißer, als der Prozess braucht.",
+      "indirect_source": "Ein Wasserkreis auf der Quellenseite: die Pumpe bekommt die Abwärme {{dt}} K kälter.",
+      "indirect_both": "Wasserkreise auf beiden Seiten: je Seite {{dt}} K mehr Hub."
+    },
+    "short_temps": "{{pump}} kühlt die Abwärme auf {{srcPump}} °C (Prozess {{srcNeed}} °C) und heizt auf {{snkPump}} °C (Prozess {{snkNeed}} °C), COP {{cop}}."
   }
 }

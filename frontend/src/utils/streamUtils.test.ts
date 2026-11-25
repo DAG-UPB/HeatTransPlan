@@ -70,8 +70,11 @@ describe('suggested heat pump connection', () => {
     );
   };
 
-  it('is direct for water on the source and one sink stream without steam', () => {
+  it('is direct for one water stream on each side', () => {
     expect(pick([hot, cold], 'water', 'water')).toEqual({ integration: 'direct', reasons: [] });
+  });
+  it('is direct for steam on the source too', () => {
+    expect(pick([hot, cold], 'steam', 'water')).toEqual({ integration: 'direct', reasons: [] });
   });
   it('stays direct for steam on the sink (the condenser raises the steam), but says so', () => {
     expect(pick([hot, cold], 'water', 'steam')).toEqual({
@@ -79,14 +82,34 @@ describe('suggested heat pump connection', () => {
       reasons: ['sink_steam'],
     });
   });
-  it('puts a water circuit on the source for anything but water there', () => {
-    expect(pick([hot, cold], 'product', 'water').integration).toBe('indirect_source');
-  });
-  it('puts one on both sides for both, and on the sink for several sink streams', () => {
+  it('puts a water circuit on a side whose stream is neither water nor steam', () => {
+    expect(pick([hot, cold], 'product', 'water')).toEqual({
+      integration: 'indirect_source',
+      reasons: ['source_medium'],
+    });
+    expect(pick([hot, cold], 'water', 'air')).toEqual({
+      integration: 'indirect_sink',
+      reasons: ['sink_medium'],
+    });
     expect(pick([hot, cold], 'air', 'steam').integration).toBe('indirect_source');
-    expect(keys.filter((k) => !k.hot).length).toBeGreaterThan(1);
-    const many = pick(keys, 'water', 'water');
-    expect(many.integration).toBe('indirect_sink');
-    expect(many.reasons).toEqual(['sink_many']);
+    expect(pick([hot, cold], 'air', 'product').integration).toBe('indirect_both');
+  });
+  it('puts one on each side with more than one stream there', () => {
+    const hots = keys.filter((k) => k.hot);
+    const colds = keys.filter((k) => !k.hot);
+    expect(hots.length).toBeGreaterThan(1);
+    expect(colds.length).toBeGreaterThan(1);
+    expect(pick([...hots, cold], 'water', 'water')).toEqual({
+      integration: 'indirect_source',
+      reasons: ['source_many'],
+    });
+    expect(pick([hot, ...colds], 'water', 'water')).toEqual({
+      integration: 'indirect_sink',
+      reasons: ['sink_many'],
+    });
+    expect(pick(keys, 'water', 'water')).toEqual({
+      integration: 'indirect_both',
+      reasons: ['source_many', 'sink_many'],
+    });
   });
 });

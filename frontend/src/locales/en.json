@@ -1231,7 +1231,7 @@
   "hp_view": {
     "title": "COP model",
     "open": "COP model",
-    "open_hint": "The 2-temperature COP model (source out, sink out): the heat pump drawn, values can be tried and the COP is shown",
+    "open_hint": "Try the COP model and see how the optimization works",
     "tab_pump": "Heat pump",
     "tab_model": "COP model",
     "model": {
@@ -1304,7 +1304,27 @@
     "search_sink": "Sink profile at",
     "follows": "moves {{names}}",
     "follows_none": "no temperature follows it",
-    "scale_model": "Temperatures as the model reads them: the process temperatures (T* ± ΔTmin/2 = {{half}} K); T* itself on a side with a water circuit."
+    "scale_model": "Temperatures as the model reads them: the process temperatures (T* ± ΔTmin/2 = {{half}} K); T* itself on a side with a water circuit.",
+    "test_title": "Try the COP model",
+    "opt_title": "How the optimization works",
+    "pred": {
+      "cop_2t": "2-temperature model (used)",
+      "cop_4t": "4-temperature model",
+      "carnot_50": "50 % of Carnot",
+      "carnot_ideal": "Carnot (ideal)"
+    },
+    "algo": {
+      "grid_title": "Grid.",
+      "grid": "Every source outlet temperature along the source profile is paired with every sink outlet temperature along the sink profile, in 0.5 K steps on the shifted scale (T*).",
+      "inlets_title": "Inlets.",
+      "inlets": "The inlet temperatures are set toward the pinch, at most as far as the training data reaches (source 10 K, water sink 30 K, steam 60 K).",
+      "cop_title": "COP.",
+      "cop": "Each heat pump (real machines and reference models) is rated at each pair, at the temperatures it sees: the process temperature, plus ΔT circ on a side with a water circuit. Only where the pump can operate.",
+      "balance_title": "Heat balance.",
+      "balance": "The demand above T sink,out is read off the sink profile. The pump needs Q_sink · (COP − 1) / COP of waste heat, which must be available down to T source,out on the source profile.",
+      "best_title": "Best point.",
+      "best": "Of the points that fit, a real heat pump that fits both profiles comes first, then the most heat delivered, then the highest COP."
+    }
   },
   "hp_int": {
     "title": "How the heat pump is connected",
@@ -1320,7 +1340,7 @@
       "indirect_source": "Indirect source: a water circuit on the source side, another ΔTmin/2: T_Source,out = process temperature − ΔTmin/2 = T*_Source.",
       "indirect_both": "Indirect both: a water circuit on both sides, source and sink each at T*."
     },
-    "help": "How the heat pump is connected to the process. Directly it works at the process requirement (the real temperature): T_Source,out = T*_Source + ΔTmin/2, T_Sink,out = T*_Sink − ΔTmin/2. This holds for steam on the sink side too; the right box is then an evaporator. With a water circuit in between on a side, its extra heat exchanger costs another ΔTmin/2: if the process needs 108 °C the heat pump must deliver 113 °C (= T*), and that value goes into the COP model; on the source side likewise process temperature − ΔTmin/2. T* is the shifted temperature from the curves. Preselected from the selected streams: more than one sink stream → indirect sink; anything but water on the source side → indirect source; both → indirect both. Any case can be picked by hand; the optimization then runs again.",
+    "help": "How the heat pump is connected to the process. Directly it works at the process requirement (the real temperature): T_Source,out = T*_Source + ΔTmin/2, T_Sink,out = T*_Sink − ΔTmin/2. This holds for steam on the sink side too; the right box is then an evaporator. With a water circuit in between on a side, its extra heat exchanger costs another ΔTmin/2: if the process needs 108 °C the heat pump must deliver 113 °C (= T*), and that value goes into the COP model; on the source side likewise process temperature − ΔTmin/2. T* is the shifted temperature from the curves. Preselected from the selected streams, the same rule on both sides: a side gets a water circuit when it has more than one stream, or a stream that is neither water nor steam (air, product). Indirect on one side → indirect sink or indirect source; on both → indirect both. Any case can be picked by hand; the optimization then runs again.",
     "loop": "Water circuit",
     "hex": "HEX",
     "lift": "Lift",
@@ -1334,10 +1354,12 @@
     "suggest_manual": "The streams suggest:",
     "follow": "Use the suggestion",
     "reason": {
-      "sink_steam": "steam on the sink side (direct, evaporator)",
+      "source_many": "more than one source stream",
+      "source_medium": "source side not water or steam",
       "sink_many": "more than one sink stream",
-      "source_not_water": "source side not water",
-      "none": "water on the source side, one sink stream without steam"
+      "sink_medium": "sink side not water or steam",
+      "sink_steam": "steam on the sink side (direct, evaporator)",
+      "none": "one stream per side, water or steam"
     },
     "process": "process",
     "need": "Process temp.",
@@ -1351,6 +1373,16 @@
     "circuit_reset": "back to ΔTmin/2 = {{v}} K",
     "calc": "Show calculation",
     "show_model": "Show COP model",
-    "show_pump": "Show heat pump"
+    "show_pump": "Show heat pump",
+    "show_in_chart": "Heat pump in detail",
+    "show_in_chart_hint": "Shows the heat pump drawn as a zoom on the “HP” box in the chart.",
+    "hide_zoom": "Hide details",
+    "short": {
+      "direct": "Connected directly: the pump works at the process temperatures.",
+      "indirect_sink": "A water circuit on the sink side: the pump delivers {{dt}} K hotter than the process needs.",
+      "indirect_source": "A water circuit on the source side: the pump gets the waste heat {{dt}} K colder.",
+      "indirect_both": "Water circuits on both sides: {{dt}} K more lift on each side."
+    },
+    "short_temps": "{{pump}} cools the waste heat to {{srcPump}} °C (process {{srcNeed}} °C) and heats to {{snkPump}} °C (process {{snkNeed}} °C), COP {{cop}}."
   }
 }

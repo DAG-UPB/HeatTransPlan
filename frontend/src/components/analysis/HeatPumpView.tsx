@@ -1,8 +1,9 @@
-/** The COP model in two tabs. "Heat pump": the pump drawn as its three
- *  circuits, with the two temperatures the 2-temperature COP model reads
- *  (source out, sink out) as fields to try out; the COP answers live, and
- *  inputs the training data never had are named. "COP model": the model as one
- *  circle, its input variables going in and the COP coming out. */
+/** The COP model window. On top, the COP model to try out: a heat pump and
+ *  the two temperatures the 2-temperature model reads (source out, sink
+ *  out), with its COP next to the 4-temperature model's and Carnot's, and
+ *  inputs the training data never had named. Below, the optimization: how
+ *  big the search was, its steps, where this point stands on the profiles
+ *  and what is calculated there. */
 
 import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -16,26 +17,7 @@ import type {
   SearchTemp,
 } from '../../types/analysis';
 import SearchSize from './SearchSize';
-import {
-  CoilExchanger,
-  Compressor,
-  ModelLayer,
-  MorphSlider,
-  TravelLayer,
-  Valve,
-} from './heatPumpDrawing';
-import {
-  FLUID,
-  SINK,
-  SOURCE,
-  arrowMarker,
-  smooth,
-  splitRefrigerant,
-  useMorph,
-  indirectSink,
-  indirectSource,
-  type ModelInput,
-} from './heatPumpGeometry';
+import { SINK, SOURCE, indirectSink, indirectSource } from './heatPumpGeometry';
 import './CopFormulaModal.css';
 import './HeatPumpView.css';
 
@@ -56,12 +38,6 @@ const API: Record<Temp, SearchTemp> = {
 };
 const TEMPS: Temp[] = ['sourceIn', 'sourceOut', 'sinkIn', 'sinkOut'];
 // The trained models' own column names for the temperatures.
-const GERMAN_COLUMN: Record<Temp, string> = {
-  sourceIn: 'T_Vorlauf_Quelle',
-  sourceOut: 'T_Rücklauf_Quelle',
-  sinkIn: 'T_Rücklauf_Senke',
-  sinkOut: 'T_Vorlauf_Senke',
-};
 const GERMAN: Record<Temp, string> = {
   sourceIn: 'T_vorlauf_Quelle',
   sourceOut: 'T_rücklauf_Quelle',
@@ -122,18 +98,21 @@ export default function HeatPumpView({
     return -(half - (indirectSink(integration) ? extra : 0));
   };
   const startFixed: Record<Temp, number> = {
-    sourceIn: point.T_vorlauf_quelle != null ? point.T_vorlauf_quelle - modelOffset('source') : pinchTemperature,
+    sourceIn:
+      point.T_vorlauf_quelle != null
+        ? point.T_vorlauf_quelle - modelOffset('source')
+        : pinchTemperature,
     sourceOut: pinchTemperature,
-    sinkIn: point.T_ruecklauf_senke != null ? point.T_ruecklauf_senke - modelOffset('sink') : pinchTemperature,
+    sinkIn:
+      point.T_ruecklauf_senke != null
+        ? point.T_ruecklauf_senke - modelOffset('sink')
+        : pinchTemperature,
     sinkOut: pinchTemperature,
   };
   const [grid, setGrid] = useState<Record<Side, number>>(startGrid);
   const [fixed, setFixed] = useState(startFixed);
   // The text of the field being typed in, so "6" on the way to "66" stays put.
   const [editing, setEditing] = useState<{ k: Temp; raw: string } | null>(null);
-  // 0 = the heat pump, 1 = the COP model.
-  const morphState = useMorph();
-  const { morph } = morphState;
   const searched = (k: Temp) => searchTemps.includes(API[k]);
   // What is shown and typed is what the model reads: the process (real)
   // temperature, T* + ΔTmin/2 on the source and T* − ΔTmin/2 on the sink,
@@ -237,7 +216,6 @@ export default function HeatPumpView({
   const qAvailable = result ? (result.q_available ?? null) : atPoint ? point.Q_source : null;
   const bal = cop != null ? (result?.balance ?? null) : null;
   const pEl = bal ? bal.p_el : null;
-  const qSource = bal ? bal.needed : null;
   const kw = (v: number | null) => (v === null ? '–' : `${v.toFixed(1)} kW`);
   const range = (p: Profile) => [Math.min(...p.T), Math.max(...p.T)] as const;
   type Slider = { side: Side; color: string; r: readonly [number, number] };
@@ -248,105 +226,45 @@ export default function HeatPumpView({
     ] as Slider[]
   ).filter((s) => Number.isFinite(s.r[0]) && s.r[1] > s.r[0]);
 
-  const field = (k: Temp, x: number, y: number, color: string) => (
-    <foreignObject x={x} y={y} width={200} height={72}>
-      {/* Out of the tab order while the model is shown and the pump faded. */}
-      <div className="hpv-temp" style={{ color }} inert={morph >= 0.5}>
-        <div className="hpv-name">
-          T<sub>{t(`hp_view.sub.${k}`)}</sub>
-          <label
-            className={`hpv-badge ${searched(k) ? 'hpv-searched' : ''}`}
-            title={t('hp_view.toggle_hint')}
-          >
-            <input
-              type="checkbox"
-              checked={searched(k)}
-              onChange={() => toggle(k)}
-              aria-label={t('hp_view.search_this', { name: `T ${t(`hp_view.sub.${k}`)}` })}
-            />
-            {searched(k) ? t('hp_view.searched') : t('hp_view.fixed')}
-          </label>
-        </div>
-        <div className="hpv-german">{GERMAN[k]}</div>
-        <label className="hpv-value">
+  const field = (k: Temp, color: string) => (
+    <div className="hpv-temp" style={{ color }}>
+      <div className="hpv-name">
+        T<sub>{t(`hp_view.sub.${k}`)}</sub>
+        <label
+          className={`hpv-badge ${searched(k) ? 'hpv-searched' : ''}`}
+          title={t('hp_view.toggle_hint')}
+        >
           <input
-            type="text"
-            inputMode="decimal"
-            value={editing?.k === k ? editing.raw : display(k).toFixed(1)}
-            onChange={(e) => edit(k, e.target.value)}
-            onBlur={() => setEditing(null)}
-            style={{ color }}
-            aria-label={t(`hp_view.name.${k}`)}
+            type="checkbox"
+            checked={searched(k)}
+            onChange={() => toggle(k)}
+            aria-label={t('hp_view.search_this', { name: `T ${t(`hp_view.sub.${k}`)}` })}
           />
-          °C
+          {searched(k) ? t('hp_view.searched') : t('hp_view.fixed')}
         </label>
       </div>
-    </foreignObject>
+      <div className="hpv-german">{GERMAN[k]}</div>
+      <label className="hpv-value">
+        <input
+          type="text"
+          inputMode="decimal"
+          value={editing?.k === k ? editing.raw : display(k).toFixed(1)}
+          onChange={(e) => edit(k, e.target.value)}
+          onBlur={() => setEditing(null)}
+          style={{ color }}
+          aria-label={t(`hp_view.name.${k}`)}
+        />
+        °C
+      </label>
+    </div>
   );
-  // What the trained 2-temperature model reads: the two temperatures, the
-  // refrigerant with its number of compressors (one column, e.g. "Butane_2")
-  // and the sink medium. Compressors sit above the refrigerant so their paths
-  // (from the compressor at the top, from the name below the COP) never cross. Each starts where it sits in the heat pump drawing
-  // and ends as a circle in front of the model; the COP moves from the middle
-  // of the pump to the model's output.
-  const [refrigerantName, stages] = splitRefrigerant(pump?.refrigerant);
-  const pumpOpacity = 1 - smooth(0.3, 0.7, morph);
-  const modelOpacity = smooth(0.55, 0.9, morph);
-  const tempSymbol = (k: Temp) => (
-    <>
-      T
-      <tspan baselineShift="sub" fontSize="10">
-        {t(`hp_view.sub.${k}`)}
-      </tspan>
-    </>
-  );
-  const inputs: ModelInput[] = [
-    {
-      key: 'sourceOut',
-      color: SOURCE,
-      from: [90, 82],
-      symbol: tempSymbol('sourceOut'),
-      value: `${display('sourceOut').toFixed(1)} °C`,
-      name: t('hp_view.name.sourceOut'),
-      column: GERMAN_COLUMN.sourceOut,
-    },
-    {
-      key: 'sinkOut',
-      color: SINK,
-      from: [840, 82],
-      symbol: tempSymbol('sinkOut'),
-      value: `${display('sinkOut').toFixed(1)} °C`,
-      name: t('hp_view.name.sinkOut'),
-      column: GERMAN_COLUMN.sinkOut,
-    },
-    {
-      key: 'stages',
-      color: FLUID,
-      from: [500, 75],
-      symbol: t('hp_view.model.stages'),
-      value: stages,
-      name: t('hp_view.model.stages'),
-      column: 'Kältemittel_stufen',
-    },
-    {
-      key: 'refrigerant',
-      color: FLUID,
-      from: [500, 248],
-      symbol: t('hp_view.model.refrigerant'),
-      value: refrigerantName || '–',
-      name: t('hp_view.model.refrigerant'),
-      column: 'Kältemittel_stufen',
-    },
-    {
-      key: 'medium',
-      color: SINK,
-      from: [880, 330],
-      // The full name ("Sink medium") is beside the circle; inside, the short one.
-      symbol: t('hp_view.model.medium_short'),
-      value: pump?.medium_sink ?? '–',
-      name: t('hp_view.model.medium'),
-      column: 'Medium_Senke',
-    },
+  // The same pump rated every way the optimization can: the trained models
+  // and the Carnot reference.
+  const predictions: Array<{ key: string; value: number | null | undefined; main?: boolean }> = [
+    { key: 'cop_2t', value: result?.cop_2t, main: true },
+    { key: 'cop_4t', value: result?.cop_4t },
+    { key: 'carnot_50', value: result?.carnot_50 },
+    { key: 'carnot_ideal', value: result?.carnot_ideal },
   ];
   return (
     <div className="cf-backdrop" role="presentation" onClick={onClose}>
@@ -365,161 +283,14 @@ export default function HeatPumpView({
         </header>
 
         <div className="cf-body">
-          <SearchSize />
-          <MorphSlider {...morphState} />
-          <div className="hpv-toolbar">
-            <span className="cf-muted">
+          {/* The COP model to try out. */}
+          <section className="hpv-test" aria-label={t('hp_view.test_title')}>
+            <h4>{t('hp_view.test_title')}</h4>
+            <p className="cf-muted hpv-test-intro">
               {t(integration ? 'hp_view.scale_model' : 'hp_view.scale', { half: half.toFixed(1) })}
-            </span>
-          </div>
-
-          <svg
-            className="hpv-diagram"
-            viewBox="0 0 1000 450"
-            role="img"
-            aria-label={morph < 0.5 ? t('hp_view.tab_pump') : t('hp_view.tab_model')}
-          >
-            <defs>
-              {arrowMarker('hpv-a-src', SOURCE)}
-              {arrowMarker('hpv-a-snk', SINK)}
-              {arrowMarker('hpv-a-fl', FLUID)}
-              {arrowMarker('hpm-a', '#64748B')}
-            </defs>
-
-            {/* The heat pump, fading out as the slider moves to the model. Its
-                fields can be typed in only while it is the one shown. */}
-            {pumpOpacity > 0 && (
-              <g opacity={pumpOpacity} style={{ pointerEvents: morph < 0.5 ? 'auto' : 'none' }}>
-                {[
-                  [10, 330, t('hp_view.circuit1')],
-                  [345, 310, t('hp_view.circuit2')],
-                  [670, 320, t('hp_view.circuit3')],
-                ].map(([x, w, label]) => (
-                  <g key={String(label)}>
-                    <text
-                      x={Number(x) + Number(w) / 2}
-                      y={22}
-                      textAnchor="middle"
-                      className="hpv-circuit"
-                    >
-                      {label}
-                    </text>
-                    <rect
-                      x={Number(x)}
-                      y={36}
-                      width={Number(w)}
-                      height={384}
-                      className="hpv-frame"
-                    />
-                  </g>
-                ))}
-
-                {/* waste heat: in at the bottom, out at the top */}
-                <polyline
-                  points="30,330 235,330 235,262"
-                  className="hpv-pipe"
-                  stroke={SOURCE}
-                  markerEnd="url(#hpv-a-src)"
-                />
-                <polyline
-                  points="235,168 235,110 30,110"
-                  className="hpv-pipe"
-                  stroke={SOURCE}
-                  markerEnd="url(#hpv-a-src)"
-                />
-                {/* process heat */}
-                <polyline
-                  points="970,330 765,330 765,262"
-                  className="hpv-pipe"
-                  stroke={SINK}
-                  markerEnd="url(#hpv-a-snk)"
-                />
-                <polyline
-                  points="765,168 765,110 970,110"
-                  className="hpv-pipe"
-                  stroke={SINK}
-                  markerEnd="url(#hpv-a-snk)"
-                />
-                {/* refrigerant: evaporator → compressor → condenser → valve */}
-                <polyline points="290,168 290,75 474,75" className="hpv-pipe" stroke={FLUID} />
-                <polyline
-                  points="526,75 712,75 712,166"
-                  className="hpv-pipe"
-                  stroke={FLUID}
-                  markerEnd="url(#hpv-a-fl)"
-                />
-                <polyline points="712,262 712,370 520,370" className="hpv-pipe" stroke={FLUID} />
-                <polyline
-                  points="480,370 290,370 290,264"
-                  className="hpv-pipe"
-                  stroke={FLUID}
-                  markerEnd="url(#hpv-a-fl)"
-                />
-                <Compressor cx={500} cy={75} />
-                <Valve cx={500} cy={370} />
-                <text x={500} y={402} textAnchor="middle" className="hpv-small" fill={FLUID}>
-                  {t('hp_view.valve')}
-                </text>
-                <text x={538} y={104} className="hpv-label" fill={FLUID}>
-                  {t('hp_view.compressor')}
-                </text>
-                <text x={538} y={124} className="hpv-label" fill={FLUID}>
-                  P
-                  <tspan baselineShift="sub" fontSize="11">
-                    el
-                  </tspan>{' '}
-                  {kw(pEl)}
-                </text>
-
-                <CoilExchanger x={180} y={168} w={150} h={94} label={t('hp_view.evaporator')} />
-                <text x={255} y={222} textAnchor="middle" className="hpv-label" fill={SOURCE}>
-                  Q
-                  <tspan baselineShift="sub" fontSize="11">
-                    source
-                  </tspan>{' '}
-                  {kw(qSource)}
-                </text>
-                <CoilExchanger x={670} y={168} w={150} h={94} label={t('hp_view.condenser')} />
-                <text x={745} y={222} textAnchor="middle" className="hpv-label" fill={SINK}>
-                  Q
-                  <tspan baselineShift="sub" fontSize="11">
-                    sink
-                  </tspan>{' '}
-                  {kw(qSink)}
-                </text>
-
-                <text x={500} y={200} textAnchor="middle" className="hpv-cop">
-                  {cop ? `COP ${cop.toFixed(2)}` : 'COP –'}
-                </text>
-                <text x={500} y={226} textAnchor="middle" className="hpv-small">
-                  {t('hp_view.case_2t')}
-                </text>
-                {pump && (
-                  <text x={500} y={248} textAnchor="middle" className="hpv-small">
-                    {pump.refrigerant} · {pump.medium_sink}
-                  </text>
-                )}
-
-                {field('sourceOut', 30, 38, SOURCE)}
-                {field('sinkOut', 780, 38, SINK)}
-              </g>
-            )}
-
-            {/* The model: a rectangle, its inputs' names and columns, the links. */}
-            <ModelLayer
-              inputs={inputs}
-              cop={cop}
-              opacity={modelOpacity}
-              kind={t('hp_view.model.kind_2t')}
-            />
-            {/* The variables on their way from the pump to the model. */}
-            <TravelLayer inputs={inputs} cop={cop} copFrom={[500, 205]} morph={morph} />
-          </svg>
-
-          <div className="hpv-calc-row">
-            <section className="hpv-search">
-              <h4>{t('hp_view.search_title')}</h4>
-              <label className="hpv-slider">
+            </p>
+            <div className="hpv-test-row">
+              <label className="hpv-test-pump">
                 <span>{t('hp_view.pump')}</span>
                 <select
                   value={pump ? `${pump.refrigerant}|${pump.medium_sink}` : ''}
@@ -538,6 +309,49 @@ export default function HeatPumpView({
                   ))}
                 </select>
               </label>
+              {field('sourceOut', SOURCE)}
+              {field('sinkOut', SINK)}
+            </div>
+            <div className="hpv-predictions">
+              {predictions.map(({ key, value, main }) => (
+                <div key={key} className={`hpv-pred ${main ? 'hpv-pred-main' : ''}`}>
+                  <span className="hpv-pred-value">{value != null ? value.toFixed(2) : '–'}</span>
+                  <span className="hpv-pred-name">{t(`hp_view.pred.${key}`)}</span>
+                </div>
+              ))}
+            </div>
+            {error && <p className="hpv-warn">{error}</p>}
+            {rangeChecks.length > 0 && (
+              <ul className="hpv-warn">
+                {rangeChecks.map((c) => (
+                  <li key={c.code}>
+                    {t(`hp_view.check.${c.code}`, {
+                      value: c.value?.toFixed(1),
+                      min: c.min?.toFixed(0),
+                      max: c.max?.toFixed(0),
+                    })}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {/* The optimization: how big, how it works, and this point in it. */}
+          <section className="hpv-opt" aria-label={t('hp_view.opt_title')}>
+            <h4>{t('hp_view.opt_title')}</h4>
+            <SearchSize />
+            <ol className="hpv-algo">
+              {(['grid', 'inlets', 'cop', 'balance', 'best'] as const).map((k) => (
+                <li key={k}>
+                  <b>{t(`hp_view.algo.${k}_title`)}</b> {t(`hp_view.algo.${k}`)}
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          <div className="hpv-calc-row">
+            <section className="hpv-search">
+              <h4>{t('hp_view.search_title')}</h4>
               {sliders.map(({ side, color, r }) => {
                 const follow = TEMPS.filter((k) => SIDE[k] === side && searched(k));
                 return (
@@ -604,21 +418,6 @@ export default function HeatPumpView({
           </div>
 
           <p className="cf-muted hpv-note">{t('hp_view.optimization_note')}</p>
-
-          {error && <p className="hpv-warn">{error}</p>}
-          {rangeChecks.length > 0 && (
-            <ul className="hpv-warn">
-              {rangeChecks.map((c) => (
-                <li key={c.code}>
-                  {t(`hp_view.check.${c.code}`, {
-                    value: c.value?.toFixed(1),
-                    min: c.min?.toFixed(0),
-                    max: c.max?.toFixed(0),
-                  })}
-                </li>
-              ))}
-            </ul>
-          )}
         </div>
 
         <footer className="cf-footer">
