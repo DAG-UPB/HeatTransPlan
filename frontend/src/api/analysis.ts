@@ -58,10 +58,9 @@ export async function rateCopPoint(req: CopPointRequest): Promise<CopPointResult
   return data;
 }
 
-/** The economic analysis of the pump picked (or the default one). The real
- *  machines are sent, and the points of a theoretical pump's own archetype:
- *  the reference size and the size curve come from them; the other
- *  archetypes would only make the request heavier. */
+/** The economic analysis of the pump picked (or the default one). Every
+ *  feasible pump is sent, real machines and archetypes: the size curve runs
+ *  over all of them. */
 export async function runEconomics(
   form: Record<string, number>,
   refType: string,
@@ -70,12 +69,8 @@ export async function runEconomics(
   sensBase: SensBase | null = null,
   sensAxes: [SensVar, SensVar] = ['pFuel', 'pEl']
 ): Promise<EconNumbers | null> {
-  const analysed = selected.length ? selected : opt?.max_q_point ? [opt.max_q_point] : [];
-  const archetypes = new Set(analysed.filter((p) => p.theoretical).map((p) => p.refrigerant));
   const optimization = opt && {
-    feasible_points: opt.feasible_points.filter(
-      (p) => !p.theoretical || archetypes.has(p.refrigerant)
-    ),
+    feasible_points: opt.feasible_points,
     max_q_point: opt.max_q_point,
   };
   const { data } = await client.post<EconNumbers | null>('/api/analysis/economics', {
