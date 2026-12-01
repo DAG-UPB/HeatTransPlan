@@ -115,10 +115,12 @@ export interface EconNumbers {
     beX?: number[];
     beY?: Array<number | null>;
   };
-  /** Each input raised one step on its own (+10 %, or points/years), the
-   *  largest change of the net present value first. */
+  /** Each input raised one step on its own (+relStep %, or points/years),
+   *  the largest change of the net present value first. */
   impact?: {
     base: number;
+    /** % the relative inputs rose by (chosen on the page, 10 by default). */
+    relStep?: number;
     bars: Array<{ var: SensVar; today: number; hi: number; npv: number; delta: number }>;
   };
   size: {

@@ -67,7 +67,8 @@ export async function runEconomics(
   selected: OptimizedIntegrationPoint[],
   opt: HPIOptimizationResult | null | undefined,
   sensBase: SensBase | null = null,
-  sensAxes: [SensVar, SensVar] = ['pFuel', 'pEl']
+  sensAxes: [SensVar, SensVar] = ['pFuel', 'pEl'],
+  impactStep = 10
 ): Promise<EconNumbers | null> {
   const optimization = opt && {
     feasible_points: opt.feasible_points,
@@ -81,6 +82,7 @@ export async function runEconomics(
     sens_base: sensBase,
     sens_x: sensAxes[0],
     sens_y: sensAxes[1],
+    impact_step: impactStep,
   });
   return data;
 }

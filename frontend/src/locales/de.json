@@ -913,11 +913,12 @@
     },
     "impact": {
       "block": "Welche Eingaben am meisten zählen",
-      "title": "Änderung des Kapitalwerts, wenn eine Eingabe steigt (wie eingegeben: {{npv}} €)",
-      "explain": "Jede Eingabe einzeln erhöht: Preise, CO₂-Preis, Maschinenpreis, Volllaststunden und COP um 10 %; Zins und Preisänderungen um 1 Punkt, Förderung um 10 Punkte, Zeitraum um 5 Jahre. Alle anderen Eingaben wie eingegeben. Grün: Die Wärmepumpe gewinnt; rot: Sie verliert. Längster Balken oben.",
+      "title": "Änderung des Kapitalwerts, wenn eine Eingabe steigt<br>(wie eingegeben: {{npv}} €)",
+      "explain": "Jede Eingabe einzeln erhöht: Preise, CO₂-Preis, Maschinenpreis, Volllaststunden und COP um {{n}} % (Schritt oben über den Balken wählbar); Zins und Preisänderungen um 1 Punkt, Förderung um 10 Punkte, Zeitraum um 5 Jahre. Alle anderen Eingaben wie eingegeben. Grün: Die Wärmepumpe gewinnt; rot: Sie verliert. Längster Balken oben.",
       "step_rel": "(+{{n}} %)",
       "step_pts": "(+{{n}} %-Pkt.)",
       "step_years": "(+{{n}} Jahre)",
+      "step_input": "Schritt für Preise, Maschinenpreis, Stunden und COP:",
       "axis": "Änderung des Kapitalwerts [€]",
       "better": "besser für die Wärmepumpe",
       "worse": "schlechter für die Wärmepumpe"

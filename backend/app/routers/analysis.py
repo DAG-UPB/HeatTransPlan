@@ -164,7 +164,7 @@ def economic_analysis(request: EconomicsRequest):
     form = {**ECON_DEFAULTS, **request.form}
     return economics_payload(
         economics(form, request.ref_type, request.selected_points, request.optimization, request.sens_base,
-                  request.sens_x, request.sens_y)
+                  request.sens_x, request.sens_y, request.impact_step)
     )
 
 

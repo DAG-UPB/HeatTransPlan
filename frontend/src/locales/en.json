@@ -913,11 +913,12 @@
     },
     "impact": {
       "block": "Which inputs matter most",
-      "title": "Change of the net present value when one input rises (as entered: {{npv}} €)",
-      "explain": "Each input raised on its own: prices, CO₂ price, machine price, full-load hours and COP by 10 %; interest and price changes by 1 point, funding by 10 points, the period by 5 years. All other inputs as entered. Green: the heat pump gains; red: it loses. Longest bar on top.",
+      "title": "Change of the net present value when one input rises<br>(as entered: {{npv}} €)",
+      "explain": "Each input raised on its own: prices, CO₂ price, machine price, full-load hours and COP by {{n}} % (the step chosen above the bars); interest and price changes by 1 point, funding by 10 points, the period by 5 years. All other inputs as entered. Green: the heat pump gains; red: it loses. Longest bar on top.",
       "step_rel": "(+{{n}} %)",
       "step_pts": "(+{{n}} pts)",
       "step_years": "(+{{n}} years)",
+      "step_input": "Step for prices, machine price, hours and COP:",
       "axis": "Change of the net present value [€]",
       "better": "better for the heat pump",
       "worse": "worse for the heat pump"

@@ -339,6 +339,10 @@ function EconomicAnalysisInputs({ defaults }: { defaults: EconDefaults }) {
   const [sensBase, setSensBase] = useState<SensBase | null>(null);
   // The heatmap's two inputs (fuel × electricity price by default).
   const [sensAxes, setSensAxes] = useState<[SensVar, SensVar]>(['pFuel', 'pEl']);
+  // How far (%) prices, hours and COP rise on the impact bars; the field keeps
+  // what is typed, the analysis only takes a valid step.
+  const [impactStep, setImpactStep] = useState(10);
+  const [impactDraft, setImpactDraft] = useState('10');
   const pickAxis = (k: 0 | 1, v: SensVar) => {
     const next: [SensVar, SensVar] = [...sensAxes];
     next[k] = v;
@@ -396,7 +400,7 @@ function EconomicAnalysisInputs({ defaults }: { defaults: EconDefaults }) {
 
   // The numbers come from the backend; until the first answer arrives there
   // is a pump to analyse but nothing to show yet.
-  const { numbers } = useEconomics(form, refType, selected, opt, sensBase, sensAxes);
+  const { numbers } = useEconomics(form, refType, selected, opt, sensBase, sensAxes, impactStep);
   const hasPump = selected.length > 0 || Boolean(opt?.max_q_point);
   const e = buildEconomics(t, form, refType, hasPump ? numbers : null, isDark);
   if (!e) {
@@ -587,8 +591,14 @@ function EconomicAnalysisInputs({ defaults }: { defaults: EconDefaults }) {
     },
     sensPickers
   );
+  // Beside the heatmap and as tall as it, so the two boxes line up.
+  const impactChart = figures.impact
+    ? plot({
+        ...figures.impact,
+        layout: { ...figures.impact.layout, height: sensFig.layout.height },
+      })
+    : null;
   // Clicking a size analyses that pump in everything above.
-  const impactChart = figures.impact ? plot(figures.impact) : null;
   const sizeChart = plot(figures.size, (ev) => {
     const x = Number(ev.points?.[0]?.x);
     const hit = sizes.find((s) => s.p.Q_demand === x);
@@ -926,63 +936,83 @@ function EconomicAnalysisInputs({ defaults }: { defaults: EconDefaults }) {
         </div>
       </div>
 
-      <div className="econ-card">
-        <div className="econ-card-title">{t('economics.blocks.sensitivity')}</div>
-
-        <div
-          style={{
-            fontSize: '0.85rem',
-            margin: '0.25rem 0 0',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.35rem',
-          }}
-        >
-          <span>{sensExplain}</span>
-          <ChartHelpButton
-            title={t('economics.sens_help_title')}
-            inline
-            description={
-              <>
-                {t('economics.sens_help', { fuel, ref: refName, T: inp.T })
-                  .split('\n')
-                  .map((line) => (
-                    <p key={line} {...html(line)} />
-                  ))}
-              </>
-            }
-          />
-        </div>
-        <div className="econ-sens-axes">
-          <span style={{ opacity: 0.8 }}>{t('economics.sens_pick_hint')}</span>
-          {(sensAxes[0] !== 'pFuel' || sensAxes[1] !== 'pEl') && (
-            <button
-              type="button"
-              className="econ-sens-reset"
-              onClick={() => {
-                setSensAxes(['pFuel', 'pEl']);
-                setSensBase(null);
-              }}
-            >
-              {t('economics.sens_axes_reset')}
-            </button>
-          )}
-        </div>
-        <p style={{ fontSize: '0.75rem', opacity: 0.75, margin: '0.1rem 0 0' }}>
-          {t('economics.sens_click')}
-        </p>
-        {sensChart}
-      </div>
-
-      {impactChart && (
+      {/* The heatmap and, beside it, which inputs matter most. */}
+      <div className="econ-sens-row">
         <div className="econ-card">
-          <div className="econ-card-title">{t('economics.impact.block')}</div>
-          <p style={{ fontSize: '0.85rem', margin: '0.25rem 0 0' }}>
-            {t('economics.impact.explain')}
+          <div className="econ-card-title">{t('economics.blocks.sensitivity')}</div>
+
+          <div
+            style={{
+              fontSize: '0.85rem',
+              margin: '0.25rem 0 0',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.35rem',
+            }}
+          >
+            <span>{sensExplain}</span>
+            <ChartHelpButton
+              title={t('economics.sens_help_title')}
+              inline
+              description={
+                <>
+                  {t('economics.sens_help', { fuel, ref: refName, T: inp.T })
+                    .split('\n')
+                    .map((line) => (
+                      <p key={line} {...html(line)} />
+                    ))}
+                </>
+              }
+            />
+          </div>
+          <div className="econ-sens-axes">
+            <span style={{ opacity: 0.8 }}>{t('economics.sens_pick_hint')}</span>
+            {(sensAxes[0] !== 'pFuel' || sensAxes[1] !== 'pEl') && (
+              <button
+                type="button"
+                className="econ-sens-reset"
+                onClick={() => {
+                  setSensAxes(['pFuel', 'pEl']);
+                  setSensBase(null);
+                }}
+              >
+                {t('economics.sens_axes_reset')}
+              </button>
+            )}
+          </div>
+          <p style={{ fontSize: '0.75rem', opacity: 0.75, margin: '0.1rem 0 0' }}>
+            {t('economics.sens_click')}
           </p>
-          {impactChart}
+          {sensChart}
         </div>
-      )}
+
+        {impactChart && (
+          <div className="econ-card">
+            <div className="econ-card-title">{t('economics.impact.block')}</div>
+            <p style={{ fontSize: '0.85rem', margin: '0.25rem 0 0' }}>
+              {t('economics.impact.explain', { n: formatDe(impactStep) })}
+            </p>
+            <label className="econ-impact-step">
+              {t('economics.impact.step_input')}
+              <input
+                type="number"
+                min={1}
+                max={100}
+                step={1}
+                value={impactDraft}
+                onChange={(ev) => {
+                  setImpactDraft(ev.target.value);
+                  const v = Number(ev.target.value);
+                  if (ev.target.value !== '' && v > 0 && v <= 100) setImpactStep(v);
+                }}
+                onBlur={() => setImpactDraft(String(impactStep))}
+              />
+              %
+            </label>
+            {impactChart}
+          </div>
+        )}
+      </div>
 
       <div className="econ-card">
         <div className="econ-card-title">{t('economics.blocks.size')}</div>

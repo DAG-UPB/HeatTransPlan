@@ -451,12 +451,18 @@ export function impactChart(c: ChartCtx): Fig | null {
         ? t('economics.impact.step_pts', { n: 1 })
         : v === 'T'
           ? t('economics.impact.step_years', { n: 5 })
-          : t('economics.impact.step_rel', { n: 10 });
+          : t('economics.impact.step_rel', { n: formatDe(imp.relStep ?? 10) });
   const names = imp.bars.map((b) => `${L.label(b.var)} ${step(b.var)}`);
   const good = isDark ? '#4ADE80' : '#16A34A';
   const bad = isDark ? '#F87171' : '#DC2626';
   const kEuro = (x: number) =>
     `${x > 0 ? '+' : x < 0 ? '−' : '±'}${formatDe(Math.abs(x) / 1000)} k€`;
+  // Room beyond the longest bars for their "+196 k€" labels, so a label left
+  // of a red bar does not run into the input names.
+  const deltas = imp.bars.map((b) => b.delta);
+  const lo = Math.min(0, ...deltas);
+  const hi = Math.max(0, ...deltas);
+  const pad = 0.2 * (hi - lo || 1);
   const legend = (color: string, name: string) => ({
     type: 'scatter',
     mode: 'markers',
@@ -486,14 +492,17 @@ export function impactChart(c: ChartCtx): Fig | null {
         hovertemplate: `<b>%{y}</b><br>%{customdata[0]} → %{customdata[1]}<br>${t('economics.rows.npv')}: %{customdata[2]} (%{text})<extra></extra>`,
         showlegend: false,
       },
-      legend(good, t('economics.impact.better')),
+      // Worse on the left, as the red bars.
       legend(bad, t('economics.impact.worse')),
+      legend(good, t('economics.impact.better')),
     ],
     layout: layout(t('economics.impact.title', { npv: formatDe(imp.base) }), {
       height: 110 + 30 * imp.bars.length,
-      margin: { l: 10, r: 80, t: 40, b: 60 },
+      // Two title lines, clear of the chart's tool buttons at the top right.
+      margin: { l: 10, r: 30, t: 64, b: 60 },
       xaxis: {
         title: { text: t('economics.impact.axis') },
+        range: [lo - (lo < 0 ? pad : 0), hi + (hi > 0 ? pad : 0)],
         tickformat: ',.0f',
         zeroline: true,
         zerolinecolor: text,

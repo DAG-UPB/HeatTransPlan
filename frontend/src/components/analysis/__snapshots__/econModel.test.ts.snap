@@ -22740,11 +22740,11 @@ exports[`economic model > draws any two inputs on the heatmap and the impact bar
     "y": [
      null
     ],
-    "name": "better for the heat pump",
+    "name": "worse for the heat pump",
     "marker": {
      "symbol": "square",
      "size": 12,
-     "color": "#16A34A"
+     "color": "#DC2626"
     },
     "hoverinfo": "skip"
    },
@@ -22757,18 +22757,18 @@ exports[`economic model > draws any two inputs on the heatmap and the impact bar
     "y": [
      null
     ],
-    "name": "worse for the heat pump",
+    "name": "better for the heat pump",
     "marker": {
      "symbol": "square",
      "size": 12,
-     "color": "#DC2626"
+     "color": "#16A34A"
     },
     "hoverinfo": "skip"
    }
   ],
   "layout": {
    "title": {
-    "text": "Change of the net present value when one input rises (as entered: 643.104 €)",
+    "text": "Change of the net present value when one input rises<br>(as entered: 643.104 €)",
     "font": {
      "size": 14,
      "color": "#1A1C1E"
@@ -22780,8 +22780,8 @@ exports[`economic model > draws any two inputs on the heatmap and the impact bar
    "plot_bgcolor": "rgba(0,0,0,0)",
    "margin": {
     "l": 10,
-    "r": 80,
-    "t": 40,
+    "r": 30,
+    "t": 64,
     "b": 60
    },
    "legend": {
@@ -22800,6 +22800,10 @@ exports[`economic model > draws any two inputs on the heatmap and the impact bar
     "title": {
      "text": "Change of the net present value [€]"
     },
+    "range": [
+     -157601.48491271344,
+     254687.94557144344
+    ],
     "tickformat": ",.0f",
     "zeroline": true,
     "zerolinecolor": "#1A1C1E",

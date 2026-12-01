@@ -394,6 +394,21 @@ def test_impact_raises_each_input_one_step_and_sorts_by_size():
         assert b["npv"] - out["base"] == pytest.approx(b["delta"])
 
 
+def test_the_impact_step_is_chosen_for_the_relative_inputs_only():
+    core, form = _core()
+    out = impact(core, form, 25)
+    assert out["relStep"] == 25
+    by = {b["var"]: b for b in out["bars"]}
+    assert by["pFuel"]["hi"] == pytest.approx(1.25 * form["pFuel"])
+    assert by["specCost"]["hi"] == pytest.approx(1.25 * by["specCost"]["today"])
+    # Points and years keep their own steps.
+    assert by["i"]["hi"] == pytest.approx(form["i"] + 1)
+    assert by["T"]["hi"] == pytest.approx(form["T"] + 5)
+    # A bigger step moves the value further.
+    small = {b["var"]: b for b in impact(core, form, 5)["bars"]}
+    assert abs(by["pFuel"]["delta"]) > abs(small["pFuel"]["delta"])
+
+
 def test_the_pump_clicked_last_is_analysed():
     # Clicking a point appends every machine at that sink temperature; the
     # analysis follows the last click, not the largest pump of the selection.

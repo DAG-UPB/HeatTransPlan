@@ -47,6 +47,9 @@ class EconomicsRequest(BaseModel):
     # The heatmap's two axes (SENS_VARS in services/economics/model.py).
     sens_x: SensVar = "pFuel"
     sens_y: SensVar = "pEl"
+    # How far (%) prices, CO₂ price, machine price, hours and COP rise on the
+    # impact bars.
+    impact_step: float = Field(10.0, gt=0, le=100)
 
     @field_validator("form")
     @classmethod

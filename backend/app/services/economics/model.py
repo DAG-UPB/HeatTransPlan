@@ -230,7 +230,8 @@ def _with_capex(core: Dict[str, Any], variant: EconVariant, spec: float, form: D
 # value, the step it rises by for the impact bars, and whether the net present
 # value is linear in it (then the break-even between two cells is exact).
 #   apply(inp, variant, value, form, core) -> (inp, variant)
-#   step: ("rel", 0.1) = +10 %, ("abs", 1) = +1 unit (rates and shares: points)
+#   step: ("rel", _) = + the chosen step (IMPACT_STEP %), ("abs", 1) = +1 unit
+#   (rates and shares: points)
 SENS_VARS: Dict[str, Dict[str, Any]] = {
     "pFuel": {"apply": lambda inp, v, x, f, c: (dc_replace(inp, pFuel=x / 100), v),
               "axis": lambda t: _axis_ct(t), "step": ("rel", 0.1), "linear": True},
@@ -318,16 +319,19 @@ def sensitivity(
     return out
 
 
-def impact(core: Dict[str, Any], form: Dict[str, float]) -> Dict[str, Any]:
-    """Each input raised on its own by its step (+10 %, or a fixed amount for
-    rates, shares and the period; see SENS_VARS), the others as entered: how
-    far the net present value moves. Sorted by the size of the change."""
+IMPACT_STEP = 10.0  # % the relative inputs rise by on the impact bars, unless chosen
+
+
+def impact(core: Dict[str, Any], form: Dict[str, float], rel_step: float = IMPACT_STEP) -> Dict[str, Any]:
+    """Each input raised on its own by its step (rel_step %, or a fixed amount
+    for rates, shares and the period; see SENS_VARS), the others as entered:
+    how far the net present value moves. Sorted by the size of the change."""
     base = core["results"][0]["npv"]
     bars = []
     for var, spec in SENS_VARS.items():
         today = sens_today(core, form, var)
         kind, amount = spec["step"]
-        hi = today + (abs(today) * amount if kind == "rel" else amount)
+        hi = today + (abs(today) * rel_step / 100 if kind == "rel" else amount)
         if "hi" in spec:
             hi = min(hi, spec["hi"])
         if hi - today < 1e-12:
@@ -335,7 +339,7 @@ def impact(core: Dict[str, Any], form: Dict[str, float]) -> Dict[str, Any]:
         npv = _npv_at(core, form, {var: hi})
         bars.append({"var": var, "today": today, "hi": hi, "npv": npv, "delta": npv - base})
     bars.sort(key=lambda b: -abs(b["delta"]))
-    return {"base": base, "bars": bars}
+    return {"base": base, "bars": bars, "relStep": rel_step}
 
 
 def _best_per_size(core: Dict[str, Any], pool: Sequence[OptimizedIntegrationPoint]) -> List[Dict[str, Any]]:
@@ -415,6 +419,7 @@ def economics(
     sens_base: Optional[Dict[str, float]] = None,
     sens_x: str = SENS_DEFAULT[0],
     sens_y: str = SENS_DEFAULT[1],
+    impact_step: float = IMPACT_STEP,
 ) -> Optional[Dict[str, Any]]:
     """Everything the economic analysis shows, as numbers."""
     core = econ_core(form, ref_type, selected, opt)
@@ -423,7 +428,7 @@ def economics(
     return {
         "core": core,
         "sensitivity": sensitivity(core, form, sens_base, sens_x, sens_y),
-        "impact": impact(core, form),
+        "impact": impact(core, form, impact_step),
         "size": size_curve(core),
         "npv": npv_runs(core),
     }
