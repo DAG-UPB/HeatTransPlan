@@ -136,7 +136,7 @@ exports[`economic model > German report data 1`] = `
     ],
     [
      "Preisänderungsrate CO₂",
-     "0",
+     "3",
      "%/Jahr"
     ]
    ]
@@ -22958,7 +22958,7 @@ exports[`economic model > report data, core and pump choice 1`] = `
     ],
     [
      "CO₂ price change",
-     "0",
+     "3",
      "%/year"
     ]
    ]

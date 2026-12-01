@@ -45,7 +45,8 @@ DEFAULTS: Dict[str, float] = {
     "rFuel": 3,
     "co2Fuel": 0.201,  # t/MWh on Hi (UBA); VDI 4646 p. 64 uses 202 g/kWh
     "co2Price": 55,  # BEHG fixed price 2025
-    "rCo2": 0,
+    # Not VDI 4646 (p. 57: constant prices): 3 %/a, user decision 2026-12-01.
+    "rCo2": 3,
     "boilerInvest": 0,  # efficiency case: the boiler exists (VDI 4646 Tabelle 8)
     "fMaintRef": 3,  # VDI 4646 Tabelle 8: f_k gas boiler 3 %
     # Electricity and heat pump.

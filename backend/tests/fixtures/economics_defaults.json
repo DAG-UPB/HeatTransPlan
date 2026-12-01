@@ -10,7 +10,7 @@
   "rFuel": 3,
   "co2Fuel": 0.201,
   "co2Price": 55,
-  "rCo2": 0,
+  "rCo2": 3,
   "boilerInvest": 0,
   "fMaintRef": 3,
   "pEl": 13,

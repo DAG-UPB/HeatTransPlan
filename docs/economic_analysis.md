@@ -85,7 +85,7 @@ Options that are off by default have a checkbox. Switching one on fills in the t
 | CO₂ factor of the fuel (on Hi) | $c_{CO_2}$ | 0,201 t/MWh | UBA; [4646:2026] p. 64: 202 g/kWh |
 | CO₂e factor of the fuel (incl. upstream, on Hi) | $c_{CO_2e}$ | 0,24 t/MWh | [GEG 2024] Anlage 9 |
 | CO₂ price | $p_{CO_2,0}$ | 55 €/t | BEHG 2025 fixed price |
-| CO₂ price change | $r_{CO_2}$ | 0 %/a | [4646:2026] p. 57 |
+| CO₂ price change | $r_{CO_2}$ | 3 %/a | as the energy prices; **deviation** from [4646:2026] p. 57 |
 | **Electricity** | | | |
 | Electricity price | $p_{el,0}$ | 13 ct/kWh | assumption |
 | Electricity price change | $r_{el}$ | 3 %/a | as the fuel; **deviation** from [4646:2026] p. 57 |
