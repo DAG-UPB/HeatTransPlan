@@ -27,6 +27,26 @@ export type ChartCtx = Pick<
 
 const COLORS = ['#7C3AED', '#2563EB', '#059669', '#D97706', '#DC2626', '#0891B2'];
 
+// Soft tones, so the black values stay easy to read.
+const NPV_REDS = ['#E57373', '#EF9A9A', '#FFCDD2', '#FDECEC']; // darkest → lightest
+const NPV_GREENS = ['#E8F5E9', '#C8E6C9', '#A5D6A7', '#66BB6A']; // lightest → darkest
+
+/** Red below 0, green above, with the break at p0 (0..1 along the scale).
+ *  The ends and the break are set exactly, not computed: p0 + (1 − p0) can
+ *  round to 0.999…, (p0 · 3) / 3 to a hair above p0, and Plotly then drops the
+ *  whole scale for its default blue-to-brown one. */
+export function npvColorscale(p0: number): [number, string][] {
+  const m = NPV_REDS.length - 1;
+  const n = NPV_GREENS.length - 1;
+  return [
+    ...NPV_REDS.map((col, k): [number, string] => [k === m ? p0 : (p0 * k) / m, col]),
+    ...NPV_GREENS.map((col, k): [number, string] => [
+      k === 0 ? p0 : k === n ? 1 : p0 + ((1 - p0) * k) / n,
+      col,
+    ]),
+  ];
+}
+
 /** Colours and the shared layout of every chart, light or dark. */
 export function chartTheme(isDark: boolean) {
   const text = isDark ? '#F8FAFC' : '#1A1C1E';
@@ -183,13 +203,17 @@ export function sensLabels(c: Pick<ChartCtx, 't' | 'inp' | 'fuel'>) {
   const co2El = inp.co2ElPriced ? (inp.co2El / 1000) * inp.co2Price * 100 : 0;
   const label = (v: SensVar) =>
     v === 'pFuel'
-      ? t(co2Gas > 0 ? 'economics.charts.fuel_price_incl' : 'economics.charts.fuel_price_plain', { fuel })
+      ? t(co2Gas > 0 ? 'economics.charts.fuel_price_incl' : 'economics.charts.fuel_price_plain', {
+          fuel,
+        })
       : v === 'pEl'
         ? t(co2El > 0 ? 'economics.charts.el_incl' : 'economics.charts.el')
         : t(`economics.sens_vars.${v}`, { fuel });
-  const shown = (v: SensVar, x: number) => (v === 'pFuel' ? x + co2Gas : v === 'pEl' ? x + co2El : x);
+  const shown = (v: SensVar, x: number) =>
+    v === 'pFuel' ? x + co2Gas : v === 'pEl' ? x + co2El : x;
   const fmt = (v: SensVar, x: number) => formatDe(shown(v, x), 2);
-  const withUnit = (v: SensVar, x: number) => `${fmt(v, x)}${SENS_UNIT[v] ? ` ${SENS_UNIT[v]}` : ''}`;
+  const withUnit = (v: SensVar, x: number) =>
+    `${fmt(v, x)}${SENS_UNIT[v] ? ` ${SENS_UNIT[v]}` : ''}`;
   const axisTitle = (v: SensVar) => (SENS_UNIT[v] ? `${label(v)} [${SENS_UNIT[v]}]` : label(v));
   return { label, shown, fmt, withUnit, axisTitle };
 }
@@ -286,13 +310,7 @@ export function sensitivityChart(c: ChartCtx): { sens: Fig; sensExplain: string 
   const zMin = Math.min(...zs);
   const zMax = Math.max(...zs);
   const p0 = zMax > zMin ? Math.min(1, Math.max(0, -zMin / (zMax - zMin))) : 0.5;
-  // Soft tones, so the black values stay easy to read.
-  const reds = ['#E57373', '#EF9A9A', '#FFCDD2', '#FDECEC']; // darkest → lightest
-  const greens = ['#E8F5E9', '#C8E6C9', '#A5D6A7', '#66BB6A']; // lightest → darkest
-  const colorscale = [
-    ...reds.map((col, k) => [(p0 * k) / (reds.length - 1), col]),
-    ...greens.map((col, k) => [p0 + ((1 - p0) * k) / (greens.length - 1), col]),
-  ];
+  const colorscale = npvColorscale(p0);
   const cellText = ys.map((y) =>
     xs.map((x) => `${xLabel}: ${L.withUnit(xVar, x)}<br>${yLabel}: ${L.withUnit(yVar, y)}`)
   );
@@ -383,8 +401,8 @@ export function sensitivityChart(c: ChartCtx): { sens: Fig; sensExplain: string 
       // Legend-only entries explaining the cell colours.
       ...(
         [
-          [reds[1], t('economics.charts.side_ref', { ref: refName })],
-          [greens[2], t('economics.charts.side_hp')],
+          [NPV_REDS[1], t('economics.charts.side_ref', { ref: refName })],
+          [NPV_GREENS[2], t('economics.charts.side_hp')],
         ] as const
       ).map(([color, name]) => ({
         type: 'scatter',
@@ -437,7 +455,8 @@ export function impactChart(c: ChartCtx): Fig | null {
   const names = imp.bars.map((b) => `${L.label(b.var)} ${step(b.var)}`);
   const good = isDark ? '#4ADE80' : '#16A34A';
   const bad = isDark ? '#F87171' : '#DC2626';
-  const kEuro = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : '±'}${formatDe(Math.abs(x) / 1000)} k€`;
+  const kEuro = (x: number) =>
+    `${x > 0 ? '+' : x < 0 ? '−' : '±'}${formatDe(Math.abs(x) / 1000)} k€`;
   const legend = (color: string, name: string) => ({
     type: 'scatter',
     mode: 'markers',
