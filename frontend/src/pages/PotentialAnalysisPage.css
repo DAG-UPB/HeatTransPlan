@@ -842,22 +842,17 @@
   margin: 4px 0 8px;
 }
 .econ-key > .econ-key-card {
-  flex: 1 1 200px;
-  /* Label at the top, input + slider at the bottom: the cards are stretched
-     to the same height, so every slider sits on the same line. */
+  /* Every card has the same width; a card with two inputs (price + yearly
+     change, investment) is exactly two wide. Label at the top, input +
+     slider at the bottom: the cards are stretched to the same height, so
+     every slider sits on the same line. */
+  flex: 1 1 130px;
+  min-width: 0;
   justify-content: space-between;
 }
-/* Price + yearly change side by side. */
-.econ-key > .econ-key-card.econ-pair {
-  flex: 1.6 1 280px;
-}
-/* Funding, period, discount rate: short numbers, narrower cards. */
-.econ-key > .econ-key-card.narrow {
-  flex: 0 1 125px;
-}
-/* The reference dropdown needs little room. */
-.econ-key > .econ-key-card.econ-ref {
-  flex: 0 0 135px;
+.econ-key > .econ-key-card.econ-pair,
+.econ-key > .econ-key-card.econ-invest {
+  flex: 2 1 268px;
 }
 .econ-ref select {
   width: 100%;

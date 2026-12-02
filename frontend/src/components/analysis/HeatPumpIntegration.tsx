@@ -147,6 +147,130 @@ const MX = 0;
 /** The model's coordinates for a point of the upright drawing. */
 const at = (x: number, y: number): [number, number] => [x - MX, y - OY];
 
+type Seg = { v: number; color: string; label?: string };
+
+/** One vertical stack of the energy balance; segments from the bottom up. */
+function BalanceColumn({
+  title,
+  head,
+  headColor,
+  segs,
+  scale,
+  sub,
+}: {
+  title: string;
+  head: string;
+  headColor: string;
+  segs: Seg[];
+  scale: number;
+  sub: ReactNode;
+}) {
+  const H = 170;
+  return (
+    <div className="hpi-bal-col">
+      <div className="hpi-bal-title">{title}</div>
+      <b className="hpi-bal-head" style={{ color: headColor }}>
+        {head}
+      </b>
+      <div className="hpi-bal-stack" style={{ height: H }}>
+        {segs
+          .filter((g) => g.v > 0)
+          .map((g, i) => {
+            const h = (g.v / scale) * H;
+            return (
+              <div
+                key={i}
+                className={`hpi-bal-seg${g.color === REST ? ' hpi-bal-rest' : ''}`}
+                style={{ height: h, background: g.color === REST ? undefined : g.color }}
+              >
+                {h >= 18 && g.label && <span>{g.label}</span>}
+              </div>
+            );
+          })}
+      </div>
+      <div className="hpi-bal-sub">{sub}</div>
+    </div>
+  );
+}
+
+const REST = 'rest';
+
+function CoverBalance({
+  used,
+  sourceTotal,
+  delivered,
+  sinkTotal,
+  pEl,
+  cop,
+  kw,
+}: {
+  used: number;
+  sourceTotal?: number;
+  delivered: number;
+  sinkTotal?: number;
+  pEl: number | null;
+  cop: number;
+  kw: (v: number | null | undefined) => string;
+}) {
+  const { t } = useTranslation();
+  const src = sourceTotal && sourceTotal > 0 ? sourceTotal : null;
+  const snk = sinkTotal && sinkTotal > 0 ? sinkTotal : null;
+  const u = src ? Math.min(used, src) : used;
+  const d = snk ? Math.min(delivered, snk) : delivered;
+  const scale = Math.max(src ?? 0, snk ?? 0, delivered, used + (pEl ?? 0), 1e-9);
+  const pct = (a: number, b: number) => Math.round((a / b) * 100);
+  const arrow = <div className="hpi-bal-arrow">→</div>;
+  return (
+    <div className="hpi-cover hpi-bal">
+      {src && (
+        <>
+          <BalanceColumn
+            title={t('hp_int.cover.col_source')}
+            head={t('hp_int.cover.used', { p: pct(u, src) })}
+            headColor={SOURCE}
+            scale={scale}
+            segs={[
+              { v: u, color: SOURCE, label: kw(u) },
+              { v: src - u, color: REST, label: t('hp_int.cover.rest_source', { q: kw(src - u) }) },
+            ]}
+            sub={t('hp_int.cover.of', { part: kw(u), total: kw(src) })}
+          />
+          {arrow}
+        </>
+      )}
+      <BalanceColumn
+        title={t('hp_int.cover.col_hp')}
+        head={`COP ${cop.toFixed(2)}`}
+        headColor="var(--text-main)"
+        scale={scale}
+        segs={[
+          { v: used, color: SOURCE, label: t('hp_int.cover.waste', { q: kw(used) }) },
+          ...(pEl != null
+            ? [{ v: pEl, color: EL, label: t('hp_int.cover.el', { q: kw(pEl) }) }]
+            : []),
+        ]}
+        sub={t('hp_int.cover.delivered', { q: kw(delivered) })}
+      />
+      {snk && (
+        <>
+          {arrow}
+          <BalanceColumn
+            title={t('hp_int.cover.col_sink')}
+            head={t('hp_int.cover.covered', { p: pct(d, snk) })}
+            headColor={SINK}
+            scale={scale}
+            segs={[
+              { v: d, color: SINK, label: kw(d) },
+              { v: snk - d, color: REST, label: t('hp_int.cover.rest_sink', { q: kw(snk - d) }) },
+            ]}
+            sub={t('hp_int.cover.of', { part: kw(d), total: kw(snk) })}
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function HeatPumpIntegration({
   point,
   tMin,
@@ -614,72 +738,20 @@ export default function HeatPumpIntegration({
         </div>
       )}
 
-      {/* At a glance: how much of the demand the pump covers, how much of the
-          waste heat it uses, and what its heat is made of. Hidden while the
+      {/* At a glance, as one energy balance on a shared kW scale: the waste
+          heat below the pinch (used / left), the pump (waste heat + power)
+          and the demand above the pinch (covered / left). Hidden while the
           details are open beside the chart. */}
       {point && !linked && (
-        <div className="hpi-cover">
-          {[
-            {
-              key: 'sink',
-              color: SINK,
-              total: sinkTotal,
-              part: point.Q_demand,
-            },
-            {
-              key: 'source',
-              color: SOURCE,
-              total: sourceTotal,
-              part: point.Q_source,
-            },
-          ].map(({ key, color, total, part }) =>
-            total && total > 0 ? (
-              <div key={key} className="hpi-cover-row">
-                <div className="hpi-cover-label">
-                  <span>{t(`hp_int.cover.${key}`)}</span>
-                  <b style={{ color }}>{Math.round((Math.min(part, total) / total) * 100)} %</b>
-                </div>
-                <div className="hpi-cover-bar">
-                  <div
-                    style={{
-                      width: `${(Math.min(part, total) / total) * 100}%`,
-                      background: color,
-                    }}
-                  />
-                </div>
-                <div className="hpi-cover-sub">
-                  {t(`hp_int.cover.${key}_sub`, {
-                    part: kw(Math.min(part, total)),
-                    total: kw(total),
-                    rest: kw(Math.max(0, total - part)),
-                  })}
-                </div>
-              </div>
-            ) : null
-          )}
-          {pEl != null && point.Q_demand > 0 && (
-            <div className="hpi-cover-row">
-              <div className="hpi-cover-label">
-                <span>{t('hp_int.cover.mix', { q: kw(point.Q_demand) })}</span>
-              </div>
-              <div className="hpi-cover-bar">
-                <div
-                  style={{
-                    width: `${(point.Q_source / point.Q_demand) * 100}%`,
-                    background: SOURCE,
-                  }}
-                />
-                <div style={{ width: `${(pEl / point.Q_demand) * 100}%`, background: EL }} />
-              </div>
-              <div className="hpi-cover-sub">
-                <span style={{ color: SOURCE }}>■</span>{' '}
-                {t('hp_int.cover.mix_waste', { q: kw(point.Q_source) })}{' '}
-                <span style={{ color: EL }}>■</span>{' '}
-                {t('hp_int.cover.mix_el', { q: kw(pEl), cop: point.COP.toFixed(2) })}
-              </div>
-            </div>
-          )}
-        </div>
+        <CoverBalance
+          used={point.Q_source}
+          sourceTotal={sourceTotal}
+          delivered={point.Q_demand}
+          sinkTotal={sinkTotal}
+          pEl={pEl}
+          cop={point.COP}
+          kw={kw}
+        />
       )}
     </>
   );

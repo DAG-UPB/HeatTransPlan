@@ -181,20 +181,7 @@
       "integrable_hp": "Integrierbare Wärmepumpen",
       "excluded_hp": "Wärmepumpen, die nicht integriert werden können",
       "cannot_integrate": "Nicht integrierbar",
-      "hp_coverage": "Wärmepumpen-Abdeckung (%)",
-      "status_quo": {
-        "title": "Vergleich von Ist-Zustand und Vorschlag",
-        "desc": "Vergleich des aktuellen externen Heiz- und Kühlbedarfs mit dem theoretischen minimalen Bedarf nach maximaler interner Wärmerückgewinnung (Vorschlag). Die Reduktion zeigt, wie weit sich der externe Bedarf durch interne Wärmerückgewinnung verringern lässt.",
-        "type": "Art des Bedarfs",
-        "current": "Ist-Zustand (kW)",
-        "min": "Min. Bedarf nach Wärmerückgewinnung (kW)",
-        "savings_kw": "Leistungsreduktion (kW)",
-        "savings_pct": "Leistungsreduktion (%)",
-        "hp_cov_kw": "WP-Abdeckung (kW)",
-        "heating": "Heizbedarf",
-        "cooling": "Kühlbedarf",
-        "warning": "Für den Vergleich mit dem Ist-Zustand wird die aktuelle Energieversorgung benötigt. Bitte geben Sie sie oben im Abschnitt „Aktuelle Energieversorgung“ ein."
-      }
+      "hp_coverage": "Wärmepumpen-Abdeckung (%)"
     },
     "charts": {
       "heat_sinks": "Kalte Prozessströme",
@@ -942,7 +929,7 @@
       "be_never": "Beim heutigen Brennstoffpreis schlägt sie den {{ref}} bei keinem Strompreis.",
       "lcoh": "Je kWh Wärme kostet die Wärmepumpe {{hp}} ct gegenüber {{refv}} ct beim {{ref}} (Wärmegestehungskosten, Annuitätenmethode, VDI 4646:2026); statische Amortisation {{pp}}, interner Zinsfuß {{irr}}."
     },
-    "more_inputs": "Weitere Annahmen (Wirkungsgrad, Preisänderungen, CO₂, Instandhaltung, Kühlung …)",
+    "more_inputs": "Weitere einstellbare Kostenparameter (Wirkungsgrad, CO₂-Faktoren, Instandhaltung, Kühlung …)",
     "more_results": "Detaillierte Ergebnisse (Energie, CO₂, Kosten pro Jahr)",
     "row_notes": {
       "lcoh_hp": "Finnische Methode (VDI 4646:2026, Gl. 17–19, S. 55–57): Ersetzt die kalte Seite der Wärmepumpe heute eine Kühlung, liefert die Wärmepumpe zwei Produkte, Wärme und Kälte. Ihr Strom wird danach aufgeteilt, was jedes Produkt getrennt kosten würde: die Wärme aus dem Kessel (COP / η), die Kälte aus der bisherigen Kühlung (a · (COP − 1) / EER). Nur der Anteil α des Stroms zählt für die Wärme. Ohne aktiv gekühlten Anteil (a = 0) ist α = 1, dann zählt der ganze Strom. Liegt der Wert unter dem des Referenz-Wärmeerzeugers (darunter), ist die Wärme der Wärmepumpe günstiger. Kapitalwert und Amortisation brauchen keine Aufteilung: Dort steckt die eingesparte Kühlung direkt in den Betriebskosten."
@@ -1317,7 +1304,8 @@
       "source_reversed": "T Quelle,aus liegt nicht unter T Quelle,ein: die Abwärme würde nicht abgekühlt.",
       "sink_reversed": "T Senke,aus liegt nicht über T Senke,ein: die Senke würde nicht erwärmt.",
       "source_range": "T Quelle,aus {{value}} °C liegt außerhalb des Bereichs dieser Wärmepumpe ({{min}} bis {{max}} °C).",
-      "sink_range": "T Senke,aus {{value}} °C liegt außerhalb des Bereichs dieser Wärmepumpe ({{min}} bis {{max}} °C)."
+      "sink_range": "T Senke,aus {{value}} °C liegt außerhalb des Bereichs dieser Wärmepumpe ({{min}} bis {{max}} °C).",
+      "lift_range": "Hub {{value}} K: bei dieser Senkentemperatur wurde diese Wärmepumpe mit so einer Quellentemperatur nicht simuliert, das Modell extrapoliert. Die Optimierung nimmt solche Punkte nicht."
     },
     "error": "Der Server ist nicht erreichbar.",
     "reset": "Zurück zu den Werten der Pumpe",
@@ -1482,13 +1470,17 @@
       "circuit_cost": "Ein Wasserkreis kostet auf seiner Seite ΔT Kreis (ΔTmin/2, wenn nicht eingegeben): die Pumpe muss so viel heißer liefern oder die Abwärme so viel kälter nehmen."
     },
     "cover": {
-      "sink": "Wärmebedarf gedeckt",
-      "sink_sub": "{{part}} von {{total}} oberhalb des Pinch; {{rest}} bleiben für andere Heizung",
-      "source": "Abwärme genutzt",
-      "source_sub": "{{part}} von {{total}} unterhalb des Pinch; {{rest}} müssen weiter anders gekühlt werden",
-      "mix": "Gelieferte Wärme: {{q}}",
-      "mix_waste": "Abwärme {{q}}",
-      "mix_el": "Strom {{q}} (COP {{cop}})"
+      "col_source": "Abwärme unter dem Pinch",
+      "col_hp": "Wärmepumpe",
+      "col_sink": "Wärmebedarf über dem Pinch",
+      "used": "{{p}} % genutzt",
+      "covered": "{{p}} % gedeckt",
+      "rest_source": "{{q}} anders kühlen",
+      "rest_sink": "{{q}} anders heizen",
+      "waste": "Abwärme {{q}}",
+      "el": "Strom {{q}}",
+      "of": "{{part}} von {{total}}",
+      "delivered": "liefert {{q}}"
     }
   }
 }

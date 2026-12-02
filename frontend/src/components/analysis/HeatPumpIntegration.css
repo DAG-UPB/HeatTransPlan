@@ -523,40 +523,76 @@
   font-weight: 600;
 }
 
-/* At a glance: share of the demand covered, of the waste heat used, and the
-   heat's make-up, as thin bars under the summary. */
+/* At a glance: the energy balance as three columns on one kW scale. */
 .hpi-cover {
-  display: grid;
-  gap: 12px;
   margin-top: 6px;
   padding: 12px 14px;
   border: 1px solid var(--border);
   border-radius: 8px;
 }
-.hpi-cover-label {
+.hpi-bal {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  font-size: 0.85rem;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 10px;
+}
+.hpi-bal-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 0 1 190px;
+  min-width: 0;
+  text-align: center;
+}
+.hpi-bal-title {
+  font-size: 0.8rem;
   font-weight: 600;
-  margin-bottom: 4px;
-}
-.hpi-cover-label b {
-  font-size: 1.1rem;
-}
-.hpi-cover-bar {
-  display: flex;
-  height: 12px;
-  border-radius: 6px;
-  overflow: hidden;
-  background: rgba(127, 127, 127, 0.15);
-}
-.hpi-cover-bar > div {
-  height: 100%;
-  transition: width 0.4s ease;
-}
-.hpi-cover-sub {
-  margin-top: 4px;
-  font-size: 0.78rem;
   color: var(--text-muted, #64748b);
+}
+.hpi-bal-head {
+  font-size: 1.15rem;
+  margin: 2px 0 6px;
+}
+.hpi-bal-stack {
+  display: flex;
+  flex-direction: column-reverse;
+  width: 96px;
+  border-bottom: 2px solid var(--border);
+}
+.hpi-bal-seg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 3px;
+  margin-top: 1px;
+  transition: height 0.4s ease;
+}
+.hpi-bal-seg span {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #fff;
+  padding: 0 3px;
+  line-height: 1.1;
+}
+.hpi-bal-rest {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(127, 127, 127, 0.12) 0 6px,
+    rgba(127, 127, 127, 0.24) 6px 12px
+  );
+}
+.hpi-bal-rest span {
+  color: var(--text-main);
+}
+.hpi-bal-sub {
+  margin-top: 6px;
+  font-size: 0.75rem;
+  color: var(--text-muted, #64748b);
+}
+.hpi-bal-arrow {
+  align-self: center;
+  font-size: 1.4rem;
+  color: var(--text-muted, #64748b);
+  padding-top: 40px;
 }

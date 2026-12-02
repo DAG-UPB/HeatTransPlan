@@ -181,20 +181,7 @@
       "integrable_hp": "Integrable heat pumps",
       "excluded_hp": "Heat pumps that cannot be integrated",
       "cannot_integrate": "Cannot be integrated",
-      "hp_coverage": "Heat Pump Coverage (%)",
-      "status_quo": {
-        "title": "Comparison of status quo and proposal",
-        "desc": "Compares today's external heating and cooling demand with the theoretical minimum after maximum internal heat recovery (the proposal). The reduction shows how far the external demand can be lowered by internal heat recovery.",
-        "type": "Type of demand",
-        "current": "Status quo (kW)",
-        "min": "Min. Demands after Heat Recovery (kW)",
-        "savings_kw": "Reduction (kW)",
-        "savings_pct": "Reduction (%)",
-        "hp_cov_kw": "HP Coverage (kW)",
-        "heating": "Heating Demand",
-        "cooling": "Cooling Demand",
-        "warning": "Current energy supplies are required to calculate the difference to status quo. Please configure them in the \"Current energy supply\" section above."
-      }
+      "hp_coverage": "Heat Pump Coverage (%)"
     },
     "charts": {
       "heat_sinks": "Cold streams",
@@ -942,7 +929,7 @@
       "be_never": "It cannot beat the {{ref}} at any electricity price with today's fuel price.",
       "lcoh": "Per kWh of heat the heat pump costs {{hp}} ct against {{refv}} ct from the {{ref}} (LCOH, annuity method, VDI 4646:2026); static payback {{pp}}, internal rate of return {{irr}}."
     },
-    "more_inputs": "More assumptions (efficiency, price changes, CO₂, maintenance, cooling …)",
+    "more_inputs": "More adjustable cost parameters (efficiency, CO₂ factors, maintenance, cooling …)",
     "more_results": "Detailed results (energy, CO₂, costs per year)",
     "row_notes": {
       "lcoh_hp": "Finnish method (VDI 4646:2026, eq. 17–19, p. 55–57): when the heat pump's cold side replaces cooling, the heat pump makes two products, heat and cold. Its electricity is split by what each product would cost made separately: the heat from the boiler (COP / η), the cold from the existing cooling (a · (COP − 1) / EER). Only the share α of the electricity is charged to heat. With nothing actively cooled (a = 0), α = 1 and all of it counts. Below the reference heater's value (shown underneath), the heat pump's heat is cheaper. NPV and payback need no split: there the cooling saved is already in the operating costs."
@@ -1317,7 +1304,8 @@
       "source_reversed": "T source,out is not below T source,in: the waste heat would not be cooled.",
       "sink_reversed": "T sink,out is not above T sink,in: the sink would not be heated.",
       "source_range": "T source,out {{value}} °C is outside this heat pump's range ({{min}} to {{max}} °C).",
-      "sink_range": "T sink,out {{value}} °C is outside this heat pump's range ({{min}} to {{max}} °C)."
+      "sink_range": "T sink,out {{value}} °C is outside this heat pump's range ({{min}} to {{max}} °C).",
+      "lift_range": "Lift {{value}} K: at this sink temperature this heat pump was not simulated with such a source temperature, so the model extrapolates. The optimization does not take such points."
     },
     "error": "Could not reach the server.",
     "reset": "Back to the pump's values",
@@ -1482,13 +1470,17 @@
       "circuit_cost": "A water circuit costs ΔT circ on its side (ΔTmin/2 unless typed in): the pump has to deliver that much hotter, or take the waste heat that much colder."
     },
     "cover": {
-      "sink": "Heat demand covered",
-      "sink_sub": "{{part}} of {{total}} above the pinch; {{rest}} left for other heating",
-      "source": "Waste heat used",
-      "source_sub": "{{part}} of {{total}} below the pinch; {{rest}} still to be cooled otherwise",
-      "mix": "Heat delivered: {{q}}",
-      "mix_waste": "waste heat {{q}}",
-      "mix_el": "electricity {{q}} (COP {{cop}})"
+      "col_source": "Waste heat below the pinch",
+      "col_hp": "Heat pump",
+      "col_sink": "Heat demand above the pinch",
+      "used": "{{p}} % used",
+      "covered": "{{p}} % covered",
+      "rest_source": "{{q}} cooled otherwise",
+      "rest_sink": "{{q}} heated otherwise",
+      "waste": "waste heat {{q}}",
+      "el": "power {{q}}",
+      "of": "{{part}} of {{total}}",
+      "delivered": "delivers {{q}}"
     }
   }
 }

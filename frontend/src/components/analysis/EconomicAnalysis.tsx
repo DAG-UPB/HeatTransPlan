@@ -214,10 +214,14 @@ const termKey = (sym: string) =>
 // The inputs shown up front; all others sit under "More assumptions".
 // Left the general inputs, in the middle the reference and electricity, on
 // the right the heat pump. The reference card is placed before pFuel.
-const KEY_FIELDS: Array<keyof Form> = ['T', 'i', 'pFuel', 'pEl', 'specCost', 'funding'];
+const KEY_FIELDS: Array<keyof Form> = ['T', 'i', 'pFuel', 'co2Price', 'pEl', 'specCost', 'funding'];
 // Each price card also carries its yearly price change, next to the price.
-const PRICE_CHANGE: Partial<Record<keyof Form, keyof Form>> = { pFuel: 'rFuel', pEl: 'rEl' };
-// Short values that get a narrower card.
+const PRICE_CHANGE: Partial<Record<keyof Form, keyof Form>> = {
+  pFuel: 'rFuel',
+  co2Price: 'rCo2',
+  pEl: 'rEl',
+};
+// Short values that get a narrower number box.
 const NARROW_KEYS: Array<keyof Form> = ['funding', 'T', 'i'];
 // Left the general inputs and options, in the middle the reference and
 // electricity, on the right the heat pump.
@@ -699,7 +703,7 @@ function EconomicAnalysisInputs({ defaults }: { defaults: EconDefaults }) {
       );
     }
     return (
-      <div key={key} className={`econ-key-card${NARROW_KEYS.includes(key) ? ' narrow' : ''}`}>
+      <div key={key} className="econ-key-card">
         {inputLabel(key, `${t(`economics.inputs.${key}`, { fuel })} [${unitLabel(unit)}]`)}
         <NumInput
           width={NARROW_KEYS.includes(key) ? 56 : 70}

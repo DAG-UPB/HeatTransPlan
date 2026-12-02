@@ -24,7 +24,6 @@ import MapViewer from '../components/map/MapViewer';
 import PinchMetrics from '../components/analysis/PinchMetrics';
 import PinchCurvesChart from '../components/analysis/PinchCurvesChart';
 import { usePinchLink } from '../store/pinchLinkStore';
-import StatusQuoComparison from '../components/analysis/StatusQuoComparison';
 import TemperatureIntervalDiagram from '../components/analysis/TemperatureIntervalDiagram';
 import ScenarioComparison from '../components/analysis/ScenarioComparison';
 import HPIOptimizationPanel from '../components/analysis/HPIOptimizationPanel';
@@ -573,9 +572,7 @@ export default function PotentialAnalysisPage() {
 
             {pinchResult && (
               <>
-                {/* Pinch analysis: status quo, controls, metrics, curves, summary */}
-                <StatusQuoComparison />
-
+                {/* Pinch analysis: controls, metrics, curves, summary */}
                 {/* Controls row: toggle + ΔTmin + metrics */}
                 <div className="pa-controls-row">
                   <label className="pa-toggle-label">
