@@ -69,6 +69,11 @@ def _load_model_and_data():
         # the regressor; a user formula supplies its own callable with the same
         # signature, so the optimisation loop below never has to branch.
         alt["cop_fn"] = _model_cop_fn(alt)
+        # Where the simulations lie (optional in older ranges files): per sink
+        # outlet the source outlets seen, and the spreads on both sides.
+        for key in ("coverage", "source_spread", "sink_spread"):
+            if key in entry:
+                alt[key] = entry[key]
         alts.append(alt)
 
     _alternatives_cache = alts
@@ -250,6 +255,28 @@ def capped_inlets(medium_sink, source_out, source_pinch, sink_out, sink_pinch):
     return src_in, snk_in
 
 
+def trained_mask(alt, source_in, source_out, sink_in, sink_out, tol=1e-6):
+    """True where all four temperatures lie where this heat pump was simulated:
+    the sink outlet inside its range, the source outlet between the lowest and
+    highest one seen at that sink outlet (interpolated between the 10 K steps;
+    the lift is limited, so the area is no box), and both spreads inside the
+    simulated ones. Without coverage in the ranges file everything passes."""
+    so = np.asarray(source_out, float)
+    ko = np.asarray(sink_out, float)
+    ok = np.ones(np.broadcast(so, ko).shape, bool)
+    cov = alt.get("coverage")
+    if cov:
+        k, lo, hi = (np.array(c, float) for c in zip(*cov))
+        ok &= (ko >= k[0] - tol) & (ko <= k[-1] + tol)
+        ok &= (so >= np.interp(ko, k, lo) - tol) & (so <= np.interp(ko, k, hi) + tol)
+    for key, spread in (("source_spread", np.asarray(source_in, float) - so),
+                        ("sink_spread", ko - np.asarray(sink_in, float))):
+        if alt.get(key):
+            lo, hi = alt[key]
+            ok &= (spread >= lo - tol) & (spread <= hi + tol)
+    return ok
+
+
 def _four_temperature_alternatives(alternatives, pinch, search=SEARCH_DEFAULT, scale="double"):
     """The same refrigerants, scored by the model that sees all four temperatures.
 
@@ -274,8 +301,19 @@ def _four_temperature_alternatives(alternatives, pinch, search=SEARCH_DEFAULT, s
             return e, src_in, snk_in
 
         def predict(t_source_model, t_sink_model):
+            # Only where the simulations lie (trained_mask): elsewhere the
+            # model extrapolates, so those points get no COP (NaN, which the
+            # search never takes).
             e, src_in, snk_in = inlets(t_source_model, t_sink_model)
-            return model.predict(_four_t_frame(alt, src_in, e["source_out"], snk_in, e["sink_out"]))
+            src_in, snk_in = np.broadcast_to(src_in, np.shape(e["source_out"])), np.broadcast_to(
+                snk_in, np.shape(e["sink_out"]))
+            ok = trained_mask(alt, src_in, e["source_out"], snk_in, e["sink_out"])
+            cop = np.full(ok.shape, np.nan)
+            if ok.any():
+                cop[ok] = model.predict(_four_t_frame(
+                    alt, np.asarray(src_in, float)[ok], np.asarray(e["source_out"], float)[ok],
+                    np.asarray(snk_in, float)[ok], np.asarray(e["sink_out"], float)[ok]))
+            return cop
 
         return predict, lambda s, k: inlets(s, k)[1:]
 
@@ -327,8 +365,8 @@ def cop_at(refrigerant, medium_sink, t_source_in, t_source_out, t_sink_in, t_sin
 
     checks = []
     for side, cooled_or_heated, (lo, hi) in (
-        ("source", t_source_in - t_source_out, SOURCE_SPREAD),
-        ("sink", t_sink_out - t_sink_in, SINK_SPREAD),
+        ("source", t_source_in - t_source_out, tuple(alt.get("source_spread") or SOURCE_SPREAD)),
+        ("sink", t_sink_out - t_sink_in, tuple(alt.get("sink_spread") or SINK_SPREAD)),
     ):
         if cooled_or_heated <= 0:
             checks.append({"code": f"{side}_reversed"})
@@ -338,6 +376,11 @@ def cop_at(refrigerant, medium_sink, t_source_in, t_source_out, t_sink_in, t_sin
                                 ("sink", t_sink_out, alt["T_sink_min"], alt["T_sink_max"])):
         if not lo <= value <= hi:
             checks.append({"code": f"{side}_range", "value": value, "min": lo, "max": hi})
+    # Both outlets inside their ranges, but not together: the lift was never simulated.
+    in_box = not any(c["code"].endswith("_range") for c in checks)
+    if in_box and alt.get("coverage") and not trained_mask(
+            {"coverage": alt["coverage"]}, [t_source_in], [t_source_out], [t_sink_in], [t_sink_out])[0]:
+        checks.append({"code": "lift_range", "value": round(t_sink_out - t_source_out, 1)})
 
     return {"cop_4t": cop_4t, "cop_2t": cop_2t, "carnot_50": carnot,
             "carnot_ideal": 2 * carnot if carnot is not None else None, "checks": checks}

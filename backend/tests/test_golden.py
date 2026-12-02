@@ -156,7 +156,9 @@ def test_default_pump_is_a_real_machine_on_the_profiles(client):
     """The pump the chart boxes and economics prices by default: never an
     archetype or an off-profile point when a real one sits on both curves."""
     pinch = client.post("/api/analysis/pinch", json={"streams": _pinch_streams(_example(EXAMPLES[0])), "T_min": 10.0}).json()
-    for mode, model, pct in (("net_load", "2t", 100.0), ("net_load", "4t", 50.0), ("composite", "2t", 100.0)):
+    # 4t at 100 %: at 50 % the largest point needs the waste heat cooled by
+    # under 5 K, which the simulations never had, so only Carnot reaches it.
+    for mode, model, pct in (("net_load", "2t", 100.0), ("net_load", "4t", 100.0), ("composite", "2t", 100.0)):
         opt = client.post("/api/analysis/hpi-optimization", json={
             "pinch_result": pinch, "profile_mode": mode, "cop_model": model, "recovery_pct": pct}).json()
         best = opt["max_q_point"]

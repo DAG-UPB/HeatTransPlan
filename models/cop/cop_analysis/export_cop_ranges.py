@@ -81,6 +81,21 @@ def build_ranges(df: pd.DataFrame) -> list[dict]:
         .reset_index()
     )
 
+    # The temperatures the 4-temperature model has actually seen: the grid is
+    # not a box (the lift is limited), so per sink outlet the lowest and
+    # highest source outlet, and the spreads on both sides.
+    has_inlets = {"T_Vorlauf_Quelle", "T_Rücklauf_Senke"} <= set(df.columns)
+    coverage: dict[tuple[str, str], dict] = {}
+    for key, g in df.groupby(["Kältemittel_stufen", "Medium_Senke"]):
+        by_sink = g.groupby("T_Vorlauf_Senke")["T_Rücklauf_Quelle"].agg(["min", "max"]).sort_index()
+        cov = {"coverage": [[float(k), float(r["min"]), float(r["max"])] for k, r in by_sink.iterrows()]}
+        if has_inlets:
+            src = g["T_Vorlauf_Quelle"] - g["T_Rücklauf_Quelle"]
+            snk = g["T_Vorlauf_Senke"] - g["T_Rücklauf_Senke"]
+            cov["source_spread"] = [float(src.min()), float(src.max())]
+            cov["sink_spread"] = [float(snk.min()), float(snk.max())]
+        coverage[(str(key[0]), str(key[1]))] = cov
+
     entries = []
     for _, row in agg.iterrows():
         name = str(row["Kältemittel_stufen"])
@@ -98,6 +113,7 @@ def build_ranges(df: pd.DataFrame) -> list[dict]:
                 "T_sink_max": float(row["T_sink_max"]),
                 "cop_min": float(row["cop_min"]),
                 "cop_max": float(row["cop_max"]),
+                **coverage[(name, str(row["Medium_Senke"]))],
             }
         )
     return entries

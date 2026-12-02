@@ -196,7 +196,9 @@ def test_cop_point_rates_one_pump_every_way(client):
     # Carnot at the real sink out and source out: 108.0 and 63.2.
     assert r["carnot_50"] == pytest.approx(0.5 * (108.0 + 273.15) / (108.0 - 63.2))
     assert r["carnot_ideal"] == pytest.approx(2 * r["carnot_50"])
-    assert 1 < r["cop_2t"] < 10 and r["checks"] == []
+    # 78 → 113 °C heats the water by 35 K; the simulations stop at 30 K.
+    assert 1 < r["cop_2t"] < 10
+    assert r["checks"] == [{"code": "sink_spread", "value": 35.0, "min": 10.0, "max": 30.0}]
 
     far = client.post("/api/analysis/cop-point", json={**body, "T_source_in": 50.0, "T_source_out": 23.2,
                                                         "T_sink_in": 60.0, "T_sink_out": 68.5}).json()
