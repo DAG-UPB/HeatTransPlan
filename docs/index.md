@@ -75,3 +75,10 @@ architecture_and_security
 api_and_mcp
 ai_briefing
 ```
+
+```{toctree}
+:maxdepth: 1
+:caption: Changes
+
+changelog
+```
