@@ -129,7 +129,10 @@ def test_theoretical_archetypes_match_the_hpi_correlation():
 
 
 def test_four_temperature_model_holds_the_other_two_at_the_pinch():
-    """The 4t model gets Vorlauf Quelle / Rücklauf Senke from the pinch, not the grid."""
+    """The 4t model gets Vorlauf Quelle / Rücklauf Senke from the pinch, not the
+    grid: toward the pinch (68 / 78 °C), but the source by at most the data's
+    largest spread, 10 K (capped_inlets). A sink of another medium than water
+    or steam has no cap."""
     import numpy as np
     from types import SimpleNamespace
     from app.services.optimization import alternatives as svc
@@ -152,7 +155,7 @@ def test_four_temperature_model_holds_the_other_two_at_the_pinch():
 
     X = seen["X"]
     assert list(cop) == [3.0, 3.0]
-    assert set(X["T_Vorlauf_Quelle"]) == {68.0}   # pinch - dTmin/2
+    assert list(X["T_Vorlauf_Quelle"]) == [60.0, 65.0]   # 50 + 10, 55 + 10 (pinch - dTmin/2 = 68 is further)
     assert set(X["T_Rücklauf_Senke"]) == {78.0}   # pinch + dTmin/2
     assert list(X["T_Rücklauf_Quelle"]) == [50.0, 55.0]
     assert list(X["T_Vorlauf_Senke"]) == [100.0, 110.0]

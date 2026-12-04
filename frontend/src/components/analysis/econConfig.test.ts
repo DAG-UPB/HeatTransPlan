@@ -1,6 +1,6 @@
 /** The input form lists exactly the inputs the backend has defaults for. */
 
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { econDefaults } from '../../test/backendFixtures';
 import { FIELDS, FORM_KEYS, REF_TYPES } from './econConfig';
 
