@@ -9,6 +9,7 @@ import pandas as pd
 import joblib
 
 from app.config_optimization import OPTIMIZATION_CONFIG
+from app.services.optimization.fast_model import fast
 from app.utils.cop_formula import (
     build_variables,
     compile_formula,
@@ -84,13 +85,13 @@ def _model_cop_fn(alt):
     """COP callable backed by the trained regressor, for one alternative."""
     def predict(t_source_model, t_sink_model):
         model, _ = _load_model_and_data()
-        X = pd.DataFrame({
+        # model.predict, bit for bit, without sklearn's per-call checks.
+        return fast(model).predict({
             "T_Rücklauf_Quelle": t_source_model,
             "T_Vorlauf_Senke": t_sink_model,
-            "Medium_Senke": [alt["medium_sink"]] * len(t_source_model),
-            "Kältemittel_stufen": [alt["Kältemittel_stufen"]] * len(t_source_model),
-        })
-        return model.predict(X)
+            "Medium_Senke": alt["medium_sink"],
+            "Kältemittel_stufen": alt["Kältemittel_stufen"],
+        }, n=len(t_source_model))
     return predict
 
 
@@ -310,9 +311,15 @@ def _four_temperature_alternatives(alternatives, pinch, search=SEARCH_DEFAULT, s
             ok = trained_mask(alt, src_in, e["source_out"], snk_in, e["sink_out"])
             cop = np.full(ok.shape, np.nan)
             if ok.any():
-                cop[ok] = model.predict(_four_t_frame(
-                    alt, np.asarray(src_in, float)[ok], np.asarray(e["source_out"], float)[ok],
-                    np.asarray(snk_in, float)[ok], np.asarray(e["sink_out"], float)[ok]))
+                # model.predict, bit for bit, without sklearn's per-call checks.
+                cop[ok] = fast(model).predict({
+                    "T_Vorlauf_Quelle": np.asarray(src_in, float)[ok],
+                    "T_Rücklauf_Quelle": np.asarray(e["source_out"], float)[ok],
+                    "T_Rücklauf_Senke": np.asarray(snk_in, float)[ok],
+                    "T_Vorlauf_Senke": np.asarray(e["sink_out"], float)[ok],
+                    "Medium_Senke": alt["medium_sink"],
+                    "Kältemittel_stufen": alt["Kältemittel_stufen"],
+                }, n=int(ok.sum()))
             return cop
 
         return predict, lambda s, k: inlets(s, k)[1:]

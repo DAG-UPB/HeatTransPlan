@@ -40,7 +40,11 @@ $$T_{Vorlauf,Quelle} = T_{R\ddot{u}cklauf,Quelle} + \min(T_{pinch} - T_{R\ddot{u
 
 A steam sink always has 60 K. The pinch is on the scale the model reads (moved like the outlets for the connection case).
 
-The 2-temperature model cannot see how far the source is cooled down or how much the sink is heated up, which is where most of its error comes from. The page has a switch next to the COP source (**4 temperatures** / **2 temperatures**, request field `cop_model`, default `"4t"`); the 2-temperature model stays there for comparison. Training: `models/cop/cop_analysis/train_cop_4t.py`; the models are `models/cop/best_model_4t.joblib` and `models/cop/best_model.joblib`.
+**Only where the simulations lie.** The 4-temperature model gives a COP only where the manufacturer's simulations lie; elsewhere the point gets no COP and the search skips it, instead of trusting an extrapolation. Per heat pump the ranges file (`models/cop/cop_ranges.json`) holds, for each simulated sink outlet, the lowest and highest source outlet (the lift is limited, so the area is no box), and the spreads: source 5–10 K, sink 10–30 K for water and 60 K for steam (`trained_mask`). Points right at the pinch, where the waste heat would be cooled by less than 5 K, are therefore not offered. The single-point check (`cop-point`) still rates such a point but names what lies outside (`lift_range`, `source_spread`, `sink_spread`).
+
+The 2-temperature model cannot see how far the source is cooled down or how much the sink is heated up, which is where most of its error comes from. The page uses the 4-temperature model; the 2-temperature one is hidden there (a project still set to it moves to 4) but stays in the API (request field `cop_model`, default `"4t"`) for comparison.
+
+**Speed.** The optimization calls a model once per heat pump. sklearn validates and converts the input at every step of every call, which cost more than the prediction itself; `FastPipeline` (`backend/app/services/optimization/fast_model.py`) does the same arithmetic — median imputer, standard scaler, one-hot, the network's layers — on the same matrix shapes, so its COPs are bit for bit those of `model.predict` (`tests/test_fast_model.py` checks every heat pump of both models at several batch sizes). A model of another form keeps its own `predict`. Training: `models/cop/cop_analysis/train_cop_4t.py`; the models are `models/cop/best_model_4t.joblib` and `models/cop/best_model.joblib`.
 
 <details>
 <summary><b>Source code:</b> <code>backend/app/services/optimization/alternatives.py</code> (<code>_four_temperature_alternatives</code>)</summary>
@@ -205,19 +209,9 @@ where $\Delta T_{evap}$ and $\Delta T_{cond}$ are the minimum approach temperatu
 <details>
 <summary><b>Source code:</b> <code>backend/app/services/optimization/alternatives.py</code> (<code>_model_cop_fn</code>)</summary>
 
-```python
-def _model_cop_fn(alt):
-    """COP prediction callable backed by the trained ML regressor."""
-    def predict(t_source_model, t_sink_model):
-        model, _ = _load_model_and_data()
-        X = pd.DataFrame({
-            "T_Rücklauf_Quelle": t_source_model,
-            "T_Vorlauf_Senke": t_sink_model,
-            "Medium_Senke": [alt["medium_sink"]] * len(t_source_model),
-            "Kältemittel_stufen": [alt["Kältemittel_stufen"]] * len(t_source_model),
-        })
-        return model.predict(X)
-    return predict
+```{literalinclude} ../backend/app/services/optimization/alternatives.py
+:language: python
+:pyobject: _model_cop_fn
 ```
 
 </details>

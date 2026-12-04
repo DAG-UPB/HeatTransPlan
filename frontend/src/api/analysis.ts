@@ -1,6 +1,7 @@
 /** API client for analysis endpoints. */
 
 import client from './client';
+import { jsonBody } from './compress';
 import type {
   CopFormulaValidateResult,
   CopPointRequest,
@@ -29,11 +30,39 @@ export async function runHPI(req: HPIRequest): Promise<HPIResult> {
   return data;
 }
 
+/** The last few answers by their exact request, in the browser only: the
+ *  same request again (back on the page after visiting another, the same
+ *  streams re-applied) gives the same answer without the round trip. A failed
+ *  request is not kept. Nothing is stored on the server. */
+function recent<T>(size: number) {
+  const cache = new Map<string, Promise<T>>();
+  return (key: string, run: () => Promise<T>): Promise<T> => {
+    const hit = cache.get(key);
+    if (hit) {
+      cache.delete(key);
+      cache.set(key, hit); // most recent last
+      return hit;
+    }
+    const p = run();
+    cache.set(key, p);
+    p.catch(() => cache.get(key) === p && cache.delete(key));
+    while (cache.size > size) cache.delete(cache.keys().next().value as string);
+    return p;
+  };
+}
+const recentOptimizations = recent<HPIOptimizationResult>(6);
+const recentEconomics = recent<EconNumbers | null>(12);
+
 export async function runHPIOptimization(
   req: HPIOptimizationRequest
 ): Promise<HPIOptimizationResult> {
-  const { data } = await client.post<HPIOptimizationResult>('/api/analysis/hpi-optimization', req);
-  return data;
+  return recentOptimizations(JSON.stringify(req), async () => {
+    const { data } = await client.post<HPIOptimizationResult>(
+      '/api/analysis/hpi-optimization',
+      req
+    );
+    return data;
+  });
 }
 
 /** Check a COP formula and preview its value. Called as the user types, so it
@@ -71,11 +100,14 @@ export async function runEconomics(
   impactStep = 10,
   impactSteps: Partial<Record<SensVar, number>> = {}
 ): Promise<EconNumbers | null> {
+  // Each heat pump with only the fields the analysis reads: the COP's text
+  // and the inlet temperatures are a third of the request and come back into
+  // the answer from the page's own points below.
   const optimization = opt && {
-    feasible_points: opt.feasible_points,
+    feasible_points: opt.feasible_points.map(leanPoint),
     max_q_point: opt.max_q_point,
   };
-  const { data } = await client.post<EconNumbers | null>('/api/analysis/economics', {
+  const request = {
     form,
     ref_type: refType,
     selected_points: selected,
@@ -85,8 +117,60 @@ export async function runEconomics(
     sens_y: sensAxes[1],
     impact_step: impactStep,
     impact_steps: impactSteps,
+  };
+  return recentEconomics(JSON.stringify(request), async () => {
+    const body = await jsonBody(request);
+    const { data } = await client.post<EconNumbers | null>('/api/analysis/economics', body.data, {
+      headers: body.headers,
+    });
+    return data && opt ? withFullPoints(data, opt.feasible_points) : data;
   });
-  return data;
+}
+
+/** The fields of a heat pump the economic analysis reads (backend
+ *  app/services/economics); the rest stays on the page. */
+const ECON_FIELDS = [
+  'T_source',
+  'T_sink',
+  'Q_source',
+  'Q_demand',
+  'COP',
+  'refrigerant',
+  'medium_sink',
+  'refrigerant_type',
+  'hp_level',
+  'Q_demand_total',
+  'source_limited',
+  'demand_limited',
+  'theoretical',
+] as const;
+
+export function leanPoint(p: OptimizedIntegrationPoint): OptimizedIntegrationPoint {
+  const out: Record<string, unknown> = {};
+  for (const k of ECON_FIELDS) if (p[k] !== undefined) out[k] = p[k];
+  return out as unknown as OptimizedIntegrationPoint;
+}
+
+const pointId = (p: OptimizedIntegrationPoint) =>
+  [p.refrigerant, p.medium_sink, p.T_sink, p.T_source, p.Q_demand, p.Q_source, p.COP].join('|');
+
+/** The size curve's pumps as the page has them (all fields), so a click on
+ *  the curve selects the same object the optimization chart would. */
+export function withFullPoints(
+  data: EconNumbers,
+  points: OptimizedIntegrationPoint[]
+): EconNumbers {
+  if (!data.size) return data;
+  const byId = new Map(points.map((p) => [pointId(p), p]));
+  const full = (p: OptimizedIntegrationPoint) => byId.get(pointId(p)) ?? p;
+  return {
+    ...data,
+    size: {
+      ...data.size,
+      sizes: data.size.sizes.map((s) => ({ ...s, point: full(s.point) })),
+      optimum: data.size.optimum && { ...data.size.optimum, point: full(data.size.optimum.point) },
+    },
+  };
 }
 
 export async function runStatusQuo(req: StatusQuoRequest): Promise<StatusQuoResult> {

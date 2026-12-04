@@ -106,19 +106,30 @@ def run_hpi_optimization(request: HPIOptimizationRequest | PinchResult) -> HPIOp
     else:
         alternatives = _two_temperature_alternatives(alternatives, pinch, search, scale)
 
-    def extra_temps(alt, t_src, t_snk):
-        # The two inlet temperatures at this point: toward the pinch, capped at
+    def fill_inlets(pending):
+        # The two inlet temperatures of each point: toward the pinch, capped at
         # the data's largest spread. The 4-temperature model reads them; for the
-        # 2-temperature model they only describe the pump (the drawing shows them).
-        if alt.get("four_t"):
-            src_in, snk_in = alt["inlets_fn"]([t_src + gs], [t_snk - gk])
-        elif not alt.get("theoretical") and alt.get("refrigerant_type") != "Custom formula":
-            e = inputs([t_src + gs], [t_snk - gk])
-            src_in, snk_in = capped_inlets(alt["medium_sink"], e["source_out"], e["source_in"],
-                                           e["sink_out"], e["sink_in"])
-        else:
-            return {}
-        return {"T_vorlauf_quelle": float(src_in[0]), "T_ruecklauf_senke": float(snk_in[0])}
+        # 2-temperature model they only describe the pump (the drawing shows
+        # them). Worked out per heat pump for all its points at once: the
+        # functions are element-wise, so each value is the one a single call
+        # gives, at a fraction of the cost.
+        by_alt = {}
+        for pt, alt, t_src, t_snk in pending:
+            by_alt.setdefault(id(alt), (alt, []))[1].append((pt, t_src, t_snk))
+        for alt, items in by_alt.values():
+            src = [t_src + gs for _, t_src, _ in items]
+            snk = [t_snk - gk for _, _, t_snk in items]
+            if alt.get("four_t"):
+                src_in, snk_in = alt["inlets_fn"](src, snk)
+            elif not alt.get("theoretical") and alt.get("refrigerant_type") != "Custom formula":
+                e = inputs(src, snk)
+                src_in, snk_in = capped_inlets(alt["medium_sink"], e["source_out"], e["source_in"],
+                                               e["sink_out"], e["sink_in"])
+            else:
+                continue
+            for (pt, _, _), a, b in zip(items, src_in, snk_in):
+                pt.T_vorlauf_quelle = float(a)
+                pt.T_ruecklauf_senke = float(b)
 
     # The technology archetypes ride through the same grid as the trained
     # refrigerants so both end up in one table and one chart.
@@ -214,6 +225,7 @@ def run_hpi_optimization(request: HPIOptimizationRequest | PinchResult) -> HPIOp
     q_demand_cols = q_demand_flat.reshape(grid_shape)
 
     feasible_points = []
+    pending_inlets = []
     custom_work = 0.0
     custom_weights = _network_weights(custom_model)
 
@@ -340,9 +352,9 @@ def run_hpi_optimization(request: HPIOptimizationRequest | PinchResult) -> HPIOp
                     hp_level=alt["hp_level"],
                     theoretical=alt.get("theoretical", False),
                     calculation_details=_calculation_details(alt, t_src_exact + gs, t_snk - gk),
-                    **extra_temps(alt, t_src_exact, t_snk),
                 )
                 feasible_points.append(pt)
+                pending_inlets.append((pt, alt, t_src_exact, t_snk))
                 found_full = True
                 diag.accepted_full += 1
 
@@ -399,13 +411,15 @@ def run_hpi_optimization(request: HPIOptimizationRequest | PinchResult) -> HPIOp
                 calculation_details=_calculation_details(
                     alt, float(t_src_valid[idx]) + gs, t_snk - gk
                 ),
-                **extra_temps(alt, float(t_src_valid[idx]), t_snk),
             )
             feasible_points.append(pt)
+            pending_inlets.append((pt, alt, float(t_src_valid[idx]), t_snk))
             if limited:
                 diag.accepted_source_limited += 1
             else:
                 diag.accepted_demand_limited += 1
+
+    fill_inlets(pending_inlets)
 
     # The default pump, the one the chart boxes and economics prices when
     # nothing is clicked: a real machine on both profiles (archetypes are

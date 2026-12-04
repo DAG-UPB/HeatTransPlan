@@ -7,6 +7,18 @@ What changed in the app, when, and where the idea came from. Newest first. Branc
 - **Site visit**: notes from the on-site meeting with the industry partners (incl. the EUS wish list and Reinhard's points).
 - **SPH**: comparison with the heat pump producer's data and project decks.
 
+## 2026-12-04 — app_optimization (speed, no change in results)
+
+| Change | Before → after (example 1, 1,602 heat pumps) |
+|---|---|
+| COP model evaluated without sklearn's per-call checks (`FastPipeline`, bit-identical to `model.predict`); inlet temperatures computed per heat pump in one batch | heat pump optimization 366 → 150 ms |
+| NPV-only path for size curve, heatmap and impact bars (`NpvOnly`, bit-identical to `evaluate`) | economic analysis 230 → 72 ms |
+| Economics request: only the fields the analysis reads, gzip-packed (backend unpacks, capped at 50 MB) | request 874 kB → 58 kB (largest case 2.5 MB → 178 kB) |
+| The same optimization / economics request again is answered from the browser (no server storage) | 0 ms on return to the page |
+| Pinch chart: the curves are redrawn only when their inputs change (`datarevision`), not on every mouse move | smoother hover |
+
+Checked before the merge: 558 responses (pinch, 288 optimizations over 9 projects incl. every mode and connection case, 252 economic analyses) captured on the old code and on the new — **0 differences in any number**; all 252 economic analyses replayed in the new request format — 0 differences. Source: User ("die Berechnungen brauchen sehr lange", site visit).
+
 ## 2026-12-04
 
 | Change | Source |
@@ -54,4 +66,4 @@ What changed in the app, when, and where the idea came from. Newest first. Branc
 
 ## Open (from the site visit, not done yet)
 
-Flash steam; material data (glycol, thermal oil, humid air → cp and density); ΔT contribution per medium; showing why heat pump points are missing; winter/summer cases; economics speed; smaller text and map labels on small screens; heat source location on the map.
+Flash steam; material data (glycol, thermal oil, humid air → cp and density); ΔT contribution per medium; showing why heat pump points are missing; winter/summer cases; smaller text and map labels on small screens; heat source location on the map.

@@ -110,6 +110,7 @@ There is no login: the app is public, so each layer has to hold on its own. API 
 | **API keys** | Anonymous scripts and agents with no limit of their own, and one misused key spoiling it for everyone. With `API_KEY_SECRET` set, every `/api` route and `/mcp` wants a key; anybody gets one at once (`POST /api/keys`, 5 an hour per address), the page a 24-hour token of its own. Keys are signed (HMAC-SHA256), so the server stores none and no record of who got one. Blocking one key: its id in `API_KEY_BLOCKLIST`. All of them: a new `API_KEY_SECRET`. | `backend/app/api_keys.py` |
 | **Requests per key** | One client flooding the server; guessing Connect AI codes (after 30 wrong codes in 10 minutes the live endpoints refuse that address for a while). Counted per key, per address where no key is needed. Limits per minute: agents 120, reports 20, COP training 10, address search 30, everything else 1200. | `backend/app/rate_limit.py` |
 | **Upload size** | Requests over 50 MB. | `Caddyfile` |
+| **Packed requests** | A body sent gzip-compressed (the economic analysis does, see below) is unpacked before any route reads it, at most 50 MB unpacked, so a small packed body cannot grow past the limit above; one that is not valid gzip gets 400. | `backend/app/gzip_request.py` |
 | **Browser protections** | Framing by other sites, plugins, form tricks; HTTPS only, once on a domain. No script policy on purpose: maps, charts and docs load from several sites. | `Caddyfile` |
 | **Text, never markup** | A name or note like `<script>` running when someone opens a report. | `backend/app/services/report/` |
 | **Data leaves** | A site's process data staying on the server: the server keeps no projects at all. The page holds the only copy; the AI reads and edits it through commands the page runs. A file the AI hands out (CSV, project, report) stays in memory until its one-time link is used, at most 10 minutes. | `backend/app/services/live.py` (the relay), `mcp_server/heattransplan_mcp/files.py` (the download links) |
@@ -162,3 +163,10 @@ The same repository runs on a laptop and on a server; what differs is in a `.env
 | `COP_TRAINING_ENABLED` | `1` | `0` switches the COP training module off |
 
 Start, or update after a change: `docker compose up -d --build`.
+
+## Request sizes and speed
+
+The economic analysis sends every heat pump the optimization found, so its size curve can run over all of them. The page sends each with only the fields the analysis reads (the COP's explanation text and the inlet temperatures stay on the page and are put back into the answer) and packs the JSON with gzip (`frontend/src/api/compress.ts`; browsers without `CompressionStream` send plain JSON). On example 1 (1,602 heat pumps) the request went from 874 kB to 58 kB, on the largest case from 2.5 MB to 178 kB. Answers are compressed by Caddy (`encode`).
+
+The page keeps the last few answers of the optimization and of the economic analysis by their exact request, in the browser only: the same request again (back on the page after visiting another) is answered without a round trip. Nothing is stored on the server.
+

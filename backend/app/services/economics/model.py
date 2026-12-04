@@ -20,6 +20,7 @@ from app.services.economics.formulas import (
     EconInputs,
     EconReference,
     EconVariant,
+    NpvOnly,
     break_even_el_price,
     evaluate,
     reference_cost,
@@ -275,7 +276,8 @@ def _npv_at(core: Dict[str, Any], form: Dict[str, float], values: Dict[str, floa
     inp, variant = core["inp"], core["variants"][0]
     for var, x in values.items():
         inp, variant = SENS_VARS[var]["apply"](inp, variant, x, form, core)
-    return evaluate(inp, core["refSys"], variant, with_irr=False)["npv"]
+    # evaluate(...)["npv"], bit for bit, without the rest of evaluate.
+    return NpvOnly(inp, core["refSys"]).npv(variant)
 
 
 def sensitivity(
@@ -358,12 +360,12 @@ def _best_per_size(core: Dict[str, Any], pool: Sequence[OptimizedIntegrationPoin
     "the best of that size" and pull the line down to a loss that no sensible
     choice of pump makes."""
     inp, ref_sys, capex_of = core["inp"], core["refSys"], core["capexOf"]
+    # evaluate(...)["npv"] for each pump, bit for bit, at a tenth of the cost.
+    fast = NpvOnly(inp, ref_sys)
     size_best: Dict[int, Dict[str, Any]] = {}
     on_profile = [p for p in pool if not p.source_limited and not p.demand_limited]
     for p in on_profile or pool:
-        npv = evaluate(
-            inp, ref_sys, EconVariant(Q=p.Q_demand, Qsrc=p.Q_source, cop=p.COP, capex=capex_of(p)), with_irr=False
-        )["npv"]
+        npv = fast.npv(EconVariant(Q=p.Q_demand, Qsrc=p.Q_source, cop=p.COP, capex=capex_of(p)))
         bucket = js_round((100 * p.Q_demand) / ref_sys.Q)
         cur = size_best.get(bucket)
         if cur is None or npv > cur["npv"]:

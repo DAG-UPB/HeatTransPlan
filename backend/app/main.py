@@ -11,6 +11,7 @@ from app.routers import processes, analysis, io_routes, assets, live
 from app.services import activity_log, cop_training, usage
 from app import api_keys
 from app.rate_limit import RateLimit
+from app.gzip_request import GzipRequest
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field
 
@@ -91,6 +92,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Bodies the page sends gzip-compressed are unpacked before anything reads
+# them (app/gzip_request.py); outermost, so every layer sees plain JSON.
+app.add_middleware(GzipRequest)
 
 # ApiKeyCheck above does the checking for every route; this only shows the
 # key (an Authorize button) in the API's own documentation at /api/docs.

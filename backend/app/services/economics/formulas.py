@@ -113,6 +113,10 @@ class _Flows:
     elCool: float
     co2: float
     cost: Callable[[int], float]
+    # The year-independent part of cost (maintenance, operation, capacity
+    # charge) and the operating funding per year while it is paid.
+    fixed: float = 0.0
+    op_funding: float = 0.0
 
 
 def _flows(inp: EconInputs, ref: EconReference, v: Optional[EconVariant]) -> _Flows:
@@ -153,6 +157,8 @@ def _flows(inp: EconInputs, ref: EconReference, v: Optional[EconVariant]) -> _Fl
             + (el + el_cool) * (inp.co2El if inp.co2eEl is None else inp.co2eEl)
         ) / 1000,
         cost=cost,
+        fixed=fixed,
+        op_funding=inp.opFunding * v.Q * inp.hours if v else 0,
     )
 
 
@@ -195,6 +201,42 @@ def npv_at(inp: EconInputs, ref: EconReference, v: EconVariant, i: float) -> flo
         reinvest = (inp.reinvestShare * v.capex if t == inp.reinvestYear else 0) + _replacement(inp, v.capex, t)
         npv += (r.cost(t) - h.cost(t) - reinvest) / (1 + i) ** t
     return npv + residual_value(inp, v.capex) / (1 + i) ** inp.T
+
+
+class NpvOnly:
+    """The net present value alone, for many heat pumps under one set of
+    inputs: what evaluate(...)["npv"] gives, bit for bit (the same operations
+    in the same order; tests/test_economics.py holds them equal), without the
+    payback search up to 40 years, the LCOH and the rest. The reference's
+    yearly cost, the prices and the discount factors are worked out once."""
+
+    def __init__(self, inp: EconInputs, ref: EconReference):
+        self.inp, self.ref = inp, ref
+        r = _flows(inp, ref, None)
+        # evaluate appends to its curve while t <= T; the NPV is the last of those.
+        self.years = [t for t in range(1, int(max(inp.T, PAYBACK_HORIZON)) + 1) if t <= inp.T]
+        self.r_cost = {t: r.cost(t) for t in self.years}
+        self.fuel_p = {t: fuel_price(inp, t) for t in self.years}
+        self.el_p = {t: el_price(inp, t) for t in self.years}
+        self.rate = {t: (1 + inp.i) ** t for t in self.years}
+        self.rate_T = (1 + inp.i) ** inp.T
+
+    def npv(self, v: EconVariant) -> float:
+        inp = self.inp
+        h = _flows(inp, self.ref, v)
+        net_invest = (1 - inp.funding) * v.capex - inp.boilerInvest * v.Q
+        npv = -net_invest
+        for t in self.years:
+            # h.cost(t), written out with the year's prices looked up.
+            cost = (
+                h.fuel * self.fuel_p[t]
+                + (h.el + h.elCool) * self.el_p[t]
+                + h.fixed
+                - (h.op_funding if t <= inp.opFundingYears else 0)
+            )
+            reinvest = (inp.reinvestShare * v.capex if t == inp.reinvestYear else 0) + _replacement(inp, v.capex, t)
+            npv += (self.r_cost[t] - cost - reinvest) / self.rate[t]
+        return npv + residual_value(inp, v.capex) / self.rate_T
 
 
 def _internal_rate(inp: EconInputs, ref: EconReference, v: EconVariant) -> Optional[float]:

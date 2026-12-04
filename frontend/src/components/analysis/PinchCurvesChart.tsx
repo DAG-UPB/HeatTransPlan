@@ -17,6 +17,15 @@ import { hAtT, shiftedRange, tempUnderMouse, usePinchLink } from '../../store/pi
 import { useProjectStore } from '../../store/projectStore';
 import { chartStreams } from '../../utils/streamUtils';
 
+// A number per object, for dataRevision: the same object, the same number.
+const objIds = new WeakMap<object, number>();
+let nextObjId = 0;
+function idOf(o: object | null | undefined): number {
+  if (!o) return 0;
+  let id = objIds.get(o);
+  if (id === undefined) objIds.set(o, (id = ++nextObjId));
+  return id;
+}
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 const LINKED = ['surplus', 'deficit', 'recovery'];
@@ -28,7 +37,7 @@ const LABEL_INK: Record<string, string> = {
 };
 
 export default function PinchCurvesChart() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const pinchResult = useAnalysisStore((s) => s.pinchResult);
   const showShifted = useAnalysisStore((s) => s.showShifted);
   // Share of the maximum heat recovery credited. At 0 the heat pump works on
@@ -372,6 +381,24 @@ export default function PinchCurvesChart() {
     };
   });
 
+  // Which inputs the curves are drawn from. Plotly redraws the curves when
+  // this changes and otherwise only the layout (the hovered temperature's
+  // line, every mouse move); without it, it recalculated every curve on
+  // every move. Everything the traces above read must be in here.
+  const dataRevision = [
+    idOf(pinchResult),
+    showShifted,
+    recoveryPct,
+    explain,
+    idOf(hidden),
+    region ?? '',
+    idOf(stream),
+    isDark,
+    idOf(processes),
+    idOf(selection),
+    i18n.language,
+  ].join('|');
+
   // ---- The hovered temperature, kept on the shifted scale. With shifted
   // temperatures it is one line through both plots; with real ones the hot
   // curve sits ΔTmin/2 above it and the cold curve ΔTmin/2 below, so the left
@@ -446,6 +473,7 @@ export default function PinchCurvesChart() {
   const pinchInk = isDark ? '#A855F7' : '#7C3AED';
 
   const layout: any = {
+    datarevision: dataRevision,
     height: 600,
     separators: ',.',
     paper_bgcolor: 'rgba(0,0,0,0)',

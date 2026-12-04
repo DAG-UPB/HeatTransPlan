@@ -433,3 +433,48 @@ def test_the_pump_clicked_last_is_analysed():
     for first, then in ((big, small), (small, big)):
         out = economics(case["form"], case["refType"], group(first.T_sink) + group(then.T_sink), OPT, None)
         assert out["core"]["pump"] == best(then.T_sink)
+
+
+def test_the_npv_only_path_is_bit_identical_to_evaluate():
+    """NpvOnly (size curve, heatmap, impact bars) gives exactly
+    evaluate(...)["npv"] over many random inputs and pumps, incl. funding,
+    replacements, reinvestment, operating funding, cooling and zero interest."""
+    import random
+
+    from app.services.economics.formulas import NpvOnly
+
+    rnd = random.Random(7)
+    for k in range(400):
+        inp = _r(
+            INP,
+            hours=rnd.choice([1, 2000, 5800, 8760]),
+            eta=rnd.uniform(0.8, 1.0),
+            hsHi=rnd.choice([1, 1.11]),
+            co2Priced=rnd.random() < 0.5,
+            co2Price=rnd.uniform(0, 200),
+            rCo2=rnd.uniform(-0.02, 0.08),
+            co2ElPriced=rnd.random() < 0.3,
+            i=rnd.choice([0.0, 0.02, 0.06, 0.12]),
+            T=rnd.choice([1, 5, 15, 20, 25, 30, 45]),
+            fMaint=rnd.uniform(0, 0.05),
+            opHours=rnd.uniform(0, 300),
+            wage=rnd.uniform(0, 80),
+            funding=rnd.choice([0, 0.4, 0.9]),
+            pDemand=rnd.uniform(0, 100),
+            coolShare=rnd.uniform(0, 1),
+            eer=rnd.choice([0, 3, 4]),
+            reinvestShare=rnd.uniform(0, 0.3),
+            reinvestYear=rnd.choice([5, 10, 30]),
+            life=rnd.choice([0, 10, 15, 20]),
+            rInv=rnd.uniform(0, 0.03),
+            boilerInvest=rnd.uniform(0, 150),
+            fMaintRef=rnd.uniform(0, 0.03),
+            opFunding=rnd.uniform(0, 0.05),
+            opFundingYears=rnd.choice([0, 5, 10]),
+        )
+        ref = EconReference(Q=rnd.uniform(100, 5000), Qsrc=rnd.uniform(0, 4000))
+        fast = NpvOnly(inp, ref)
+        for _ in range(5):
+            v = EconVariant(Q=rnd.uniform(1, 5000), Qsrc=rnd.uniform(0, 4000),
+                            cop=rnd.choice([1.01, 1.5, 3.2, 6.0]), capex=rnd.uniform(0, 5e6))
+            assert fast.npv(v) == evaluate(inp, ref, v, with_irr=False)["npv"], (k, inp, ref, v)
