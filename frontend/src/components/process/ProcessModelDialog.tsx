@@ -280,10 +280,10 @@ export default function ProcessModelDialog({ onClose, onAdd }: Props) {
                         <th />
                         <th>{t('process_model.stream')}</th>
                         <th>{t('process_model.kind')}</th>
-                        <th className="pm-num">T ein [°C]</th>
-                        <th className="pm-num">T aus [°C]</th>
+                        <th className="pm-num">{t('stream_selector.col_tin')}</th>
+                        <th className="pm-num">{t('stream_selector.col_tout')}</th>
                         <th className="pm-num">CP [kW/K]</th>
-                        <th className="pm-num">Q [kW]</th>
+                        <th className="pm-num">{t('stream_selector.col_Q')}</th>
                       </tr>
                     </thead>
                     <tbody>
