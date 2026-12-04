@@ -73,10 +73,6 @@ export default function StreamEditor({ id, stream, onChange, onDelete }: Props) 
   const varLabel = (v: string) => SYMBOL[v] ?? t(`stream.vars.${v}`, v);
   const varHelp = (v: string) => t(`stream.var_help.${v}`, { defaultValue: '' }) || undefined;
 
-  const displayVars = stream.display_vars?.length
-    ? stream.display_vars
-    : DEFAULT_VARS[stream.type] || DEFAULT_VARS.product;
-
   const update = (partial: Partial<Stream>) => {
     onChange({ ...stream, ...partial });
   };
@@ -134,6 +130,18 @@ export default function StreamEditor({ id, stream, onChange, onDelete }: Props) 
 
     return '';
   };
+
+  // The fields shown: as chosen; never chosen, the type's defaults plus every
+  // field that holds a value, so a stream entered another way (e.g. steam
+  // with T in, T out and cp from before steam took its pressure) shows all
+  // of its data.
+  const displayVars = stream.display_vars?.length
+    ? stream.display_vars
+    : ALL_VARS.filter(
+        (v) =>
+          (DEFAULT_VARS[stream.type] || DEFAULT_VARS.product).includes(v) ||
+          getStreamValue(v).trim() !== ''
+      );
 
   return (
     <div className="se-card" id={id}>
@@ -271,7 +279,8 @@ function SteamNote({ stream }: { stream: Stream }) {
   if (!info.steam)
     return (
       <div className="se-steam-note">
-        {t('stream.steam.need')} {tableButton}
+        {/* Complete without a pressure (T in, T out, cp): read as before. */}
+        {t(info.Q !== null ? 'stream.steam.without_pressure' : 'stream.steam.need')} {tableButton}
         {showTable && <SteamTable tSat={null} />}
       </div>
     );

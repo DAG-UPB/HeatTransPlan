@@ -58,7 +58,7 @@ export const TOUR: TourStep[] = [
   { key: 'costs', page: PA, part: 4, late: true },
   { key: 'econ_inputs', page: PA, element: '.econ-assumptions', late: true },
   { key: 'economics', page: PA, element: '.econ-results', late: true },
-  { key: 'scenarios', page: PA, element: '.pa-scenario-bar' },
+  { key: 'scenarios', page: PA, element: '.pa-scenario-menu' },
   { key: 'report', page: PA, element: '.pa-btn-report' },
   { key: 'done', page: PA },
 ];

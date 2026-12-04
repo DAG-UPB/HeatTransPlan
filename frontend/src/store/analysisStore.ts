@@ -16,6 +16,7 @@ import type {
 } from '../types/analysis';
 import type { CustomCopModelSpec } from '../types/copTraining';
 import { newId } from '../utils/id';
+import i18n from '../i18n';
 import type { EconDefaults, Form as EconForm, RefType } from '../components/analysis/econConfig';
 
 interface AnalysisStore {
@@ -301,11 +302,11 @@ export const useAnalysisStore = create<AnalysisStore>((set) => ({
     set((s) => {
       const newState: any = { pinchResult: result };
 
-      // Auto-save "All streams" if it's the first time we get a result and no scenarios exist
+      // The first result starts "Szenario 1" (no scenarios yet)
       if (result && s.scenarios.length === 0 && !s.activeScenarioId) {
         const newScen = {
           id: newId(),
-          name: 'All streams',
+          name: i18n.t('ui.scenario_default', { n: 1 }),
           selectedStreams: { ...s.selectedStreams },
           energyDemands: JSON.parse(JSON.stringify(s.energyDemands)),
           tMin: s.tMin,

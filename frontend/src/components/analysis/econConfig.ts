@@ -2,6 +2,7 @@
  *  fields, and which results go where. */
 
 import type { OptimizedIntegrationPoint } from '../../types/analysis';
+import type { SensVar } from '../../types/economics';
 
 // The inputs, in the order of the form. Their default values and the
 // reference heater presets come from the backend (GET
@@ -191,3 +192,24 @@ export const RED = '#C62828';
 export const GREEN = '#2E7D32';
 // Rows whose cells are coloured by sign.
 export const SIGNED_ROWS = new Set(['saving1', 'energy_saving', 'co2_saving', 'npv', 'irr']);
+
+/** The impact bars' steps of the inputs not in % at the common step v %:
+ *  their own step at 10 % (interest and price changes 1 point, funding 10
+ *  points, period 5 years) scaled with v, so one number moves every bar.
+ *  At 10 % they are the backend's own (SENS_VARS). */
+const ABS_STEP_AT_10: Partial<Record<SensVar, number>> = {
+  i: 1,
+  rFuel: 1,
+  rEl: 1,
+  rCo2: 1,
+  funding: 10,
+  T: 5,
+};
+export function stepsAt(v: number): Partial<Record<SensVar, number>> {
+  const out: Partial<Record<SensVar, number>> = {};
+  for (const [k, base] of Object.entries(ABS_STEP_AT_10) as [SensVar, number][]) {
+    const x = (base * v) / 10;
+    out[k] = k === 'T' ? Math.max(1, Math.round(x)) : Math.round(x * 10) / 10;
+  }
+  return out;
+}

@@ -344,7 +344,8 @@
       "calc_note": "The pinch analysis gets the parts as streams of their own. The phase change is spread over 1 K (CP = ṁ·r / 1 K), since it needs a temperature span. cp of water: 4.19 kJ/(kg·K) when none is entered.",
       "show_table": "Steam table",
       "hide_table": "Hide steam table",
-      "table_note": "Saturated steam: pressure from IAPWS-IF97, heat of vaporisation r from the steam table. Between rows the app interpolates linearly; the rows around this stream's T_s are marked."
+      "table_note": "Saturated steam: pressure from IAPWS-IF97, heat of vaporisation r from the steam table. Between rows the app interpolates linearly; the rows around this stream's T_s are marked.",
+      "without_pressure": "Without a pressure it is worked out from T in, T out and cp. With the pressure the app uses saturated steam (heat of vaporisation)."
     }
   },
   "energy_demands": {
@@ -969,11 +970,11 @@
     "impact": {
       "block": "Which inputs matter most",
       "title": "Change of the net present value when one input rises<br>(as entered: {{npv}} €)",
-      "explain": "Each input raised on its own, by the step beside its bar: prices, CO₂ price, machine price, full-load hours and COP in % (set for all at once above), interest and price changes in percentage points, funding in points, the period in years. All other inputs as entered. Green: the heat pump gains; red: it loses. Longest bar on top.",
+      "explain": "Each input raised on its own, by the step beside its bar. The step above sets them all at once: prices, CO₂ price, machine price, full-load hours and COP by that percentage; interest and price changes (at 10 %: 1 percentage point), funding (10 points) and the period (5 years) grow in the same proportion. Beside each bar the step can be changed on its own. All other inputs as entered. Green: the heat pump gains; red: it loses. Longest bar on top.",
       "step_rel": "(+{{n}} %)",
       "step_pts": "(+{{n}} pts)",
       "step_years": "(+{{n}} years)",
-      "step_input": "Step for all prices, machine price, hours and COP at once:",
+      "step_input": "Step for all inputs at once:",
       "axis": "Change in net present value [{{unit}}]",
       "better": "better for the heat pump",
       "worse": "worse for the heat pump",
@@ -1559,5 +1560,16 @@
     "title": "Choose process streams",
     "close": "Close",
     "note": "Every change reruns the pinch analysis, the heat pump and the economics right away. Esc or a click beside it closes."
+  },
+  "scenario_menu": {
+    "hint": "Scenarios: switch, rename, delete, or save the current state as a new one",
+    "none": "no scenario",
+    "title": "Scenarios",
+    "empty": "No scenarios yet.",
+    "load": "Load this scenario",
+    "rename": "Rename",
+    "delete": "Delete",
+    "save": "Save as new",
+    "save_hint": "Saves the current stream selection, ΔTmin and the chosen heat pump as a scenario of its own."
   }
 }
