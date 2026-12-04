@@ -1562,14 +1562,9 @@
     "note": "Every change reruns the pinch analysis, the heat pump and the economics right away. Esc or a click beside it closes."
   },
   "scenario_menu": {
-    "hint": "Scenarios: switch, rename, delete, or save the current state as a new one",
-    "none": "no scenario",
     "title": "Scenarios",
-    "empty": "No scenarios yet.",
-    "load": "Load this scenario",
     "rename": "Rename",
     "delete": "Delete",
-    "save": "Save as new",
-    "save_hint": "Saves the current stream selection, ΔTmin and the chosen heat pump as a scenario of its own."
+    "add": "Save the current state as a new scenario (double-click a scenario to rename it)"
   }
 }

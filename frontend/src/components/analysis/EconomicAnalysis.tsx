@@ -14,8 +14,6 @@ import ChartHelpButton from '../ui/ChartHelpButton';
 import Part from '../ui/Part';
 import { buildEconomics } from './econModel';
 import DeferredNumberInput from '../ui/DeferredNumberInput';
-import StreamDrawer from './StreamDrawer';
-import ScenarioMenu from './ScenarioMenu';
 import { IMPACT_MARGIN, SENS_UNIT, impactStepUnit, sensLabels } from './econCharts';
 import { stepsAt } from './econConfig';
 import { SENS_VARS, type SensBase, type SensVar } from '../../types/economics';
@@ -398,8 +396,6 @@ function EconomicAnalysisInputs({ defaults }: { defaults: EconDefaults }) {
           </>
         }
       />
-      <ScenarioMenu />
-      <StreamDrawer />
       <button
         type="button"
         className="econ-reset"

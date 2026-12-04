@@ -313,7 +313,12 @@ export default function PotentialAnalysisPage() {
       <div className="pa-header-row">
         <h1 className="pa-title">{t('analysis.title')}</h1>
 
-        {/* The scenarios are in the bars of the parts below (ScenarioMenu). */}
+        {/* Always in reach (the header stays at the top): the scenario in use
+            and the stream selection, both open from here. */}
+        <div className="pa-header-tools">
+          <ScenarioMenu />
+          <StreamDrawer />
+        </div>
         <div className="pa-header-actions">
           <button className="btn btn-sm" onClick={handleSaveProject} title={t('ui.save_json')}>
             <Save size={14} /> {t('analysis.buttons.save')}
@@ -354,7 +359,6 @@ export default function PotentialAnalysisPage() {
         input={t('analysis.parts.integration_in')}
         actions={
           <>
-            <ScenarioMenu />
             <ResetButton
               hint={t('analysis.controls.reset_pinch_hint')}
               onClick={() => {
@@ -544,8 +548,6 @@ export default function PotentialAnalysisPage() {
                     </>
                   }
                 />
-                <ScenarioMenu />
-                <StreamDrawer />
                 <ResetButton
                   hint={t('analysis.controls.reset_hpi_hint')}
                   onClick={() => {
