@@ -14,6 +14,10 @@ import { atRecoveryShare } from './recoveryShare';
 import { formatDe } from '../../utils/numberFormat';
 import { COLD, HOT } from '../../utils/streamColors';
 import { hAtT, shiftedRange, tempUnderMouse, usePinchLink } from '../../store/pinchLinkStore';
+import { useProjectStore } from '../../store/projectStore';
+import { chartStreams } from '../../utils/streamUtils';
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 const LINKED = ['surplus', 'deficit', 'recovery'];
 // Darker text versions of the band colours, for the labels on the chart.
@@ -37,6 +41,8 @@ export default function PinchCurvesChart() {
   // does not take the highlight away.
   const onPinch = useRef(false);
   const { hoverT, region, hidden, stream, explain, setHoverT, setRegion, toggle } = usePinchLink();
+  const processes = useProjectStore((s) => s.state.processes);
+  const selection = useAnalysisStore((s) => s.selectedStreams);
 
   if (!pinchResult) return null;
 
@@ -63,6 +69,54 @@ export default function PinchCurvesChart() {
   // flows through the pinch. At 0 % the two curves no longer overlap.
   const d = atRecoveryShare(pinchResult, recoveryPct).unrecovered;
   const diagram = d ? { ...base, cold: { ...base.cold, H: base.cold.H.map((h) => h + d) } } : base;
+  // What a point stands for, for its hover: the streams running through its
+  // temperature, and whether one of them begins or ends there. A point where
+  // none of its curve's streams begins or ends is an in-between point: its
+  // temperature comes from the other curve (ΔTmin apart), since both curves
+  // are cut at the same temperature intervals.
+  const streams = chartStreams(processes, selection);
+  const medium = (m: string) => t(`stream.types.${m}`, m);
+  const pointInfo = (T: number, side: 'Hot' | 'Cold' | 'both', shifted: boolean) => {
+    const eps = 0.05;
+    const span = streams
+      .filter((s) => side === 'both' || s.type === side)
+      .map((s) => {
+        const k = shifted ? (s.type === 'Hot' ? -half : half) : 0;
+        const lo = Math.min(s.Tin, s.Tout) + k;
+        const hi = Math.max(s.Tin, s.Tout) + k;
+        return { s, lo, hi, end: Math.abs(lo - T) < eps || Math.abs(hi - T) < eps };
+      })
+      .filter((x) => x.lo - eps <= T && T <= x.hi + eps);
+    const own = span.some((x) => x.end);
+    const lines = span
+      .slice(0, 8)
+      .map(
+        ({ s, end }) =>
+          `${end ? '◆' : '•'} ${esc(s.name)} (${medium(s.medium)}) ${formatDe(s.Tin, 1)} → ${formatDe(s.Tout, 1)} °C, CP ${formatDe(s.CP, 2)} kW/K`
+      );
+    if (span.length > 8) lines.push(t('analysis.charts.pt_more', { n: span.length - 8 }));
+    const head = t('analysis.charts.pt_streams');
+    return { own, text: `${head}<br>${lines.join('<br>') || t('analysis.charts.pt_none')}` };
+  };
+  // Only the points where a stream of the curve begins or ends: an
+  // in-between point (a temperature of the other curve) lies on a straight
+  // stretch, so leaving it out does not change the line.
+  const curve = (c: { H: number[]; T: number[] }, side: 'Hot' | 'Cold', color: string) => {
+    const keep = c.T.map(
+      (T, i) => i === 0 || i === c.T.length - 1 || pointInfo(T, side, showShifted).own
+    );
+    const T = c.T.filter((_, i) => keep[i]);
+    return {
+      x: c.H.filter((_, i) => keep[i]),
+      y: T,
+      customdata: T.map((v) => pointInfo(v, side, showShifted).text),
+      marker: { size: 6, color },
+      hovertemplate: `<b>%{y:.1f} °C · %{x:.1f} kW</b><br>%{customdata}<extra></extra>`,
+    };
+  };
+  const hotPts = curve(diagram.hot, 'Hot', HOT);
+  const coldPts = curve(diagram.cold, 'Cold', COLD);
+
   const left: any[] = [
     // The explanations switch takes every marking off, leaving the curves.
     ...(!explain
@@ -73,24 +127,20 @@ export default function PinchCurvesChart() {
           deficit: t('analysis.charts.cc_deficit'),
         })),
     {
-      x: diagram.hot.H,
-      y: diagram.hot.T,
       mode: 'lines+markers',
       name: t('analysis.charts.heat_sources'),
       meta: 'hot',
       legendrank: 1,
       line: { color: HOT, width: 2 },
-      marker: { size: 6 },
+      ...hotPts,
     },
     {
-      x: diagram.cold.H,
-      y: diagram.cold.T,
       mode: 'lines+markers',
       name: t('analysis.charts.heat_sinks'),
       meta: 'cold',
       legendrank: 2,
       line: { color: COLD, width: 2 },
-      marker: { size: 6 },
+      ...coldPts,
     },
   ];
 
@@ -142,7 +192,10 @@ export default function PinchCurvesChart() {
       // Every segment of a colour shares the key, so its legend entry hides them all.
       meta: keyed ? `gcc_${keyed}` : undefined,
       legendrank: 3,
-      hovertemplate: `T: %{y:.1f}°C<br>ΔH: %{x:.1f} kW<extra></extra>`,
+      // Every point of the GCC is a temperature where some stream, hot or
+      // cold, begins or ends (shifted temperatures).
+      customdata: [gccT[i], gccT[i + 1]].map((T) => pointInfo(T, 'both', true).text),
+      hovertemplate: `<b>%{y:.1f} °C · ΔH %{x:.1f} kW</b><br>%{customdata}<extra></extra>`,
     });
   }
 
@@ -158,8 +211,7 @@ export default function PinchCurvesChart() {
       line: { width: 0 },
       mode: 'lines',
       name: `${t('analysis.charts.gcc_pocket')}: ${kw(pockets.heat)}`,
-      hoveron: 'fills',
-      hoverinfo: 'name',
+      hoverinfo: 'skip',
       meta: 'pockets',
       legendrank: 4,
     });
@@ -247,7 +299,7 @@ export default function PinchCurvesChart() {
           mode: 'lines',
           line: { color, width: 10 },
           name: `${name}: ${kw(Math.abs(h))}`,
-          hoverinfo: 'name',
+          hoverinfo: 'skip',
           showlegend: false,
           meta,
         });
@@ -315,7 +367,7 @@ export default function PinchCurvesChart() {
       visible: hidden[tr.meta] ? 'legendonly' : true,
       ...(lit && tr.fill ? { fillcolor: tr.fillcolor.replace(/[\d.]+\)$/, '0.35)') } : {}),
       ...(lit && !tr.fill && tr.line?.width === 10
-        ? { line: { ...tr.line, width: 16, color: tr.line.color.replace('0.4)', '0.8)') } }
+        ? { line: { ...tr.line, color: tr.line.color.replace('0.4)', '0.8)') } }
         : {}),
     };
   });
@@ -438,7 +490,7 @@ export default function PinchCurvesChart() {
         x1: 1,
         y0: pinchResult.pinch_temperature,
         y1: pinchResult.pinch_temperature,
-        line: { dash: 'dash', color: pinchInk, width: region === 'pinch' ? 3 : 1.5 },
+        line: { dash: 'dash', color: pinchInk, width: 1.5 },
       },
       // The arrow from one title to the other: the GCC is what the composite
       // curves leave over. Its head is the annotation below.
@@ -536,7 +588,7 @@ export default function PinchCurvesChart() {
         yanchor: 'bottom',
         showarrow: false,
         text: `${t('analysis.charts.pinch')}${pinchResult.pinch_temperature.toFixed(1)} °C`,
-        font: { size: region === 'pinch' ? 13 : 11, color: pinchInk },
+        font: { size: 11, color: pinchInk },
         bgcolor: isDark ? 'rgba(15,23,42,0.85)' : 'rgba(255,255,255,0.85)',
       },
       ...labels,
@@ -579,6 +631,8 @@ export default function PinchCurvesChart() {
             </p>
             <p>{t('optimization.desc_cc_chart_p2')}</p>
             <p>{t('optimization.desc_cc_chart_p3')}</p>
+            <p>{t('optimization.desc_cc_points')}</p>
+            <p>{t('optimization.desc_cc_shifted')}</p>
             <p>
               {t('optimization.desc_gcc_chart_p1a')}
               <strong>{t('optimization.desc_gcc_chart_p1b')}</strong>
@@ -586,6 +640,8 @@ export default function PinchCurvesChart() {
             </p>
             <p>{t('optimization.desc_gcc_chart_p2')}</p>
             <p>{t('optimization.desc_gcc_chart_p3')}</p>
+            <p>{t('optimization.desc_gcc_points')}</p>
+            <p>{t('optimization.desc_hover')}</p>
           </>
         }
       />

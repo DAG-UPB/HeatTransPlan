@@ -14,6 +14,7 @@ class StreamType(str, Enum):
     steam = "steam"
     air = "air"
     water = "water"
+    thermal_oil = "thermal_oil"
 
 
 class StreamProperties(BaseModel):

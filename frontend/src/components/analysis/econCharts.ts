@@ -193,6 +193,17 @@ export const SENS_UNIT: Record<SensVar, string> = {
   cop: '',
 };
 
+/** The unit large euro amounts are shown in: Mio. € from a million on,
+ *  otherwise Tsd. € (k€ in English), with the digits that keep them short. */
+export function euroScale(t: TFunction, maxAbs: number) {
+  const mio = maxAbs >= 1e6;
+  return {
+    div: mio ? 1e6 : 1e3,
+    unit: t(mio ? 'economics.charts.m_eur' : 'economics.charts.k_eur'),
+    digits: mio ? 1 : 0,
+  };
+}
+
 /** How a sensitivity variable is named and shown: the prices with their CO₂
  *  cost of the base year added (as on the bill and the price chart), the rest
  *  as entered. The values in the data stay the form's, so a click writes back
@@ -314,7 +325,11 @@ export function sensitivityChart(c: ChartCtx): { sens: Fig; sensExplain: string 
   const cellText = ys.map((y) =>
     xs.map((x) => `${xLabel}: ${L.withUnit(xVar, x)}<br>${yLabel}: ${L.withUnit(yVar, y)}`)
   );
-  const npvHover = `%{text}<br>${t('economics.rows.npv')}: %{z:,.0f} €<extra></extra>`;
+  // Cells and colour bar in thousands (Tsd. € / k€), so the numbers fit the
+  // cells; the hover keeps the full euros (customdata).
+  const sc = euroScale(t, Math.max(Math.abs(zMin), Math.abs(zMax)));
+  const zK = z.map((row) => row.map((v) => v / sc.div));
+  const npvHover = `%{text}<br>${t('economics.rows.npv')}: %{customdata:,.0f} €<extra></extra>`;
   const xaxis = {
     title: { text: L.axisTitle(xVar), standoff: 8 },
     side: 'top',
@@ -373,17 +388,18 @@ export function sensitivityChart(c: ChartCtx): { sens: Fig; sensExplain: string 
         type: 'heatmap',
         x: xs,
         y: ys,
-        z,
+        z: zK,
+        customdata: z,
         text: cellText,
-        zmin: zMin,
-        zmax: zMax,
+        zmin: zMin / sc.div,
+        zmax: zMax / sc.div,
         colorscale,
         // Thin gaps in the surface colour draw the cell borders.
         xgap: 1,
         ygap: 1,
-        texttemplate: '%{z:,.0f}',
-        textfont: { size: 10, color: text },
-        colorbar: { title: { text: '€' }, tickformat: ',.0f', thickness: 12 },
+        texttemplate: `%{z:,.${sc.digits}f}`,
+        textfont: { size: 9, color: text },
+        colorbar: { title: { text: sc.unit }, tickformat: `,.${sc.digits}f`, thickness: 12 },
         hovertemplate: npvHover,
         showlegend: false,
       },
@@ -437,53 +453,71 @@ export function sensitivityChart(c: ChartCtx): { sens: Fig; sensExplain: string 
 /** Impact bars: each input raised one step on its own (+10 %, or points and
  *  years), how far the net present value moves. Green helps the heat pump, red
  *  hurts it; the largest change on top. */
+type ImpactBar = NonNullable<EconNumbers['impact']>['bars'][number];
+
+/** The unit of an input's step on the impact bars: % of today's value,
+ *  percentage points, or years (SENS_VARS in the backend). */
+export function impactStepUnit(t: TFunction, v: SensVar, kind?: 'rel' | 'abs'): string {
+  const abs = kind ? kind === 'abs' : ['funding', 'i', 'rFuel', 'rEl', 'rCo2', 'T'].includes(v);
+  return !abs ? '%' : v === 'T' ? t('economics.impact.unit_years') : t('economics.impact.unit_pts');
+}
+
+/** "(+10 %)", "(+1 %-Pkt.)", "(+5 Jahre)": the step a bar used. */
+export function impactStepLabel(t: TFunction, b: ImpactBar, relStep = 10): string {
+  const n =
+    b.step ??
+    (b.var === 'funding' ? 10 : b.var === 'T' ? 5 : impactStepUnit(t, b.var) === '%' ? relStep : 1);
+  const key =
+    impactStepUnit(t, b.var, b.kind) === '%'
+      ? 'step_rel'
+      : b.var === 'T'
+        ? 'step_years'
+        : 'step_pts';
+  return t(`economics.impact.${key}`, { n: formatDe(n) });
+}
+
+/** The impact chart's margins: the page puts each input's name and its step
+ *  box in the left margin, one row per bar (the plot area is split evenly). */
+export const IMPACT_MARGIN = { l: 230, r: 30, t: 64, b: 56 };
+
 export function impactChart(c: ChartCtx): Fig | null {
   const imp = c.n.impact;
   if (!imp || !imp.bars.length) return null;
   const { t, isDark } = c;
   const { text, layout } = chartTheme(isDark);
   const L = sensLabels(c);
-  // The step each input rose by, as SENS_VARS in the backend defines it.
-  const step = (v: SensVar) =>
-    v === 'funding'
-      ? t('economics.impact.step_pts', { n: 10 })
-      : v === 'i' || v === 'rFuel' || v === 'rEl' || v === 'rCo2'
-        ? t('economics.impact.step_pts', { n: 1 })
-        : v === 'T'
-          ? t('economics.impact.step_years', { n: 5 })
-          : t('economics.impact.step_rel', { n: formatDe(imp.relStep ?? 10) });
-  const names = imp.bars.map((b) => `${L.label(b.var)} ${step(b.var)}`);
+  const names = imp.bars.map((b) => `${L.label(b.var)} ${impactStepLabel(t, b, imp.relStep)}`);
   const good = isDark ? '#4ADE80' : '#16A34A';
   const bad = isDark ? '#F87171' : '#DC2626';
+  const sc = euroScale(t, Math.max(...imp.bars.map((b) => Math.abs(b.delta))));
   const kEuro = (x: number) =>
-    `${x > 0 ? '+' : x < 0 ? '−' : '±'}${formatDe(Math.abs(x) / 1000)} k€`;
+    `${x > 0 ? '+' : x < 0 ? '−' : '±'}${formatDe(Math.abs(x) / sc.div, sc.digits + (sc.div === 1e6 ? 1 : 0))} ${sc.unit}`;
   // Room beyond the longest bars for their "+196 k€" labels, so a label left
   // of a red bar does not run into the input names.
-  const deltas = imp.bars.map((b) => b.delta);
+  const deltas = imp.bars.map((b) => b.delta / sc.div);
   const lo = Math.min(0, ...deltas);
   const hi = Math.max(0, ...deltas);
   const pad = 0.2 * (hi - lo || 1);
-  const legend = (color: string, name: string) => ({
-    type: 'scatter',
-    mode: 'markers',
-    x: [null],
-    y: [null],
-    name,
-    marker: { symbol: 'square', size: 12, color },
-    hoverinfo: 'skip',
-  });
+
   return {
     data: [
       {
         type: 'bar',
         orientation: 'h',
         y: names,
-        x: imp.bars.map((b) => b.delta),
+        x: deltas,
         marker: { color: imp.bars.map((b) => (b.delta >= 0 ? good : bad)) },
         text: imp.bars.map((b) => kEuro(b.delta)),
-        textposition: 'outside',
+        // A long bar carries its label inside (white), a short one beside it.
+        textposition: deltas.map((d) =>
+          Math.abs(d) > 0.45 * (hi - lo || 1) ? 'inside' : 'outside'
+        ),
+        insidetextanchor: 'middle',
         cliponaxis: false,
-        textfont: { size: 11, color: text },
+        textfont: {
+          size: 11,
+          color: deltas.map((d) => (Math.abs(d) > 0.45 * (hi - lo || 1) ? '#FFFFFF' : text)),
+        },
         customdata: imp.bars.map((b) => [
           L.withUnit(b.var, b.today),
           L.withUnit(b.var, b.hi),
@@ -492,24 +526,26 @@ export function impactChart(c: ChartCtx): Fig | null {
         hovertemplate: `<b>%{y}</b><br>%{customdata[0]} → %{customdata[1]}<br>${t('economics.rows.npv')}: %{customdata[2]} (%{text})<extra></extra>`,
         showlegend: false,
       },
-      // Worse on the left, as the red bars.
-      legend(bad, t('economics.impact.worse')),
-      legend(good, t('economics.impact.better')),
     ],
     layout: layout(t('economics.impact.title', { npv: formatDe(imp.base) }), {
       height: 110 + 30 * imp.bars.length,
       // Two title lines, clear of the chart's tool buttons at the top right.
-      margin: { l: 10, r: 30, t: 64, b: 60 },
+      // Fixed margins: the step boxes on the page line up with the bars.
+      margin: IMPACT_MARGIN,
+      showlegend: false,
       xaxis: {
-        title: { text: t('economics.impact.axis') },
+        title: { text: t('economics.impact.axis', { unit: sc.unit }) },
         range: [lo - (lo < 0 ? pad : 0), hi + (hi > 0 ? pad : 0)],
-        tickformat: ',.0f',
+        tickformat: `,.${sc.digits}f`,
+        tickangle: 0,
+        nticks: 6,
+        automargin: false,
         zeroline: true,
         zerolinecolor: text,
         zerolinewidth: 1.5,
       },
-      yaxis: { autorange: 'reversed', automargin: true },
-      legend: { orientation: 'h', y: -0.15, font: { color: text } },
+      // The names are on the page beside the chart, with their step boxes.
+      yaxis: { autorange: 'reversed', automargin: false, showticklabels: false },
     }),
   };
 }

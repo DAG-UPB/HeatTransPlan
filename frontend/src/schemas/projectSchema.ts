@@ -4,7 +4,7 @@ import { isSafeImageUrl } from '../utils/safeHtml';
 
 // --- Stream Schemas ---
 
-export const streamTypeSchema = z.enum(['product', 'steam', 'air', 'water']);
+export const streamTypeSchema = z.enum(['product', 'steam', 'air', 'water', 'thermal_oil']);
 
 export const streamPropertiesSchema = z.object({
   prop1: z.string().optional(),

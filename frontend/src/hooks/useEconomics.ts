@@ -22,7 +22,8 @@ export function useEconomicsList(
   refType: string,
   sensBase: SensBase | null = null,
   sensAxes: [SensVar, SensVar] = ['pFuel', 'pEl'],
-  impactStep = 10
+  impactStep = 10,
+  impactSteps: Partial<Record<SensVar, number>> = {}
 ) {
   const [numbers, setNumbers] = useState<Array<EconNumbers | null>>([]);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +36,16 @@ export function useEconomicsList(
     const timer = setTimeout(() => {
       Promise.all(
         jobs.map((j) =>
-          runEconomics(form, refType, j.selected, j.opt, sensBase, sensAxes, impactStep)
+          runEconomics(
+            form,
+            refType,
+            j.selected,
+            j.opt,
+            sensBase,
+            sensAxes,
+            impactStep,
+            impactSteps
+          )
         )
       )
         .then((all) => {
@@ -49,7 +59,16 @@ export function useEconomicsList(
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [jobs, form, refType, sensBase, sensAxes[0], sensAxes[1], impactStep]);
+  }, [
+    jobs,
+    form,
+    refType,
+    sensBase,
+    sensAxes[0],
+    sensAxes[1],
+    impactStep,
+    JSON.stringify(impactSteps),
+  ]);
 
   return { numbers, error };
 }
@@ -62,9 +81,18 @@ export function useEconomics(
   opt: HPIOptimizationResult | null | undefined,
   sensBase: SensBase | null = null,
   sensAxes: [SensVar, SensVar] = ['pFuel', 'pEl'],
-  impactStep = 10
+  impactStep = 10,
+  impactSteps: Partial<Record<SensVar, number>> = {}
 ) {
   const jobs = useMemo(() => [{ selected, opt }], [selected, opt]);
-  const { numbers, error } = useEconomicsList(jobs, form, refType, sensBase, sensAxes, impactStep);
+  const { numbers, error } = useEconomicsList(
+    jobs,
+    form,
+    refType,
+    sensBase,
+    sensAxes,
+    impactStep,
+    impactSteps
+  );
   return { numbers: numbers[0] ?? null, error };
 }

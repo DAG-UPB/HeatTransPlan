@@ -94,6 +94,75 @@
   text-transform: none;
 }
 
+.se-steam-note {
+  margin-top: 6px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.se-steam-btn {
+  font-size: 10px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--primary);
+  cursor: pointer;
+}
+.se-steam-table {
+  margin: 4px 0;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.se-steam-table table {
+  font-size: 11px;
+}
+.se-steam-table th,
+.se-steam-table td {
+  padding: 1px 8px;
+  text-align: right;
+  text-transform: none;
+  white-space: nowrap;
+}
+.se-steam-table th {
+  position: sticky;
+  top: 0;
+}
+.se-steam-table tr.near td {
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  font-weight: 600;
+}
+.se-steam-table p {
+  margin: 4px 8px;
+}
+.se-steam-calc summary {
+  cursor: pointer;
+  color: var(--primary);
+  margin-top: 2px;
+}
+.se-steam-calc table {
+  width: auto;
+  margin: 4px 0;
+  font-size: 11px;
+}
+.se-steam-calc td {
+  padding: 1px 8px 1px 0;
+  border: none;
+  text-transform: none;
+  white-space: nowrap;
+}
+.se-steam-calc td:last-child {
+  text-align: right;
+  font-weight: 600;
+  color: var(--text-main);
+}
+.se-steam-calc p {
+  margin: 2px 0 0;
+}
+
 .se-unit-select {
   font-size: 10px;
   padding: 1px 3px;

@@ -50,6 +50,16 @@ class EconomicsRequest(BaseModel):
     # How far (%) prices, CO₂ price, machine price, hours and COP rise on the
     # impact bars.
     impact_step: float = Field(10.0, gt=0, le=100)
+    # The step of single inputs on the impact bars, in their own unit (% for a
+    # relative one, points or years otherwise); overrides impact_step there.
+    impact_steps: Dict[SensVar, float] = Field(default_factory=dict)
+
+    @field_validator("impact_steps")
+    @classmethod
+    def _positive_steps(cls, steps: Dict[str, float]) -> Dict[str, float]:
+        if any(not 0 < v <= 1000 for v in steps.values()):
+            raise ValueError("each impact step must be above 0 and at most 1000")
+        return steps
 
     @field_validator("form")
     @classmethod

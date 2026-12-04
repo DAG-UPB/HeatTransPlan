@@ -110,7 +110,9 @@ export type PointTemps = (p: OptimizedIntegrationPoint) => {
 export function stackedHoverText(
   drawn: OptimizedIntegrationPoint[],
   t: TFunction,
-  temps?: PointTemps
+  temps?: PointTemps,
+  /** How the pump is connected (direct, circuit on a side), for every point. */
+  caseLabel?: string
 ): (p: OptimizedIntegrationPoint, side: 'sink' | 'source') => string {
   // Every candidate at one sink temperature carries the same duty, so they all
   // land on the same pixel. Plotly's 'closest' hovermode breaks that tie by
@@ -152,14 +154,20 @@ export function stackedHoverText(
         `${pumpSym} (${t('optimization.hover_pump')}): ${v.pump[s].toFixed(1)} °C<br>`
       );
     };
+    // Which case the point is: the connection and whether it covers only part.
+    const caseLine =
+      (caseLabel ? `${t('optimization.hover_case')}: ${caseLabel}<br>` : '') +
+      (best.source_limited ? `${t('optimization.hover_source_limited')}<br>` : '');
     const head =
       side === 'sink'
         ? `<b>${best.refrigerant} — ${kind}</b><br>` +
+          caseLine +
           tLines('sink') +
           `${sym('q_sink')}: ${best.Q_demand.toFixed(1)} kW` +
           `${best.source_limited && best.Q_demand_total ? ` ${t('optimization.hover_of_total', { total: best.Q_demand_total.toFixed(1) })}` : ''}<br>` +
           `COP: ${best.COP.toFixed(2)}`
         : `<b>${best.refrigerant} — ${kind}</b><br>` +
+          caseLine +
           tLines('source') +
           `${sym('q_source')}: ${qSource(best).toFixed(1)} kW<br>` +
           `COP: ${best.COP.toFixed(2)}` +

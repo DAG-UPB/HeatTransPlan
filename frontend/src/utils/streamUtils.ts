@@ -9,6 +9,7 @@
 import type { ProcessNode } from '../types/process';
 import type { Stream } from '../types/stream';
 import type { StreamInfo } from '../types/analysis';
+import { absolutePressure, steamSegments } from './steam';
 
 function toFloat(v: unknown): number | null {
   if (v === null || v === undefined || v === '') return null;
@@ -26,6 +27,7 @@ export function getStreamInfo(stream: Stream): StreamInfo {
   let mdot: number | null = null;
   let cpVal: number | null = null;
   let cpDirect: number | null = null;
+  let pressure: number | null = null;
 
   const units = stream.stream_units ?? {};
 
@@ -65,6 +67,7 @@ export function getStreamInfo(stream: Stream): StreamInfo {
     mdot = convertMdot(toFloat(sv['ṁ']), units['ṁ']);
     cpVal = convertCp(toFloat(sv['cp']), units['cp']);
     cpDirect = convertCPDirect(toFloat(sv['CP']), units['CP']);
+    pressure = absolutePressure(toFloat(sv['Pressure']), units['Pressure']);
   }
 
   // 2. Check properties/values dict structure.
@@ -81,6 +84,8 @@ export function getStreamInfo(stream: Stream): StreamInfo {
       else if (pname === 'cp' && v && cpVal === null) cpVal = convertCp(toFloat(v), units['cp']);
       else if (pname === 'CP' && v && cpDirect === null)
         cpDirect = convertCPDirect(toFloat(v), units['CP']);
+      else if (pname === 'Pressure' && v && pressure === null)
+        pressure = absolutePressure(toFloat(v), units['Pressure']);
     }
   }
 
@@ -89,6 +94,29 @@ export function getStreamInfo(stream: Stream): StreamInfo {
   if (tout === null && stream.temp_out) tout = convertTemp(toFloat(stream.temp_out), units['Tout']);
   if (mdot === null && stream.mdot) mdot = convertMdot(toFloat(stream.mdot), units['ṁ']);
   if (cpVal === null && stream.cp) cpVal = convertCp(toFloat(stream.cp), units['cp']);
+
+  // Steam with its pressure: condensing (an outlet given, the condensate) or
+  // raised (an inlet given, the feed water); see steamSegments. The stream
+  // spans its parts, CP is their average over that span.
+  if (stream.type === 'steam' && pressure !== null && mdot !== null) {
+    const st = steamSegments(pressure, mdot, cpVal, tin, tout);
+    if (st) {
+      const segs = st.segments;
+      const sTin = segs[0].tin;
+      const sTout = segs[segs.length - 1].tout;
+      const sQ = segs.reduce((a, g) => a + g.CP * Math.abs(g.tout - g.tin), 0);
+      return {
+        tin: sTin,
+        tout: sTout,
+        mdot,
+        cp: cpVal,
+        CP: sQ / Math.abs(sTout - sTin),
+        Q: sQ,
+        type: sTin > sTout ? 'Hot stream (Heat Source)' : 'Cold stream (Heat sink)',
+        steam: { pAbs: pressure, tSat: st.tSat, hFg: st.hFg, segments: segs },
+      };
+    }
+  }
 
   // Determine stream type
   let type: StreamInfo['type'] = null;
@@ -145,7 +173,18 @@ export function selectedStreams(
     if (sIdx >= streams.length) continue;
     const stream = streams[sIdx];
     const info = getStreamInfo(stream);
-    if (info.tin !== null && info.tout !== null && info.CP !== null) {
+    if (info.steam) {
+      const base = `${proc.name || `Subprocess ${pIdx + 1}`} - ${stream.name || `Stream ${sIdx + 1}`}`;
+      for (const g of info.steam.segments)
+        result.push({
+          name: `${base} (${g.part.replace('_', ' ')})`,
+          CP: g.CP,
+          Tin: g.tin,
+          Tout: g.tout,
+          Q: g.CP * Math.abs(g.tout - g.tin),
+          type: g.tin > g.tout ? 'Hot' : 'Cold',
+        });
+    } else if (info.tin !== null && info.tout !== null && info.CP !== null) {
       const procName = proc.name || `Subprocess ${pIdx + 1}`;
       const streamName = stream.name || `Stream ${sIdx + 1}`;
       result.push({
@@ -161,23 +200,63 @@ export function selectedStreams(
   return result;
 }
 
+/** The selected streams as selectedStreams gives them, with their medium:
+ *  for the hovers on the pinch charts. */
+export function chartStreams(
+  processes: ProcessNode[],
+  selection: Record<string, boolean>
+): (AnalysisStream & { medium: string })[] {
+  const out: (AnalysisStream & { medium: string })[] = [];
+  for (const [key, selected] of Object.entries(selection)) {
+    if (!selected || !key.startsWith('stream_')) continue;
+    const parts = key.split('_');
+    if (!/^\d+$/.test(parts[1] ?? '') || !/^\d+$/.test(parts[2] ?? '')) continue;
+    const pIdx = parseInt(parts[1], 10);
+    const sIdx = parseInt(parts[2], 10);
+    const stream = processes[pIdx]?.streams?.[sIdx];
+    if (!stream) continue;
+    const info = getStreamInfo(stream);
+    if (info.tin === null || info.tout === null || info.CP === null) continue;
+    const base = `${processes[pIdx].name || `Subprocess ${pIdx + 1}`} - ${stream.name || `Stream ${sIdx + 1}`}`;
+    if (info.steam) {
+      for (const g of info.steam.segments)
+        out.push({
+          name: `${base} (${g.part.replace('_', ' ')})`,
+          CP: g.CP,
+          Tin: g.tin,
+          Tout: g.tout,
+          Q: g.CP * Math.abs(g.tout - g.tin),
+          type: g.tin > g.tout ? 'Hot' : 'Cold',
+          medium: 'steam',
+        });
+      continue;
+    }
+    out.push({
+      name: base,
+      CP: info.CP,
+      Tin: info.tin,
+      Tout: info.tout,
+      Q: info.Q ?? 0,
+      type: info.tin > info.tout ? 'Hot' : 'Cold',
+      medium: stream.type ?? 'water',
+    });
+  }
+  return out;
+}
+
 /** Why a way of connecting the heat pump is suggested (see suggestIntegration). */
 export type IntegrationReason =
-  | 'source_many'
-  | 'source_medium'
-  | 'sink_many'
-  | 'sink_medium'
-  | 'sink_steam';
+  'source_many' | 'source_medium' | 'sink_many' | 'sink_medium' | 'sink_steam';
 
 /** A stream that can run through the heat pump's evaporator or condenser
- *  itself: water or steam (no type = water). Air, product and anything else
- *  need a water circuit in between. */
-const DIRECT_MEDIA = new Set<string>(['water', 'steam']);
+ *  itself: water, thermal oil or steam (no type = water; steam only occurs
+ *  on the sink side). Air and product need a circuit in between. */
+const DIRECT_MEDIA = new Set<string>(['water', 'thermal_oil', 'steam']);
 
 /** The way of connecting the heat pump the selected streams call for. The
  *  same rule on both sides (source = the streams cooled, sink = the streams
- *  heated): a side gets a water circuit (indirect) when it has more than one
- *  stream, or a stream that is neither water nor steam. Steam on the sink side
+ *  heated): a side gets a circuit (indirect) when it has more than one
+ *  stream, or a stream of air or product (neither water, thermal oil nor steam). Steam on the sink side
  *  stays direct, the pump raising the steam itself (drawn as the process's
  *  evaporator); it is listed as a reason only. Only a suggestion; the user can
  *  pick another case. */

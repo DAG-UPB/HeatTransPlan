@@ -430,7 +430,7 @@ async def add_stream(project_id: str, subprocess: int, name: str,
                      t_in: Optional[float] = None, t_out: Optional[float] = None,
                      mass_flow: Optional[float] = None, cp: Optional[float] = None,
                      CP: Optional[float] = None, units: Optional[Dict[str, str]] = None,
-                     stream_type: Literal["product", "steam", "air", "water"] = "product",
+                     stream_type: Literal["product", "steam", "air", "water", "thermal_oil"] = "product",
                      extra: Optional[Dict[str, float]] = None) -> Dict[str, Any]:
     """Add a stream to a subprocess: inlet and outlet temperature plus either
     mass flow and specific heat (cp) or the heat capacity rate CP directly.
@@ -451,7 +451,7 @@ async def update_stream(project_id: str, subprocess: int, stream: int, name: Opt
                         t_in: Optional[float] = None, t_out: Optional[float] = None,
                         mass_flow: Optional[float] = None, cp: Optional[float] = None,
                         CP: Optional[float] = None, units: Optional[Dict[str, str]] = None,
-                        stream_type: Optional[Literal["product", "steam", "air", "water"]] = None,
+                        stream_type: Optional[Literal["product", "steam", "air", "water", "thermal_oil"]] = None,
                         extra: Optional[Dict[str, float]] = None, clear: Optional[List[str]] = None,
                         show: Optional[List[str]] = None) -> Dict[str, Any]:
     """Change a stream; only the values given change. extra: as add_stream.

@@ -21,6 +21,9 @@ const SAME_IN_BOTH = new Set([
   'stream.vars.Tout', // symbol
   'optimization.panel.headers.w_el', // symbol
   'optimization.panel.sub.medium', // same word in both
+  'stream_selector.col_medium', // same word in both
+  'stream_selector.col_CP', // symbol and unit
+  'stream_selector.col_Q', // symbol and unit
   'optimization.panel.sub.q', // symbol and unit
   'optimization.panel.sub.temp', // abbreviation and unit
   'optimization.desc_opt_panel_c5', // unit only

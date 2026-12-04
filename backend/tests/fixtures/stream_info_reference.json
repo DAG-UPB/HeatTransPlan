@@ -491,5 +491,52 @@
    "Q": 10,
    "type": "Cold stream (Heat sink)"
   }
+ },
+ {
+  "stream": {
+   "name": "Abdampf 3 bar ü",
+   "type": "steam",
+   "stream_values": {
+    "Pressure": "3",
+    "ṁ": "5",
+    "Tout": "90"
+   },
+   "stream_units": {
+    "ṁ": "t/h"
+   }
+  },
+  "info": {
+   "tin": 143.73179074197355,
+   "tout": 90.0,
+   "mdot": 1.3888888888888888,
+   "cp": null,
+   "CP": 60.84397794587509,
+   "Q": 3269.255890897014,
+   "type": "Hot stream (Heat Source)"
+  }
+ },
+ {
+  "stream": {
+   "name": "Dampfbedarf 10 bar a",
+   "type": "steam",
+   "stream_values": {
+    "Pressure": "10",
+    "ṁ": "2",
+    "Tin": "85"
+   },
+   "stream_units": {
+    "Pressure": "bar a",
+    "ṁ": "t/h"
+   }
+  },
+  "info": {
+   "tin": 85.0,
+   "tout": 180.88563239146663,
+   "mdot": 0.5555555555555556,
+   "cp": null,
+   "CP": 13.97594689680677,
+   "Q": 1340.0925064698727,
+   "type": "Cold stream (Heat sink)"
+  }
  }
 ]

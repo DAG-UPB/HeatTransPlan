@@ -81,21 +81,28 @@ export default function EnergyDemands() {
     [energyDemands, updateEnergyDemand]
   );
 
+  // Folded by default: a small box that opens on click, with the totals in
+  // its title so the closed box still says what is entered.
+  const heat = energyDemands.reduce((a, d) => a + (d.heat_demand || 0), 0);
+  const cool = energyDemands.reduce((a, d) => a + (d.cooling_demand || 0), 0);
   return (
-    <div className="pa-panel">
-      <h4
-        className="pa-panel-title"
-        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
-      >
-        <span style={{ display: 'flex', alignItems: 'center' }}>
-          {t('energy_demands.title')}
-          <ChartHelpButton
-            inline
-            title={t('energy_demands.title')}
-            description={t('energy_demands.help_desc')}
-          />
+    <details className="pa-panel pa-supply-box">
+      <summary className="pa-panel-title">
+        <span>{t('energy_demands.title')}</span>
+        <span className="pa-supply-sum">
+          {t('energy_demands.summary', {
+            heat: heat.toLocaleString(),
+            cool: cool.toLocaleString(),
+          })}
         </span>
-      </h4>
+      </summary>
+      <div className="pa-supply-help">
+        <ChartHelpButton
+          inline
+          title={t('energy_demands.title')}
+          description={t('energy_demands.help_desc')}
+        />
+      </div>
 
       <>
         {energyDemands.map((demand, i) => (
@@ -189,6 +196,6 @@ export default function EnergyDemands() {
           <Plus size={14} /> {t('energy_demands.add_supply')}
         </button>
       </>
-    </div>
+    </details>
   );
 }

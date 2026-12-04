@@ -229,11 +229,15 @@
       "cc_to_gcc_hint": "Bei jeder Temperatur ist die Großverbundkurve der waagerechte Abstand zwischen der heißen und der kalten Verbundkurve (auf verschobenen Temperaturen): die Wärme, die noch fehlt oder übrig bleibt, nachdem die Prozessströme direkt Wärme ausgetauscht haben. Wo der Abstand null wird, liegt der Pinch.",
       "profiles_no_recovery": "Quelle und Senke der Wärmepumpe ohne Wärmerückgewinnung",
       "profiles_axis": "Wärmestrom in kW (Quelle ← 0 → Senke)",
-      "legend_sink_point": "Wärmepumpe: abgegebene Wärme (Senke)",
-      "legend_source_point": "Wärmepumpe: aufgenommene Abwärme (Quelle)",
+      "legend_sink_point": "Blau: Wärme, die die Wärmepumpe abgibt (Senke)",
+      "legend_source_point": "Rot: Abwärme, die sie aufnimmt (Quelle)",
       "legend_partial": "Teillösung (quellen- oder bedarfsbegrenzt)",
       "legend_theoretical": "Theoretische Referenz",
-      "shifted_temp_star": "Verschobene Temperatur T* in °C"
+      "shifted_temp_star": "Verschobene Temperatur T* in °C",
+      "pt_streams": "Ströme bei dieser Temperatur (◆ beginnt oder endet hier):",
+      "pt_none": "keiner",
+      "pt_more": "… und {{n}} weitere",
+      "gcc_reference": "Großverbundkurve mit Taschen (grau, nur zur Orientierung)"
     },
     "recovery": {
       "title": "Bereits umgesetzte Wärmerückgewinnung",
@@ -253,6 +257,12 @@
       "integration_in": "Eingang: Prozessströme der ausgewählten Prozesse",
       "heat_pump_in": "Eingang: Großverbundkurve",
       "costs_in": "Eingang: ausgewählte Wärmepumpe (Heizleistung, COP)"
+    },
+    "quick": {
+      "hot": "Quelle:",
+      "cold": "Senke:",
+      "all": "alle",
+      "hint": "Auf dieser Seite nur {{medium}}-Ströme auswählen"
     }
   },
   "stream_selector": {
@@ -260,7 +270,33 @@
     "help_desc": "Hier wird ausgewählt, welche Prozessströme (Wärmequellen und -senken) in die Pinch-Analyse einbezogen werden. Abgewählte Prozessströme werden von der Analyse ausgeschlossen.",
     "subprocess": "Sub",
     "stream": "Prozessstrom",
-    "incomplete": "(unvollständige Daten)"
+    "incomplete": "(unvollständige Daten)",
+    "process": "Prozess",
+    "no_process": "ohne Prozess",
+    "col_process": "Prozess",
+    "col_sub": "Subprozess",
+    "col_stream": "Strom",
+    "col_medium": "Medium",
+    "filter": "Filtern",
+    "filter_all": "alle",
+    "filter_name": "Name enthält …",
+    "filter_clear": "{{n}} von {{total}} gezeigt · Filter löschen",
+    "all": "alle",
+    "all_shown": "alle gezeigten",
+    "none_shown": "Kein Strom passt zu den Filtern.",
+    "col_tin": "T ein [°C]",
+    "col_tout": "T aus [°C]",
+    "col_CP": "CP = ṁ·cₚ [kW/K]",
+    "col_Q": "Q [kW]",
+    "tick": "an",
+    "untick": "aus",
+    "only": "nur diese",
+    "matches": "{{n}} Ströme",
+    "n_selected": "{{n}} von {{total}} ausgewählt",
+    "pending_one": "{{count}} Änderung noch nicht übernommen",
+    "pending_other": "{{count}} Änderungen noch nicht übernommen",
+    "apply": "Übernehmen",
+    "discard": "Verwerfen"
   },
   "stream": {
     "name_placeholder": "Stromname",
@@ -269,7 +305,8 @@
       "product": "Produkt",
       "steam": "Dampf",
       "air": "Luft",
-      "water": "Wasser"
+      "water": "Wasser",
+      "thermal_oil": "Thermalöl"
     },
     "vars": {
       "Tin": "Tin",
@@ -288,6 +325,26 @@
       "ṁ": "Massenstrom",
       "cp": "Spezifische Wärmekapazität",
       "CP": "Wärmekapazitätsstrom (ṁ · cₚ)"
+    },
+    "steam": {
+      "need": "Dampf: Druck und Massenstrom eingeben, dazu Tout (Kondensat → Abwärme) oder Tin (Speisewasser → Dampfbedarf). Die Sattdampftemperatur und die Verdampfungsenthalpie rechnet die App.",
+      "hot": "Kondensiert bei {{t}} °C ({{p}} bar a, Verdampfungsenthalpie {{r}} kJ/kg), Kondensat kühlt bis {{w}} °C ab: Abwärme {{q}} kW.",
+      "cold": "Speisewasser {{w}} °C wird auf {{t}} °C erwärmt und verdampft ({{p}} bar a, Verdampfungsenthalpie {{r}} kJ/kg): Bedarf {{q}} kW.",
+      "show_calc": "Berechnung anzeigen",
+      "row_p": "Druck absolut",
+      "row_tsat": "Sattdampftemperatur T_s",
+      "row_r": "Verdampfungsenthalpie r",
+      "row_r_how": "Dampftafel, linear zwischen {{lo}} und {{hi}} °C",
+      "row_m": "Massenstrom ṁ",
+      "row_sum": "Wärmeleistung gesamt",
+      "part_condensing": "Kondensation",
+      "part_condensate": "Kondensat kühlt ab",
+      "part_feed_water": "Speisewasser erwärmen",
+      "part_evaporating": "Verdampfung",
+      "calc_note": "Die Pinch-Analyse bekommt die Teile als eigene Ströme. Der Phasenwechsel ist über 1 K verteilt (CP = ṁ·r / 1 K), weil sie eine Temperaturspanne braucht. cp des Wassers: 4,19 kJ/(kg·K), wenn kein cp eingegeben ist.",
+      "show_table": "Dampftafel",
+      "hide_table": "Dampftafel ausblenden",
+      "table_note": "Sattdampf: Druck nach IAPWS-IF97, Verdampfungsenthalpie r aus der Dampftafel. Zwischen den Zeilen wird linear gerechnet; markiert sind die Zeilen um T_s dieses Stroms."
     }
   },
   "energy_demands": {
@@ -301,7 +358,8 @@
     "cooling_kw": "Kühlung (kW)",
     "cold_selection": "Auswahl kalter Prozessströme",
     "no_cold": "Keine kalten Prozessströme",
-    "add_supply": "Versorgung hinzufügen"
+    "add_supply": "Versorgung hinzufügen",
+    "summary": "Heizung {{heat}} kW · Kühlung {{cool}} kW"
   },
   "data_collection": {
     "sub_short": "sub",
@@ -412,11 +470,11 @@
     "desc_gcc_chart_p1a": "Identifiziert den ",
     "desc_gcc_chart_p1b": "Pinch-Punkt",
     "desc_gcc_chart_p1c": " (der Schnittpunkt mit der Y-Achse, der Temperaturachse, an der Stelle Enthalpie = 0).",
-    "desc_gcc_chart_p2": "Taschen in der Kurve (wo sie erst nach rechts und dann zurück nach links verläuft) kennzeichnen Bereiche, in denen Wärme innerhalb des Temperaturbereichs intern übertragen werden kann, ohne Wärmepumpe und ohne externe Versorgung.",
+    "desc_gcc_chart_p2": "Taschen (grau gefüllt): Stellen, an denen die Kurve erst nach rechts und dann wieder nach links läuft. In diesem Temperaturbereich ist oben Wärme übrig, die weiter unten im selben Bereich gebraucht wird (oder umgekehrt). Diese Wärme tauschen die Prozessströme untereinander aus, ohne Wärmepumpe und ohne externe Versorgung. Die Breite der Tasche ist diese Wärmemenge; sie steht in der Legende (Taschen: … kW).",
     "desc_gcc_chart_p3": "Oberhalb des Pinch-Punkts fehlt Wärme (Wärmesenke), unterhalb ist Wärme übrig (Wärmequelle): Dort kann eine Wärmepumpe Wärme aufnehmen und oberhalb abgeben. Die Endpunkte oben und unten rechts zeigen die verbleibende externe Heiz- bzw. Kühlleistung.",
     "desc_cc_chart_p1a": "Die ",
     "desc_cc_chart_p1b": "horizontale Überlappung",
-    "desc_cc_chart_p1c": " zwischen der heißen (roten) und der kalten (blauen) Verbundkurve, also der Bereich, in dem sich beide auf der x-Achse (Enthalpie) überdecken, zeigt die maximale Wärmeleistung, die intern von der Abwärme auf kältere Prozessströme übertragen werden kann.",
+    "desc_cc_chart_p1c": " zwischen der heißen (roten) und der kalten (blauen) Verbundkurve – die Überlagerung, also der Bereich, in dem sich beide auf der x-Achse (Enthalpie) überdecken – zeigt die maximale Wärmeleistung, die intern von der Abwärme auf kältere Prozessströme übertragen werden kann (grün markiert).",
     "desc_cc_chart_p2": "Die verbleibenden Bereiche links und rechts davon zeigen die minimal erforderliche externe Heiz- und Kühlleistung, die nach der internen Wärmerückgewinnung weiterhin bereitgestellt werden muss.",
     "desc_cc_chart_p3": "Der vertikale Abstand der Kurven ist die Temperaturdifferenz, welche die Wärmeübertragung antreibt. An der engsten Stelle, dem Pinch-Punkt, beträgt er ΔTmin: Damit ist die Grädigkeit der Wärmeübertrager in den Kurven bereits berücksichtigt.",
     "desc_opt_chart_p1": "Zeigt alle realisierbaren Wärmepumpenlösungen.",
@@ -574,7 +632,15 @@
     "hover_of_total": "von {{total}} kW (quellenlimitiert)",
     "hover_curve": "Kurve",
     "hover_process": "Prozess-Temp.",
-    "hover_pump": "Wärmepumpe"
+    "hover_pump": "Wärmepumpe",
+    "desc_cc_points": "Die Punkte auf den Verbundkurven: Jeder Punkt liegt bei einer Temperatur, bei der ein Strom dieser Kurve beginnt oder endet; dort knickt die Kurve, weil sich die Summe der CP-Werte ändert. Mit der Maus über einem Punkt sehen Sie, welche Ströme dort laufen.",
+    "desc_cc_shifted": "Verschobene Verbundkurven: Jeder warme Strom wird um ΔTmin/2 nach unten, jeder kalte um ΔTmin/2 nach oben geschoben. Dann berühren sich die Kurven am Pinch, statt ΔTmin auseinanderzuliegen; die Grädigkeit der Wärmeübertrager steckt schon in den Kurven.",
+    "desc_gcc_points": "Die Punkte der Großverbundkurve: Sie entsteht aus den verschobenen Temperaturen aller Ströme, warmer und kalter zusammen. Jeder Punkt ist eine Temperatur, bei der irgendein Strom beginnt oder endet. Darum hat sie andere (meist mehr) Punkte als jede der beiden Verbundkurven. Zwischen zwei Punkten zeigt sie, ob in diesem Intervall Wärme übrig ist (rot) oder fehlt (blau).",
+    "desc_hover": "Mit der Maus über einem Punkt: welche Ströme dort laufen (Name, Medium, Temperaturen, CP), mit ◆ die, die dort beginnen oder enden.",
+    "hover_case": "Anbindung",
+    "hover_source_limited": "Teillösung: zu wenig Abwärme, deckt nur einen Teil des Bedarfs",
+    "title_pockets": "Graue Linie und Taschen",
+    "desc_hp_pockets": "Die graue Linie ist die Großverbundkurve mit ihren Taschen, nur zur Orientierung. Eine Tasche ist ein Temperaturbereich, in dem die Prozessströme Wärme untereinander austauschen (die Kurve läuft dort nach rechts und wieder zurück). Die Wärmepumpe rechnet mit den roten und blauen Profilen, aus denen die Taschen herausgenommen sind: Diese Wärme ist schon im Prozess verwendet, eine Wärmepumpe darf sie nicht noch einmal als Abwärme oder als Bedarf zählen. Darum laufen die Profile dort senkrecht, wo die graue Linie eine Tasche hat."
   },
   "cop_modal": {
     "title": "Eigene COP-Formel",
@@ -754,7 +820,9 @@
       "invest_with_share": "Investition (% der Kosten)",
       "not_paid_back": "Noch nicht amortisiert",
       "paid_back": "Amortisiert",
-      "period_line": "Ende Betrachtungszeitraum ({{T}} Jahre)"
+      "period_line": "Ende Betrachtungszeitraum ({{T}} Jahre)",
+      "k_eur": "Tsd. €",
+      "m_eur": "Mio. €"
     },
     "help_4": "Investition = Preis Wärmepumpe je kW × Faktor Planung & Installation × Faktor Einbindung × Heizleistung; die Felder sind verknüpft. Die Faktoren sind unter „Weitere Annahmen“ änderbar. Vorgabe: 1.000 €/kW für die Maschine allein, nach Herstellerangeboten für große industrielle Hochtemperatur-Wärmepumpen bis etwa 150 °C (ca. 1.000–1.200 €/kW; 175 °C Dampf ca. 2.000 €/kW). Mit den Faktoren 1,25 × 1,35 sind das ca. 1.690 €/kW installiert, zwischen den Werten der Danish Energy Agency für Wärmepumpen bis 150 °C (1.550 €/kW) und Dampf-Wärmepumpen bis 150 °C (1.750 €/kW).",
     "help_4_source": "Quellen:",
@@ -901,14 +969,16 @@
     "impact": {
       "block": "Welche Eingaben am meisten zählen",
       "title": "Änderung des Kapitalwerts, wenn eine Eingabe steigt<br>(wie eingegeben: {{npv}} €)",
-      "explain": "Jede Eingabe einzeln erhöht: Preise, CO₂-Preis, Maschinenpreis, Volllaststunden und COP um {{n}} % (Schritt oben über den Balken wählbar); Zins und Preisänderungen um 1 Punkt, Förderung um 10 Punkte, Zeitraum um 5 Jahre. Alle anderen Eingaben wie eingegeben. Grün: Die Wärmepumpe gewinnt; rot: Sie verliert. Längster Balken oben.",
+      "explain": "Jede Eingabe einzeln erhöht, um den Schritt neben ihrem Balken: Preise, CO₂-Preis, Maschinenpreis, Volllaststunden und COP in % (oben für alle auf einmal wählbar), Zins und Preisänderungen in Prozentpunkten, Förderung in Punkten, Zeitraum in Jahren. Alle anderen Eingaben wie eingegeben. Grün: Die Wärmepumpe gewinnt; rot: Sie verliert. Längster Balken oben.",
       "step_rel": "(+{{n}} %)",
       "step_pts": "(+{{n}} %-Pkt.)",
       "step_years": "(+{{n}} Jahre)",
-      "step_input": "Schritt für Preise, Maschinenpreis, Stunden und COP:",
-      "axis": "Änderung des Kapitalwerts [€]",
+      "step_input": "Schritt für alle Preise, Maschinenpreis, Stunden und COP auf einmal:",
+      "axis": "Änderung des Kapitalwerts [{{unit}}]",
       "better": "besser für die Wärmepumpe",
-      "worse": "schlechter für die Wärmepumpe"
+      "worse": "schlechter für die Wärmepumpe",
+      "unit_pts": "%-Pkt.",
+      "unit_years": "Jahre"
     },
     "sens_help_title": "So liest man die Heatmap",
     "sens_help": "Jede Zelle ist ein Preispaar: Preis für {{fuel}} nach rechts, Strompreis nach unten, darin der Kapitalwert. Grüne Zellen: Die Wärmepumpe verdient über {{T}} Jahre Geld (Kapitalwert über 0); rote Zellen: Der {{ref}} ist günstiger.\nDie gestrichelte Linie zwischen roten und grünen Zellen ist der Break-even (Kapitalwert = 0). Dort kosten Wärmepumpe und {{ref}} über {{T}} Jahre genau gleich viel. Die Grenze steigt, weil ein höherer Preis für {{fuel}} den {{ref}} teurer macht; dann darf auch der Strom teurer sein, und die Wärmepumpe gewinnt trotzdem.\nDas Feld „WP“ markiert die eingegebenen Preise der gewählten Wärmepumpe: Je tiefer es im grünen Bereich liegt, desto sicherer ist die Investition gegen Preisänderungen.\nBeim Darüberfahren mit der Maus zeigt jede Zelle die genauen Werte; ein Klick übernimmt dieses Preispaar in Tabelle und Diagramme.",
@@ -1382,11 +1452,11 @@
     "follow": "Vorschlag übernehmen",
     "reason": {
       "source_many": "mehr als ein Quellenstrom",
-      "source_medium": "Quellenseite weder Wasser noch Dampf",
+      "source_medium": "Quelle: Luft oder Produkt",
       "sink_many": "mehr als ein Senkenstrom",
-      "sink_medium": "Senkenseite weder Wasser noch Dampf",
+      "sink_medium": "Senke: Luft oder Produkt",
       "sink_steam": "Dampf auf der Senkenseite (direkt, Verdampfer)",
-      "none": "ein Strom je Seite, Wasser oder Dampf"
+      "none": "ein Strom je Seite, Wasser, Thermalöl oder Dampf"
     },
     "process": "Prozess",
     "need": "Prozess-Temp.",
@@ -1457,9 +1527,9 @@
       "intro": "Der Fall wird aus den gewählten Strömen vorgeschlagen, mit derselben Regel auf jeder Seite (Quelle = die gekühlten Ströme, Senke = die erwärmten):",
       "if_side": "Hat eine Seite …",
       "then": "dann",
-      "one_stream": "einen Strom, Wasser oder Dampf",
+      "one_stream": "einen Strom Wasser oder Thermalöl (auf der Senke auch Dampf)",
       "many_streams": "mehr als einen Strom",
-      "other_medium": "einen Strom, der weder Wasser noch Dampf ist (Luft, Produkt, …)",
+      "other_medium": "einen Strom Luft oder Produkt",
       "direct": "direkt",
       "circuit": "Wasserkreis",
       "source": "Quelle",
@@ -1482,5 +1552,12 @@
       "of": "{{part}} von {{total}}",
       "delivered": "liefert {{q}}"
     }
+  },
+  "stream_drawer": {
+    "button": "Ströme {{on}}/{{total}}",
+    "hint": "Prozessströme auswählen, ohne zurückzuscrollen",
+    "title": "Prozessströme auswählen",
+    "close": "Schließen",
+    "note": "Jede Änderung rechnet Pinch-Analyse, Wärmepumpe und Wirtschaftlichkeit sofort neu. Esc oder ein Klick daneben schließt."
   }
 }

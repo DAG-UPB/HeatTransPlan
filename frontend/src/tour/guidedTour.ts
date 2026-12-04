@@ -49,7 +49,6 @@ export const TOUR: TourStep[] = [
   { key: 'table', page: DC, element: '.stream-data-table' },
   { key: 'integration', page: PA, part: 2 },
   { key: 'streams', page: PA, element: '.pa-col-streams' },
-  { key: 'demands', page: PA, element: '.pa-col-demands' },
   { key: 'tmin', page: PA, element: '.pa-tmin-label' },
   // One chart, two plots (Plotly's subplots): left the composite curves, right the GCC.
   { key: 'composite', page: PA, element: '.pa-chart .subplot.xy', late: true },

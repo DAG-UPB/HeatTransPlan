@@ -24,6 +24,7 @@ from app.models.project import ProjectState
 from app.services.analysis_service import run_hpi, run_pinch
 from app.services.economics import DEFAULTS as ECON_DEFAULTS, economics, economics_payload
 from app.services.optimization import run_hpi_optimization
+from app.services.steam import absolute_pressure, steam_segments
 
 
 def _js_truthy(v: Any) -> bool:
@@ -89,6 +90,7 @@ def stream_info(stream: Dict[str, Any]) -> Dict[str, Any]:
     mdot = _mdot(_to_float(sv.get("ṁ")), units.get("ṁ"))
     cp_val = _cp(_to_float(sv.get("cp")), units.get("cp"))
     cp_direct = _cp_direct(_to_float(sv.get("CP")), units.get("CP"))
+    pressure = absolute_pressure(_to_float(sv.get("Pressure")), units.get("Pressure"))
 
     for pk, pname in properties.items():
         v = values.get(pk.replace("prop", "val"), "")
@@ -102,6 +104,8 @@ def stream_info(stream: Dict[str, Any]) -> Dict[str, Any]:
             cp_val = _cp(_to_float(v), units.get("cp"))
         elif pname == "CP" and _js_truthy(v) and cp_direct is None:
             cp_direct = _cp_direct(_to_float(v), units.get("CP"))
+        elif pname == "Pressure" and _js_truthy(v) and pressure is None:
+            pressure = absolute_pressure(_to_float(v), units.get("Pressure"))
 
     if tin is None and _js_truthy(stream.get("temp_in")):
         tin = _temp(_to_float(stream.get("temp_in")), units.get("Tin"))
@@ -111,6 +115,18 @@ def stream_info(stream: Dict[str, Any]) -> Dict[str, Any]:
         mdot = _mdot(_to_float(stream.get("mdot")), units.get("ṁ"))
     if cp_val is None and _js_truthy(stream.get("cp")):
         cp_val = _cp(_to_float(stream.get("cp")), units.get("cp"))
+
+    # Steam with its pressure: condensing (an outlet given) or raised (an inlet
+    # given); the stream spans its parts, CP is their average over that span.
+    if stream.get("type") == "steam" and pressure is not None and mdot is not None:
+        st = steam_segments(pressure, mdot, cp_val, tin, tout)
+        if st:
+            segs = st["segments"]
+            s_tin, s_tout = segs[0]["tin"], segs[-1]["tout"]
+            s_q = sum(g["CP"] * abs(g["tout"] - g["tin"]) for g in segs)
+            return {"tin": s_tin, "tout": s_tout, "mdot": mdot, "cp": cp_val, "CP": s_q / abs(s_tout - s_tin),
+                    "Q": s_q, "type": "Hot stream (Heat Source)" if s_tin > s_tout else "Cold stream (Heat sink)",
+                    "steam": {"pAbs": pressure, "tSat": st["tSat"], "hFg": st["hFg"], "segments": segs}}
 
     kind = None
     if tin is not None and tout is not None:
@@ -144,6 +160,19 @@ def selected_streams(state: ProjectState, selection: Dict[str, bool]) -> List[Di
             continue
         stream = streams[si].model_dump() if hasattr(streams[si], "model_dump") else streams[si]
         info = stream_info(stream)
+        if info.get("steam"):
+            base = f"{proc.name or f'Subprocess {pi + 1}'} - {stream.get('name') or f'Stream {si + 1}'}"
+            for g in info["steam"]["segments"]:
+                out.append({
+                    "key": key,
+                    "name": f"{base} ({g['part'].replace('_', ' ')})",
+                    "CP": g["CP"],
+                    "Tin": g["tin"],
+                    "Tout": g["tout"],
+                    "Q": g["CP"] * abs(g["tout"] - g["tin"]),
+                    "type": "Hot" if g["tin"] > g["tout"] else "Cold",
+                })
+            continue
         if info["tin"] is None or info["tout"] is None or info["CP"] is None:
             continue
         out.append({

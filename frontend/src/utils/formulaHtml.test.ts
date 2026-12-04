@@ -7,7 +7,9 @@ describe('formulaHtml', () => {
       'P<sub>el</sub> = Q<sub>Senke</sub> − Q<sub>Quelle</sub>'
     );
     expect(formulaHtml('c_CO2,el · p_CO2(t)')).toBe('c<sub>CO2,el</sub> · p<sub>CO2</sub>(t)');
-    expect(formulaHtml('Σ_{t=1..k} x / (1 + i)^t.')).toBe('Σ<sub>t=1..k</sub> x / (1 + i)<sup>t</sup>.');
+    expect(formulaHtml('Σ_{t=1..k} x / (1 + i)^t.')).toBe(
+      'Σ<sub>t=1..k</sub> x / (1 + i)<sup>t</sup>.'
+    );
     expect(formulaHtml('(1 + r)^(n·L) · Q^E_WP · x^-0.38')).toBe(
       '(1 + r)<sup>n·L</sup> · Q<sup>E<sub>WP</sub></sup> · x<sup>-0.38</sup>'
     );

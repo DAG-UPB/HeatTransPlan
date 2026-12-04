@@ -73,6 +73,13 @@ describe('suggested heat pump connection', () => {
   it('is direct for one water stream on each side', () => {
     expect(pick([hot, cold], 'water', 'water')).toEqual({ integration: 'direct', reasons: [] });
   });
+  it('is direct for one thermal oil stream on a side, like water', () => {
+    expect(pick([hot, cold], 'thermal_oil', 'thermal_oil')).toEqual({
+      integration: 'direct',
+      reasons: [],
+    });
+    expect(pick([hot, cold], 'thermal_oil', 'air').integration).toBe('indirect_sink');
+  });
   it('is direct for steam on the source too', () => {
     expect(pick([hot, cold], 'steam', 'water')).toEqual({ integration: 'direct', reasons: [] });
   });

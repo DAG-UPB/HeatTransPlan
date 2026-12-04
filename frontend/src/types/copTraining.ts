@@ -1,12 +1,6 @@
 /** The COP training module (backend app/services/cop_training). */
 
-export type CopRole =
-  | 'T_source_out'
-  | 'T_sink_out'
-  | 'COP'
-  | 'medium'
-  | 'refrigerant'
-  | 'stages';
+export type CopRole = 'T_source_out' | 'T_sink_out' | 'COP' | 'medium' | 'refrigerant' | 'stages';
 
 export type ModelKind = 'nn' | 'poly' | 'linear';
 

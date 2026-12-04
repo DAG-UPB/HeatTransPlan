@@ -382,8 +382,9 @@ export default function StreamDataTable({
                 { k: 'tin', l: 'Tin' },
                 { k: 'tout', l: 'Tout' },
                 { k: 'mdot', l: 'ṁ [kg/s]' },
-                { k: 'cp', l: 'cp [kJ/(kg·K)]' },
-                { k: 'CP', l: 'CP [kW/K]' },
+                // Not in capitals (headers are): cₚ and CP are different things.
+                { k: 'cp', l: 'cₚ [kJ/(kg·K)]', keepCase: true },
+                { k: 'CP', l: 'CP = ṁ·cₚ [kW/K]', keepCase: true },
                 { k: 'Q', l: 'Q [kW]' },
                 // Not on a site plan: there the positions are not geographic.
                 ...(hasPlan
@@ -401,7 +402,10 @@ export default function StreamDataTable({
               ].map((h) => (
                 <th
                   key={h.k}
-                  style={headStyle(h.k as SortKey)}
+                  style={{
+                    ...headStyle(h.k as SortKey),
+                    ...('keepCase' in h && h.keepCase ? { textTransform: 'none' } : {}),
+                  }}
                   onClick={() => h.k && !h.k.includes('shifted') && toggleSort(h.k as SortKey)}
                 >
                   {h.l} {sortKey === h.k ? (sortDir === 'asc' ? '▴' : '▾') : ''}

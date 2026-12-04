@@ -229,11 +229,15 @@
       "cc_to_gcc_hint": "At every temperature the grand composite curve is the horizontal gap between the hot and cold composite curves (on shifted temperatures): the heat still missing or left over once the streams have exchanged heat directly. Where the gap closes is the pinch.",
       "profiles_no_recovery": "Heat pump source and sink without heat recovery",
       "profiles_axis": "Heat flow in kW (source ← 0 → sink)",
-      "legend_sink_point": "Heat pump: heat delivered (sink)",
-      "legend_source_point": "Heat pump: waste heat taken up (source)",
+      "legend_sink_point": "Blue: heat the heat pump delivers (sink)",
+      "legend_source_point": "Red: waste heat it takes up (source)",
       "legend_partial": "Partial solution (source- or demand-limited)",
       "legend_theoretical": "Theoretical reference",
-      "shifted_temp_star": "Shifted temperature T* in °C"
+      "shifted_temp_star": "Shifted temperature T* in °C",
+      "pt_streams": "Streams at this temperature (◆ begins or ends here):",
+      "pt_none": "none",
+      "pt_more": "… and {{n}} more",
+      "gcc_reference": "Grand composite curve with pockets (grey, for orientation only)"
     },
     "recovery": {
       "title": "Heat recovery already in place",
@@ -253,6 +257,12 @@
       "integration_in": "Input: streams of the selected processes",
       "heat_pump_in": "Input: Grand Composite Curve",
       "costs_in": "Input: selected heat pump (heat output, COP)"
+    },
+    "quick": {
+      "hot": "Source:",
+      "cold": "Sink:",
+      "all": "all",
+      "hint": "On this side, select only {{medium}} streams"
     }
   },
   "stream_selector": {
@@ -260,7 +270,33 @@
     "help_desc": "Here the streams (heat sources and sinks) are selected that are to be included in the pinch analysis. Deselected streams are excluded from the analysis.",
     "subprocess": "Sub",
     "stream": "Stream",
-    "incomplete": "(incomplete data)"
+    "incomplete": "(incomplete data)",
+    "process": "Process",
+    "no_process": "no process",
+    "col_process": "Process",
+    "col_sub": "Subprocess",
+    "col_stream": "Stream",
+    "col_medium": "Medium",
+    "filter": "Filter",
+    "filter_all": "all",
+    "filter_name": "Name contains …",
+    "filter_clear": "{{n}} of {{total}} shown · clear filters",
+    "all": "all",
+    "all_shown": "all shown",
+    "none_shown": "No stream matches the filters.",
+    "col_tin": "T in [°C]",
+    "col_tout": "T out [°C]",
+    "col_CP": "CP = ṁ·cₚ [kW/K]",
+    "col_Q": "Q [kW]",
+    "tick": "on",
+    "untick": "off",
+    "only": "only these",
+    "matches": "{{n}} streams",
+    "n_selected": "{{n}} of {{total}} selected",
+    "pending_one": "{{count}} change not applied yet",
+    "pending_other": "{{count}} changes not applied yet",
+    "apply": "Apply",
+    "discard": "Discard"
   },
   "stream": {
     "name_placeholder": "Stream name",
@@ -269,7 +305,8 @@
       "product": "Product",
       "steam": "Steam",
       "air": "Air",
-      "water": "Water"
+      "water": "Water",
+      "thermal_oil": "Thermal oil"
     },
     "vars": {
       "Tin": "Tin",
@@ -288,6 +325,26 @@
       "ṁ": "Mass flow rate",
       "cp": "Specific heat capacity",
       "CP": "Heat capacity flow rate (ṁ · cₚ)"
+    },
+    "steam": {
+      "need": "Steam: enter pressure and mass flow, plus Tout (condensate → waste heat) or Tin (feed water → steam demand). The app works out the saturation temperature and the heat of vaporisation.",
+      "hot": "Condenses at {{t}} °C ({{p}} bar a, heat of vaporisation {{r}} kJ/kg), the condensate cools to {{w}} °C: waste heat {{q}} kW.",
+      "cold": "Feed water at {{w}} °C is heated to {{t}} °C and evaporates ({{p}} bar a, heat of vaporisation {{r}} kJ/kg): demand {{q}} kW.",
+      "show_calc": "Show calculation",
+      "row_p": "Absolute pressure",
+      "row_tsat": "Saturation temperature T_s",
+      "row_r": "Heat of vaporisation r",
+      "row_r_how": "steam table, linear between {{lo}} and {{hi}} °C",
+      "row_m": "Mass flow ṁ",
+      "row_sum": "Total heat",
+      "part_condensing": "Condensation",
+      "part_condensate": "Condensate cools",
+      "part_feed_water": "Feed water heated",
+      "part_evaporating": "Evaporation",
+      "calc_note": "The pinch analysis gets the parts as streams of their own. The phase change is spread over 1 K (CP = ṁ·r / 1 K), since it needs a temperature span. cp of water: 4.19 kJ/(kg·K) when none is entered.",
+      "show_table": "Steam table",
+      "hide_table": "Hide steam table",
+      "table_note": "Saturated steam: pressure from IAPWS-IF97, heat of vaporisation r from the steam table. Between rows the app interpolates linearly; the rows around this stream's T_s are marked."
     }
   },
   "energy_demands": {
@@ -301,7 +358,8 @@
     "cooling_kw": "Cooling (kW)",
     "cold_selection": "Cold streams selection",
     "no_cold": "No cold streams",
-    "add_supply": "Add Supply"
+    "add_supply": "Add Supply",
+    "summary": "heating {{heat}} kW · cooling {{cool}} kW"
   },
   "data_collection": {
     "sub_short": "sub",
@@ -412,11 +470,11 @@
     "desc_gcc_chart_p1a": "Identifies the ",
     "desc_gcc_chart_p1b": "pinch point",
     "desc_gcc_chart_p1c": " (where the curve meets the y-axis, the temperature axis, at enthalpy = 0).",
-    "desc_gcc_chart_p2": "Pockets in the curve (where it runs right and then back left) mark ranges in which heat can be passed on internally within the temperature range, without a heat pump and without external utilities.",
+    "desc_gcc_chart_p2": "Pockets (filled grey): places where the curve first runs right and then back left. In that temperature range there is heat to spare at the top that is needed lower down in the same range (or the other way round). The process streams exchange this heat among themselves, without a heat pump and without external supply. The pocket's width is that heat; it is in the legend (Pockets: … kW).",
     "desc_gcc_chart_p3": "Above the pinch point heat is missing (a heat sink), below it heat is left over (a heat source): this is where a heat pump can take heat up and deliver it above. The ends at the top and bottom right show the remaining external heating and cooling power.",
     "desc_cc_chart_p1a": "The ",
     "desc_cc_chart_p1b": "horizontal overlap",
-    "desc_cc_chart_p1c": " between the hot (red) and cold (blue) composite curves, where both cover the same range on the x-axis (enthalpy), shows the maximum heat flow that can be passed internally from waste heat to colder process streams.",
+    "desc_cc_chart_p1c": " between the hot (red) and the cold (blue) composite curve – the overlap, where both cover the same range on the x axis (enthalpy) – is the most heat that can be passed internally from the waste heat to colder process streams (marked green).",
     "desc_cc_chart_p2": "The remaining gaps on the left and the right side show the external heating and cooling utility that still has to be provided.",
     "desc_cc_chart_p3": "The vertical distance between the curves is the temperature difference that drives the heat transfer. At the closest point, the pinch, it is ΔTmin, so the approach temperature of the heat exchangers is already accounted for in the curves.",
     "desc_opt_chart_p1": "Shows all feasible heat pump solutions.",
@@ -574,7 +632,15 @@
     "hover_of_total": "of {{total}} kW (source-limited)",
     "hover_curve": "curve",
     "hover_process": "Process temp.",
-    "hover_pump": "heat pump"
+    "hover_pump": "heat pump",
+    "desc_cc_points": "The points on the composite curves: every point sits at a temperature where a stream of that curve begins or ends; the curve bends there because the sum of the CP values changes. Hover over a point to see which streams run there.",
+    "desc_cc_shifted": "Shifted composite curves: every hot stream is moved down by ΔTmin/2, every cold one up by ΔTmin/2. The curves then touch at the pinch instead of lying ΔTmin apart; the heat exchangers' approach is already in the curves.",
+    "desc_gcc_points": "The points of the grand composite curve: it is built from the shifted temperatures of all streams, hot and cold together. Every point is a temperature where some stream begins or ends, so it has different (usually more) points than either composite curve. Between two points it shows whether that interval has heat to spare (red) or needs heat (blue).",
+    "desc_hover": "Hover over a point: which streams run there (name, medium, temperatures, CP), with ◆ the ones that begin or end there.",
+    "hover_case": "Connection",
+    "hover_source_limited": "Partial: too little waste heat, covers only part of the demand",
+    "title_pockets": "Grey line and pockets",
+    "desc_hp_pockets": "The grey line is the grand composite curve with its pockets, for orientation only. A pocket is a temperature range where the process streams exchange heat among themselves (the curve runs right there and back again). The heat pump works on the red and blue profiles, with the pockets taken out: that heat is already used within the process, so a heat pump must not count it again as waste heat or as demand. That is why the profiles run straight up where the grey line has a pocket."
   },
   "cop_modal": {
     "title": "Custom COP formula",
@@ -754,7 +820,9 @@
       "invest_with_share": "Investment (% of cost)",
       "not_paid_back": "Not yet paid back",
       "paid_back": "Paid back",
-      "period_line": "End of period ({{T}} years)"
+      "period_line": "End of period ({{T}} years)",
+      "k_eur": "k€",
+      "m_eur": "€ m"
     },
     "help_4": "Investment = heat pump price per kW × planning & installation factor × integration factor × heat output; the fields are linked. The factors can be changed under \"More assumptions\". Default: 1,000 €/kW for the machine alone, from manufacturer offers for large industrial high-temperature heat pumps up to about 150 °C (about 1,000–1,200 €/kW; 175 °C steam about 2,000 €/kW). With the factors 1,25 × 1,35 that is about 1,690 €/kW installed, between the Danish Energy Agency values for heat pumps up to 150 °C (1,550 €/kW) and steam heat pumps up to 150 °C (1,750 €/kW).",
     "help_4_source": "References:",
@@ -901,14 +969,16 @@
     "impact": {
       "block": "Which inputs matter most",
       "title": "Change of the net present value when one input rises<br>(as entered: {{npv}} €)",
-      "explain": "Each input raised on its own: prices, CO₂ price, machine price, full-load hours and COP by {{n}} % (the step chosen above the bars); interest and price changes by 1 point, funding by 10 points, the period by 5 years. All other inputs as entered. Green: the heat pump gains; red: it loses. Longest bar on top.",
+      "explain": "Each input raised on its own, by the step beside its bar: prices, CO₂ price, machine price, full-load hours and COP in % (set for all at once above), interest and price changes in percentage points, funding in points, the period in years. All other inputs as entered. Green: the heat pump gains; red: it loses. Longest bar on top.",
       "step_rel": "(+{{n}} %)",
       "step_pts": "(+{{n}} pts)",
       "step_years": "(+{{n}} years)",
-      "step_input": "Step for prices, machine price, hours and COP:",
-      "axis": "Change of the net present value [€]",
+      "step_input": "Step for all prices, machine price, hours and COP at once:",
+      "axis": "Change in net present value [{{unit}}]",
       "better": "better for the heat pump",
-      "worse": "worse for the heat pump"
+      "worse": "worse for the heat pump",
+      "unit_pts": "pts",
+      "unit_years": "years"
     },
     "sens_help_title": "How to read the heatmap",
     "sens_help": "Each cell is one pair of prices: {{fuel}} price across, electricity price down, with the net present value written in it. Green cells: the heat pump earns money over {{T}} years (net present value above 0); red cells: the {{ref}} is cheaper.\nThe dashed line between the red and green cells is the break-even (net present value = 0). There the heat pump and the {{ref}} cost exactly the same over {{T}} years. The boundary slopes because a higher {{fuel}} price makes the {{ref}} dearer, so the heat pump can afford dearer electricity and still win.\nThe “HP” box marks the entered prices of the selected heat pump: the further it sits inside the green, the safer the investment against price changes.\nHovering over a cell shows the exact values; a click applies that price pair to the table and charts.",
@@ -1382,11 +1452,11 @@
     "follow": "Use the suggestion",
     "reason": {
       "source_many": "more than one source stream",
-      "source_medium": "source side not water or steam",
+      "source_medium": "source: air or product",
       "sink_many": "more than one sink stream",
-      "sink_medium": "sink side not water or steam",
+      "sink_medium": "sink: air or product",
       "sink_steam": "steam on the sink side (direct, evaporator)",
-      "none": "one stream per side, water or steam"
+      "none": "one stream per side, water, thermal oil or steam"
     },
     "process": "process",
     "need": "Process temp.",
@@ -1457,9 +1527,9 @@
       "intro": "The case is suggested from the selected streams, with the same rule on each side (source = the streams cooled, sink = the streams heated):",
       "if_side": "If a side has …",
       "then": "then",
-      "one_stream": "one stream, water or steam",
+      "one_stream": "one stream of water or thermal oil (on the sink also steam)",
       "many_streams": "more than one stream",
-      "other_medium": "a stream that is neither water nor steam (air, product, …)",
+      "other_medium": "one stream of air or product",
       "direct": "direct",
       "circuit": "water circuit",
       "source": "Source",
@@ -1482,5 +1552,12 @@
       "of": "{{part}} of {{total}}",
       "delivered": "delivers {{q}}"
     }
+  },
+  "stream_drawer": {
+    "button": "Streams {{on}}/{{total}}",
+    "hint": "Choose the process streams without scrolling back",
+    "title": "Choose process streams",
+    "close": "Close",
+    "note": "Every change reruns the pinch analysis, the heat pump and the economics right away. Esc or a click beside it closes."
   }
 }

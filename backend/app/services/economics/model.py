@@ -323,22 +323,28 @@ def sensitivity(
 IMPACT_STEP = 10.0  # % the relative inputs rise by on the impact bars, unless chosen
 
 
-def impact(core: Dict[str, Any], form: Dict[str, float], rel_step: float = IMPACT_STEP) -> Dict[str, Any]:
+def impact(core: Dict[str, Any], form: Dict[str, float], rel_step: float = IMPACT_STEP,
+           steps: Optional[Dict[str, float]] = None) -> Dict[str, Any]:
     """Each input raised on its own by its step (rel_step %, or a fixed amount
     for rates, shares and the period; see SENS_VARS), the others as entered:
-    how far the net present value moves. Sorted by the size of the change."""
+    how far the net present value moves. Sorted by the size of the change.
+    `steps` overrides the step of single inputs, in their own unit (% for a
+    relative one, points or years otherwise); each bar says the step it used."""
     base = core["results"][0]["npv"]
+    steps = steps or {}
     bars = []
     for var, spec in SENS_VARS.items():
         today = sens_today(core, form, var)
         kind, amount = spec["step"]
-        hi = today + (abs(today) * rel_step / 100 if kind == "rel" else amount)
+        step = float(steps.get(var, rel_step if kind == "rel" else amount))
+        hi = today + (abs(today) * step / 100 if kind == "rel" else step)
         if "hi" in spec:
             hi = min(hi, spec["hi"])
         if hi - today < 1e-12:
             continue
         npv = _npv_at(core, form, {var: hi})
-        bars.append({"var": var, "today": today, "hi": hi, "npv": npv, "delta": npv - base})
+        bars.append({"var": var, "today": today, "hi": hi, "npv": npv, "delta": npv - base,
+                     "kind": kind, "step": step})
     bars.sort(key=lambda b: -abs(b["delta"]))
     return {"base": base, "bars": bars, "relStep": rel_step}
 
@@ -421,6 +427,7 @@ def economics(
     sens_x: str = SENS_DEFAULT[0],
     sens_y: str = SENS_DEFAULT[1],
     impact_step: float = IMPACT_STEP,
+    impact_steps: Optional[Dict[str, float]] = None,
 ) -> Optional[Dict[str, Any]]:
     """Everything the economic analysis shows, as numbers."""
     core = econ_core(form, ref_type, selected, opt)
@@ -429,7 +436,7 @@ def economics(
     return {
         "core": core,
         "sensitivity": sensitivity(core, form, sens_base, sens_x, sens_y),
-        "impact": impact(core, form, impact_step),
+        "impact": impact(core, form, impact_step, impact_steps),
         "size": size_curve(core),
         "npv": npv_runs(core),
     }

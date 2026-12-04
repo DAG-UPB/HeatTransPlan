@@ -121,7 +121,16 @@ export interface EconNumbers {
     base: number;
     /** % the relative inputs rose by (chosen on the page, 10 by default). */
     relStep?: number;
-    bars: Array<{ var: SensVar; today: number; hi: number; npv: number; delta: number }>;
+    bars: Array<{
+      var: SensVar;
+      today: number;
+      hi: number;
+      npv: number;
+      delta: number;
+      /** rel: the step is % of today's value; abs: points or years. */
+      kind?: 'rel' | 'abs';
+      step?: number;
+    }>;
   };
   size: {
     sizes: EconSize[];

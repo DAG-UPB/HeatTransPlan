@@ -8,10 +8,7 @@
 
 import type { PinchResult } from '../../types/analysis';
 
-export function pairedTempRange(
-  pinchResult: PinchResult,
-  showShifted: boolean
-): [number, number] {
+export function pairedTempRange(pinchResult: PinchResult, showShifted: boolean): [number, number] {
   const diagram = showShifted
     ? pinchResult.shifted_composite_diagram
     : pinchResult.composite_diagram;

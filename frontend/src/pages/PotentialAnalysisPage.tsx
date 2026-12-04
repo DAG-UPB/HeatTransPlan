@@ -19,7 +19,8 @@ import { runEconomics, generateReport, loadEconDefaults } from '../api/analysis'
 import { getStreamInfo } from '../utils/streamUtils';
 
 import StreamSelector from '../components/analysis/StreamSelector';
-import EnergyDemands from '../components/analysis/EnergyDemands';
+import StreamDrawer from '../components/analysis/StreamDrawer';
+import MediumQuickPick from '../components/analysis/MediumQuickPick';
 import MapViewer from '../components/map/MapViewer';
 import PinchMetrics from '../components/analysis/PinchMetrics';
 import PinchCurvesChart from '../components/analysis/PinchCurvesChart';
@@ -472,13 +473,11 @@ export default function PotentialAnalysisPage() {
           />
         }
       >
-        {/* Top row: Streams | Energy Demands | Map */}
+        {/* Top row: Streams | Map. The current energy supply (EnergyDemands)
+            is switched off for now. */}
         <div className="pa-top-row">
           <div className="pa-top-col pa-col-streams">
             <StreamSelector />
-          </div>
-          <div className="pa-top-col pa-col-demands">
-            <EnergyDemands />
           </div>
           <div className="pa-top-col pa-col-map" style={{ position: 'relative' }}>
             <MapViewer
@@ -611,7 +610,11 @@ export default function PotentialAnalysisPage() {
 
                 {/* With or without heat recovery: the right plot below and the
                       heat pump integration in part 2 follow it. */}
-                <HeatRecoveryToggle />
+                <div className="pa-recovery-row">
+                  <HeatRecoveryToggle />
+                  {/* One medium per side in one click. */}
+                  <MediumQuickPick />
+                </div>
 
                 {/* Composite curves and GCC as one figure on one temperature axis */}
                 <PinchCurvesChart />
@@ -640,9 +643,14 @@ export default function PotentialAnalysisPage() {
                       <br />
                       <strong>{t('optimization.title_model_information')}:</strong>{' '}
                       {t('optimization.desc_model_information')}
+                      <br />
+                      <br />
+                      <strong>{t('optimization.title_pockets')}:</strong>{' '}
+                      {t('optimization.desc_hp_pockets')}
                     </>
                   }
                 />
+                <StreamDrawer />
                 <ResetButton
                   hint={t('analysis.controls.reset_hpi_hint')}
                   onClick={() => {

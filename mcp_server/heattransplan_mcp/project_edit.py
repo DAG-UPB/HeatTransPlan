@@ -205,15 +205,16 @@ UNITS = {
     "Density": ["kg/m³", "g/cm³"],
     "Water Content In": ["%", "g/kg", "kg/kg"],
     "Water Content Out": ["%", "g/kg", "kg/kg"],
-    "Pressure": ["bar", "Pa", "atm"],
+    "Pressure": ["bar ü", "bar a", "bar", "Pa", "atm"],
 }
-STREAM_TYPES = ["product", "steam", "air", "water"]
+STREAM_TYPES = ["product", "steam", "air", "water", "thermal_oil"]
 # The variables a stream type shows when it is picked.
 DEFAULT_VARS = {
     "product": ["Tin", "Tout", "ṁ", "cp"],
-    "steam": ["Tin", "ṁ"],
+    "steam": ["Pressure", "ṁ", "Tout"],
     "water": ["Tin", "Tout", "ṁ", "cp"],
     "air": ["Tin", "ṁ", "Water Content In", "Water Content Out"],
+    "thermal_oil": ["Tin", "Tout", "ṁ", "cp"],
 }
 
 

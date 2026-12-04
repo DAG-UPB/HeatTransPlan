@@ -6,6 +6,12 @@ export function formulaHtml(text: string): string {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/\^(\([^)]*\)|[-−]?[\p{L}\p{N}_]+(?:\.\p{N}+)?)/gu, (_, s: string) => `<sup>${s.replace(/^\((.*)\)$/, '$1')}</sup>`)
-    .replace(/_(\{[^}]*\}|[\p{L}\p{N}_]+(?:,[\p{L}\p{N}_]+)*)/gu, (_, s: string) => `<sub>${s.replace(/^\{(.*)\}$/, '$1')}</sub>`);
+    .replace(
+      /\^(\([^)]*\)|[-−]?[\p{L}\p{N}_]+(?:\.\p{N}+)?)/gu,
+      (_, s: string) => `<sup>${s.replace(/^\((.*)\)$/, '$1')}</sup>`
+    )
+    .replace(
+      /_(\{[^}]*\}|[\p{L}\p{N}_]+(?:,[\p{L}\p{N}_]+)*)/gu,
+      (_, s: string) => `<sub>${s.replace(/^\{(.*)\}$/, '$1')}</sub>`
+    );
 }

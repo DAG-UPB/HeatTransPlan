@@ -324,8 +324,11 @@ export default function HeatPumpIntegration({
     source: pumpIn.source != null ? pumpIn.source + (srcIndirect ? extra : 0) : null,
     sink: pumpIn.sink != null ? pumpIn.sink - (snkIndirect ? extra : 0) : null,
   };
-  // The right box: the condenser, or the evaporator when the pump's sink
-  // medium is steam (it raises the steam itself).
+  // The right box: the condenser, or the evaporator when the pump raises
+  // steam: its sink medium is steam, or the sink side is one steam stream.
+  const steamSink =
+    suggestion.reasons.includes('sink_steam') && !suggestion.reasons.includes('sink_many');
+  // The pump's own sink medium (it sets the 60 K steam spread below).
   const steam = point?.medium_sink === 'Steam';
   const cop = point?.COP ?? null;
   const pEl = point && point.COP > 0 ? point.Q_demand / point.COP : null;
@@ -744,7 +747,10 @@ export default function HeatPumpIntegration({
           details are open beside the chart. */}
       {point && !linked && (
         <CoverBalance
-          used={point.Q_source}
+          // The waste heat the pump takes: Q_sink − P_el = Q_sink·(COP−1)/COP.
+          // point.Q_source is what the source offers there, which is more for
+          // a pump limited by the demand.
+          used={pEl != null ? point.Q_demand - pEl : point.Q_source}
           sourceTotal={sourceTotal}
           delivered={point.Q_demand}
           sinkTotal={sinkTotal}
@@ -949,7 +955,7 @@ export default function HeatPumpIntegration({
                 y={205}
                 w={240}
                 h={80}
-                label={steam ? t('hp_view.evaporator') : t('hp_view.condenser')}
+                label={steam || steamSink ? t('hp_view.evaporator') : t('hp_view.condenser')}
               >
                 <text x={500} y={252} textAnchor="middle" className="hpv-label" fill={SINK}>
                   Q{sub('sink')} {kw(point?.Q_demand)}

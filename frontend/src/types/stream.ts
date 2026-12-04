@@ -1,6 +1,6 @@
 /** Stream data model — mirrors backend StreamModel. */
 
-export type StreamType = 'product' | 'steam' | 'air' | 'water';
+export type StreamType = 'product' | 'steam' | 'air' | 'water' | 'thermal_oil';
 
 export interface StreamProperties {
   prop1?: string;

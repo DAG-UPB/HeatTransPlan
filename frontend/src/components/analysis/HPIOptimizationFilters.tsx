@@ -243,6 +243,11 @@ function CopFormulaHelp() {
 export default function HPIOptimizationFilters(p: Props) {
   const { t } = useTranslation();
   const { isDark } = p;
+  // The 2-temperature model is hidden: a project still set to it moves to 4.
+  const { copModel, onCopModel } = p;
+  useEffect(() => {
+    if (copModel === '2t') onCopModel('4t');
+  }, [copModel, onCopModel]);
 
   const selectStyle: CSSProperties = {
     padding: '1px 4px',
@@ -381,7 +386,10 @@ export default function HPIOptimizationFilters(p: Props) {
               aria-label={t('optimization.panel.filters.cop_model')}
               title={t('optimization.panel.filters.cop_model_hint')}
             >
-              {(['4t', '2t'] as const).map((m) => (
+              {/* Only the 4-temperature model; the 2-temperature one is
+                  hidden (to be switched off), a project still set to it
+                  moves to 4 (effect above). */}
+              {(['4t'] as const).map((m) => (
                 <button
                   key={m}
                   type="button"

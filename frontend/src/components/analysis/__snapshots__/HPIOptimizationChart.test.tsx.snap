@@ -2,7 +2,7 @@
 
 exports[`HPIOptimizationChart > draws German the same 1`] = `
 "{
- "data": "[45 items a75e7d82]",
+ "data": "[46 items 1628e7c4]",
  "layout": {
   "title": {
    "text": "Optimierung - Realisierbare Wärmepumpenlösungen",
@@ -250,7 +250,7 @@ exports[`HPIOptimizationChart > draws German the same 1`] = `
 
 exports[`HPIOptimizationChart > draws a selection the same 1`] = `
 "{
- "data": "[51 items f157b0e9]",
+ "data": "[52 items b4bcd564]",
  "layout": {
   "title": {
    "text": "Optimization - Feasible Heat Pump Solutions",
@@ -498,7 +498,7 @@ exports[`HPIOptimizationChart > draws a selection the same 1`] = `
 
 exports[`HPIOptimizationChart > draws dark the same 1`] = `
 "{
- "data": "[47 items 70532332]",
+ "data": "[48 items 3979ab7]",
  "layout": {
   "title": {
    "text": "Optimization - Feasible Heat Pump Solutions",
@@ -746,7 +746,7 @@ exports[`HPIOptimizationChart > draws dark the same 1`] = `
 
 exports[`HPIOptimizationChart > draws the composite mode the same 1`] = `
 "{
- "data": "[45 items cb1f0cce]",
+ "data": "[46 items 2c865c43]",
  "layout": {
   "title": {
    "text": "Optimization - Feasible Heat Pump Solutions",
@@ -968,7 +968,7 @@ exports[`HPIOptimizationChart > draws the composite mode the same 1`] = `
 
 exports[`HPIOptimizationChart > draws the same 1`] = `
 "{
- "data": "[45 items 90fa9b1a]",
+ "data": "[46 items 3b0a4077]",
  "layout": {
   "title": {
    "text": "Optimization - Feasible Heat Pump Solutions",

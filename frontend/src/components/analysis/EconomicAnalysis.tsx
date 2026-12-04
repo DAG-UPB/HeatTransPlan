@@ -13,7 +13,9 @@ import { useUIStore } from '../../store/uiStore';
 import ChartHelpButton from '../ui/ChartHelpButton';
 import Part from '../ui/Part';
 import { buildEconomics } from './econModel';
-import { SENS_UNIT, sensLabels } from './econCharts';
+import DeferredNumberInput from '../ui/DeferredNumberInput';
+import StreamDrawer from './StreamDrawer';
+import { IMPACT_MARGIN, SENS_UNIT, impactStepUnit, sensLabels } from './econCharts';
 import { SENS_VARS, type SensBase, type SensVar } from '../../types/economics';
 import { useEconomics } from '../../hooks/useEconomics';
 import { loadEconDefaults } from '../../api/analysis';
@@ -347,6 +349,9 @@ function EconomicAnalysisInputs({ defaults }: { defaults: EconDefaults }) {
   // what is typed, the analysis only takes a valid step.
   const [impactStep, setImpactStep] = useState(10);
   const [impactDraft, setImpactDraft] = useState('10');
+  // A step typed beside one bar, in that input's unit; the common step above
+  // sets every relative one again (and clears what was typed beside them).
+  const [impactSteps, setImpactSteps] = useState<Partial<Record<SensVar, number>>>({});
   const pickAxis = (k: 0 | 1, v: SensVar) => {
     const next: [SensVar, SensVar] = [...sensAxes];
     next[k] = v;
@@ -391,6 +396,7 @@ function EconomicAnalysisInputs({ defaults }: { defaults: EconDefaults }) {
           </>
         }
       />
+      <StreamDrawer />
       <button
         type="button"
         className="econ-reset"
@@ -404,7 +410,16 @@ function EconomicAnalysisInputs({ defaults }: { defaults: EconDefaults }) {
 
   // The numbers come from the backend; until the first answer arrives there
   // is a pump to analyse but nothing to show yet.
-  const { numbers } = useEconomics(form, refType, selected, opt, sensBase, sensAxes, impactStep);
+  const { numbers } = useEconomics(
+    form,
+    refType,
+    selected,
+    opt,
+    sensBase,
+    sensAxes,
+    impactStep,
+    impactSteps
+  );
   const hasPump = selected.length > 0 || Boolean(opt?.max_q_point);
   const e = buildEconomics(t, form, refType, hasPump ? numbers : null, isDark);
   if (!e) {
@@ -595,12 +610,51 @@ function EconomicAnalysisInputs({ defaults }: { defaults: EconDefaults }) {
     },
     sensPickers
   );
-  // Beside the heatmap and as tall as it, so the two boxes line up.
+  // Beside the heatmap and as tall as it, so the two boxes line up. Each
+  // input's name and step box sit in the chart's left margin, one row per
+  // bar: the plot area is split evenly, so row i is bar i.
+  const impactBars = numbers?.impact?.bars ?? [];
+  const impactHeight: number = sensFig.layout.height;
+  const impactInputs = (
+    <div
+      className="econ-impact-inputs"
+      style={{
+        top: IMPACT_MARGIN.t,
+        height: impactHeight - IMPACT_MARGIN.t - IMPACT_MARGIN.b,
+        width: IMPACT_MARGIN.l - 8,
+        gridTemplateRows: `repeat(${impactBars.length}, 1fr)`,
+      }}
+    >
+      {impactBars.map((b) => {
+        const unit = impactStepUnit(t, b.var, b.kind);
+        return (
+          <div key={b.var} className="econ-impact-row">
+            <span className="econ-impact-name" title={sensLabel(b.var)}>
+              {sensLabel(b.var)}
+            </span>
+            <span>+</span>
+            <DeferredNumberInput
+              value={b.step ?? 0}
+              min={0.1}
+              max={unit === '%' ? 100 : 50}
+              step={unit === '%' ? 1 : b.var === 'T' ? 1 : 0.5}
+              onCommit={(v) => setImpactSteps((s) => ({ ...s, [b.var]: v }))}
+            />
+            <span className="econ-impact-unit">{unit}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
   const impactChart = figures.impact
-    ? plot({
-        ...figures.impact,
-        layout: { ...figures.impact.layout, height: sensFig.layout.height },
-      })
+    ? plot(
+        {
+          ...figures.impact,
+          layout: { ...figures.impact.layout, height: impactHeight },
+        },
+        undefined,
+        impactInputs
+      )
     : null;
   // Clicking a size analyses that pump in everything above.
   const sizeChart = plot(figures.size, (ev) => {
@@ -929,7 +983,8 @@ function EconomicAnalysisInputs({ defaults }: { defaults: EconDefaults }) {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'minmax(200px, 1fr) minmax(260px, 1.4fr) minmax(360px, 2.6fr)',
+            // Three equal parts.
+            gridTemplateColumns: 'repeat(3, minmax(280px, 1fr))',
             gap: '0.25rem',
             overflowX: 'auto',
           }}
@@ -1007,13 +1062,31 @@ function EconomicAnalysisInputs({ defaults }: { defaults: EconDefaults }) {
                 onChange={(ev) => {
                   setImpactDraft(ev.target.value);
                   const v = Number(ev.target.value);
-                  if (ev.target.value !== '' && v > 0 && v <= 100) setImpactStep(v);
+                  if (ev.target.value !== '' && v > 0 && v <= 100) {
+                    setImpactStep(v);
+                    // Sets all relative steps at once, also those typed beside a bar.
+                    setImpactSteps((s) =>
+                      Object.fromEntries(
+                        Object.entries(s).filter(([k]) => impactStepUnit(t, k as SensVar) !== '%')
+                      )
+                    );
+                  }
                 }}
                 onBlur={() => setImpactDraft(String(impactStep))}
               />
               %
             </label>
             {impactChart}
+            <div className="econ-impact-legend">
+              <span>
+                <i style={{ background: isDark ? '#F87171' : '#DC2626' }} />
+                {t('economics.impact.worse')}
+              </span>
+              <span>
+                <i style={{ background: isDark ? '#4ADE80' : '#16A34A' }} />
+                {t('economics.impact.better')}
+              </span>
+            </div>
           </div>
         )}
       </div>

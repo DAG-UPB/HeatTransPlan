@@ -36,8 +36,8 @@ export function regionTraces(
       line: { width: 0 },
       mode: 'lines',
       name: `${name}: ${formatDe(b - a, 1)} kW`,
-      hoveron: 'fills',
-      hoverinfo: 'name',
+      // Colour only: the mouse goes to the points, the band says nothing.
+      hoverinfo: 'skip',
     };
   // Each end belongs to whichever curve runs on alone there.
   const end = (hotAlone: boolean): [string, string, LinkRegion] =>

@@ -322,7 +322,8 @@ def test_page_parity_edits_and_inputs(tmp_path):
         assert "Water Content In" in s["display_vars"]
         await S.update_stream(pid, 0, 0, stream_type="steam")
         s = (await project(pid, full=True))["processes"][0]["streams"][0]
-        assert s["display_vars"] == ["Tin", "ṁ"]
+        # Steam is entered by its pressure (the page does the same).
+        assert s["display_vars"] == ["Pressure", "ṁ", "Tout"]
         with pytest.raises(ApiError, match="Unknown stream variable"):
             await S.update_stream(pid, 0, 0, show=["Colour"])
 

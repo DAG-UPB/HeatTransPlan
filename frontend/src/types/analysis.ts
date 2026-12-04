@@ -342,4 +342,12 @@ export interface StreamInfo {
   CP: number | null;
   Q: number | null;
   type: 'Hot stream (Heat Source)' | 'Cold stream (Heat sink)' | null;
+  /** Steam entered by its pressure: saturation temperature, heat of
+   *  vaporisation, and the parts the analysis gets as streams of their own. */
+  steam?: {
+    pAbs: number;
+    tSat: number;
+    hFg: number;
+    segments: { tin: number; tout: number; CP: number; part: string }[];
+  };
 }

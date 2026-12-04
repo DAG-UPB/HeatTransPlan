@@ -409,6 +409,18 @@ def test_the_impact_step_is_chosen_for_the_relative_inputs_only():
     assert abs(by["pFuel"]["delta"]) > abs(small["pFuel"]["delta"])
 
 
+def test_single_inputs_take_their_own_impact_step():
+    core, form = _core()
+    out = impact(core, form, 10, {"pEl": 30, "i": 2, "T": 10})
+    by = {b["var"]: b for b in out["bars"]}
+    # Their own step, in their own unit; the rest the common one.
+    assert by["pEl"]["hi"] == pytest.approx(1.3 * form["pEl"]) and by["pEl"]["step"] == 30
+    assert by["pFuel"]["hi"] == pytest.approx(1.1 * form["pFuel"]) and by["pFuel"]["step"] == 10
+    assert by["i"]["hi"] == pytest.approx(form["i"] + 2) and by["i"]["kind"] == "abs"
+    assert by["T"]["hi"] == pytest.approx(form["T"] + 10)
+    assert by["pEl"]["kind"] == "rel"
+
+
 def test_the_pump_clicked_last_is_analysed():
     # Clicking a point appends every machine at that sink temperature; the
     # analysis follows the last click, not the largest pump of the selection.

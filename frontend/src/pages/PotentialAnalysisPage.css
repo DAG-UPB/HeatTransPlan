@@ -169,8 +169,44 @@
    than a phone, but the row switches to a single column at 1024px (below),
    well before they can bite. */
 .pa-col-streams {
-  flex: 1;
+  flex: 1.5;
   min-width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* The current energy supply: folded to one line above the streams. */
+.pa-supply-box {
+  padding: 6px 12px;
+}
+.pa-supply-box > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  cursor: pointer;
+  margin: 0;
+}
+.pa-supply-sum {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--text-muted);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.pa-supply-help {
+  display: flex;
+  justify-content: flex-end;
+}
+/* The stream's medium, as a small tag after its name. */
+.pa-stream-medium {
+  flex: none;
+  font-size: 0.68rem;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-muted);
+  white-space: nowrap;
 }
 .pa-col-demands {
   flex: 0.5;
@@ -201,6 +237,191 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+/* Streams as a table: process and subprocess as the first columns, each
+   cell spanning its streams. */
+.pa-stream-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+}
+.pa-stream-table th {
+  text-align: left;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 2px 6px;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  z-index: 1;
+}
+.pa-stream-table td {
+  padding: 1px 6px;
+  vertical-align: middle;
+}
+.pa-stream-table tr.pa-stream-first td {
+  border-top: 1px solid var(--border);
+}
+.pa-stream-table td.pa-stream-proc,
+.pa-stream-table td.pa-stream-sub {
+  vertical-align: top;
+  font-weight: 600;
+  /* Narrow; a long name wraps onto the next line instead of being cut. */
+  width: 6.5rem;
+  max-width: 6.5rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+  cursor: default;
+  font-size: 0.7rem;
+}
+.pa-stream-table td.pa-stream-sub {
+  font-weight: 500;
+  border-top: 1px solid var(--border);
+}
+.pa-stream-table td.pa-stream-name {
+  white-space: nowrap;
+  font-weight: 500;
+}
+.pa-stream-table .pa-col-num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.pa-stream-table th.pa-keep-case {
+  text-transform: none;
+}
+.pa-stream-table th.pa-col-num .pa-th {
+  justify-content: flex-end;
+}
+.pa-stream-all td {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+/* Header filters: a small button beside the label, the filter opens below. */
+.pa-th {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.pa-stream-table th {
+  position: sticky;
+}
+.pa-filter-btn {
+  display: inline-flex;
+  padding: 2px;
+  border: none;
+  border-radius: 3px;
+  background: none;
+  color: var(--text-muted);
+  opacity: 0.55;
+  cursor: pointer;
+}
+.pa-filter-btn:hover,
+.pa-filter-btn.on {
+  opacity: 1;
+  color: var(--primary);
+}
+.pa-filter-btn.on {
+  background: var(--primary-light);
+}
+.pa-filter-pop {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 140px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 6px 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+  font-size: 0.75rem;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text-main);
+}
+.pa-filter-pop label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pa-filter-all {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 2px;
+  margin-bottom: 2px;
+}
+.pa-filter-count {
+  margin-left: auto;
+  padding-left: 8px;
+  color: var(--text-muted);
+  font-size: 0.68rem;
+}
+.pa-filter-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+.pa-filter-actions .pa-filter-count {
+  margin: 0 4px 0 0;
+  padding: 0;
+}
+.pa-filter-actions button {
+  font: inherit;
+  font-size: 0.7rem;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--primary);
+  cursor: pointer;
+}
+.pa-filter-actions button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.pa-filter-range input,
+.pa-filter-text {
+  font: inherit;
+  width: 5.5rem;
+  padding: 1px 4px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: inherit;
+}
+.pa-stream-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pa-filter-clear {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--primary-light);
+  color: var(--primary);
+  font-size: 0.7rem;
+  font-weight: 500;
+  padding: 1px 8px;
+  cursor: pointer;
+}
+.pa-stream-table tr.pa-stream-item {
+  display: table-row;
 }
 .pa-stream-group-title {
   font-weight: 600;
@@ -1496,7 +1717,7 @@
   opacity: 0.6;
 }
 .pa-recovery-slider {
-  width: 180px;
+  width: 90px;
   height: 4px;
   accent-color: var(--primary);
 }
@@ -1553,6 +1774,70 @@
   border: 1px solid var(--border, #cbd5e1);
   background: var(--surface, #fff);
   color: inherit;
+}
+
+/* Impact bars: each input's name and step box in the chart's left margin,
+   one grid row per bar (the rows split the plot area as the bars do). */
+.econ-impact-inputs {
+  position: absolute;
+  left: 0;
+  display: grid;
+  font-size: 0.78rem;
+}
+.econ-impact-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-height: 0;
+}
+.econ-impact-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+  min-width: 0;
+}
+/* The step boxes: just wide enough for two or three digits. */
+.econ-impact-row input {
+  font: inherit;
+  font-size: 0.72rem;
+  width: 2.2rem;
+  height: 1.1rem;
+  padding: 0 0.2rem;
+  text-align: right;
+  border-radius: 3px;
+  border: 1px solid var(--border, #cbd5e1);
+  background: var(--surface, #fff);
+  color: inherit;
+  -moz-appearance: textfield;
+}
+.econ-impact-row input::-webkit-outer-spin-button,
+.econ-impact-row input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.econ-impact-unit {
+  flex: none;
+  width: 2.4rem;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+.econ-impact-legend {
+  display: flex;
+  justify-content: center;
+  gap: 1.2rem;
+  font-size: 0.8rem;
+}
+.econ-impact-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.econ-impact-legend i {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
 }
 
 /* Sensitivity: the two inputs on the heatmap's axes. */
@@ -1621,4 +1906,166 @@
   border-style: solid;
   border-color: #7c3aed;
   outline: none;
+}
+
+/* The stream selection from a part's banner: a button, and a side panel
+   sliding in from the right with the same table as part 2. */
+.pa-drawer-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 2px 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  cursor: pointer;
+}
+/* Right-aligned with the reset button right after it. */
+.pa-drawer-btn + .econ-reset {
+  margin-left: 8px;
+}
+.pa-drawer-btn:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+.pa-drawer-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(15, 23, 42, 0.25);
+}
+.pa-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  width: min(760px, 96vw);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  background: var(--surface);
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.18);
+  animation: pa-drawer-in 0.18s ease-out;
+}
+@keyframes pa-drawer-in {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+}
+.pa-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.pa-drawer-close {
+  display: inline-flex;
+  padding: 4px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.pa-drawer-note {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.pa-drawer .pa-panel {
+  flex: 1;
+  max-height: none;
+  min-height: 0;
+}
+
+/* Ticks wait for "Übernehmen": the bar shows how many are pending. */
+.pa-apply-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--primary-light);
+  font-size: 0.78rem;
+}
+.pa-apply-bar span {
+  margin-right: auto;
+}
+.pa-apply,
+.pa-discard {
+  font: inherit;
+  font-size: 0.75rem;
+  padding: 2px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.pa-apply {
+  border: 1px solid var(--primary);
+  background: var(--primary);
+  color: #fff;
+  font-weight: 600;
+}
+.pa-discard {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+/* The recovery slider and the quick pick by medium on one line. */
+.pa-recovery-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 28px;
+}
+.pa-quick-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+.pa-quick {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.78rem;
+}
+.pa-quick-label {
+  margin-right: 2px;
+  font-weight: 600;
+}
+.pa-quick-label.hot {
+  color: #b91c1c;
+}
+.pa-quick-label.cold {
+  color: #1d4ed8;
+}
+.pa-quick button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  padding: 1px 9px;
+  font: inherit;
+  font-size: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.pa-quick button small {
+  font-size: 0.65rem;
+  opacity: 0.7;
+}
+.pa-quick button.active {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-light);
+  font-weight: 600;
 }

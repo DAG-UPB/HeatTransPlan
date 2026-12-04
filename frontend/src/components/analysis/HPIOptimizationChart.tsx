@@ -85,7 +85,12 @@ export default function HPIOptimizationChart({
     selectedPoints,
     maxQPoint
   );
-  const stackedHover = stackedHoverText([...filteredPoints, ...theoreticalPoints], t, pointTemps);
+  const stackedHover = stackedHoverText(
+    [...filteredPoints, ...theoreticalPoints],
+    t,
+    pointTemps,
+    integration ? t(`hp_int.case.${integration}`) : undefined
+  );
 
   const traces: any[] = [];
 
@@ -108,6 +113,16 @@ export default function HPIOptimizationChart({
       hoverinfo: 'skip',
     });
   }
+  // Its legend entry: the grey line is only for orientation.
+  if (gccH.length > 1)
+    traces.push({
+      x: [null],
+      y: [null],
+      mode: 'lines' as const,
+      line: { color: isDark ? '#475569' : '#CBD5E1', width: 2 },
+      name: t('analysis.charts.gcc_reference'),
+      hoverinfo: 'skip',
+    });
 
   // Trace 2: Source profile (red), mirrored onto the negative axis
   if (pocketlessSource?.H?.length > 0) {
