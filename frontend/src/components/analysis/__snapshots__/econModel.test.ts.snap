@@ -25272,18 +25272,18 @@ exports[`economic model > draws any two inputs on the heatmap and the impact bar
      ]
     },
     "text": [
-     "+196 k€",
-     "+180 k€",
-     "+144 k€",
-     "+100 k€",
-     "−99 k€",
-     "−79 k€",
-     "−77 k€",
-     "−71 k€",
-     "+70 k€",
-     "+63 k€",
-     "+25 k€",
-     "+21 k€"
+     "+196 k€ (+30 %)",
+     "+180 k€ (+28 %)",
+     "+144 k€ (+22 %)",
+     "+100 k€<br>(+15 %)",
+     "−99 k€<br>(−15 %)",
+     "−79 k€<br>(−12 %)",
+     "−77 k€<br>(−12 %)",
+     "−71 k€<br>(−11 %)",
+     "+70 k€<br>(+11 %)",
+     "+63 k€<br>(+9,8 %)",
+     "+25 k€<br>(+3,9 %)",
+     "+21 k€<br>(+3,3 %)"
     ],
     "textposition": [
      "inside",
@@ -25322,71 +25322,83 @@ exports[`economic model > draws any two inputs on the heatmap and the impact bar
      [
       "7 ct/kWh",
       "7,6 ct/kWh",
-      "838.893 €"
+      "838.893 €",
+      "+196 k€ (+30 %)"
      ],
      [
       "3 %/a",
       "4 %/a",
-      "823.075 €"
+      "823.075 €",
+      "+180 k€ (+28 %)"
      ],
      [
       "6.000 h/a",
       "6.600 h/a",
-      "786.719 €"
+      "786.719 €",
+      "+144 k€ (+22 %)"
      ],
      [
       "20 a",
       "25 a",
-      "742.686 €"
+      "742.686 €",
+      "+100 k€ (+15 %)"
      ],
      [
       "8 %",
       "9 %",
-      "544.401 €"
+      "544.401 €",
+      "−99 k€ (−15 %)"
      ],
      [
       "1.000 €/kW",
       "1.100 €/kW",
-      "564.290 €"
+      "564.290 €",
+      "−79 k€ (−12 %)"
      ],
      [
       "13 ct/kWh",
       "14,3 ct/kWh",
-      "565.641 €"
+      "565.641 €",
+      "−77 k€ (−12 %)"
      ],
      [
       "3 %/a",
       "4 %/a",
-      "571.899 €"
+      "571.899 €",
+      "−71 k€ (−11 %)"
      ],
      [
       "4,76",
       "5,24",
-      "713.525 €"
+      "713.525 €",
+      "+70 k€ (+11 %)"
      ],
      [
       "0 %",
       "10 %",
-      "706.385 €"
+      "706.385 €",
+      "+63 k€ (+9,8 %)"
      ],
      [
       "55 €/t",
       "60,5 €/t",
-      "668.393 €"
+      "668.393 €",
+      "+25 k€ (+3,9 %)"
      ],
      [
       "0 %/a",
       "1 %/a",
-      "664.564 €"
+      "664.564 €",
+      "+21 k€ (+3,3 %)"
      ]
     ],
-    "hovertemplate": "<b>%{y}</b><br>%{customdata[0]} → %{customdata[1]}<br>Net present value: %{customdata[2]} (%{text})<extra></extra>",
+    "hovertemplate": "<b>%{y}</b><br>%{customdata[0]} → %{customdata[1]}<br>Net present value: %{customdata[2]} · %{customdata[3]}<extra></extra>",
     "showlegend": false
    }
   ],
   "layout": {
    "title": {
-    "text": "Change of the net present value when one input rises<br>(as entered: 643.104 €)",
+    "text": "Change of the net present value when one input rises<br>(as entered: 643.104 €; in brackets the change relative to it)",
     "font": {
      "size": 14,
      "color": "#1A1C1E"
@@ -25420,8 +25432,8 @@ exports[`economic model > draws any two inputs on the heatmap and the impact bar
      "text": "Change in net present value [k€]"
     },
     "range": [
-     -157.60148491271343,
-     254.68794557144344
+     -187.05072994729608,
+     284.1371906060261
     ],
     "tickformat": ",.0f",
     "tickangle": 0,

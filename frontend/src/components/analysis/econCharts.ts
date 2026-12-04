@@ -490,6 +490,14 @@ export function impactChart(c: ChartCtx): Fig | null {
   const good = isDark ? '#4ADE80' : '#16A34A';
   const bad = isDark ? '#F87171' : '#DC2626';
   const sc = euroScale(t, Math.max(...imp.bars.map((b) => Math.abs(b.delta))));
+  // The change as a share of the net present value as entered: +3,8 Mio. €
+  // on −17,8 Mio. € is (+21 %). None when that value is (near) zero.
+  const share = (x: number) => {
+    if (Math.abs(imp.base) < 1) return '';
+    const pct = (100 * x) / Math.abs(imp.base);
+    const digits = Math.abs(pct) < 10 ? 1 : 0;
+    return ` (${pct > 0 ? '+' : pct < 0 ? '−' : '±'}${formatDe(Math.abs(pct), digits)} %)`;
+  };
   const kEuro = (x: number) =>
     `${x > 0 ? '+' : x < 0 ? '−' : '±'}${formatDe(Math.abs(x) / sc.div, sc.digits + (sc.div === 1e6 ? 1 : 0))} ${sc.unit}`;
   // Room beyond the longest bars for their "+196 k€" labels, so a label left
@@ -497,7 +505,8 @@ export function impactChart(c: ChartCtx): Fig | null {
   const deltas = imp.bars.map((b) => b.delta / sc.div);
   const lo = Math.min(0, ...deltas);
   const hi = Math.max(0, ...deltas);
-  const pad = 0.2 * (hi - lo || 1);
+  const pad = 0.3 * (hi - lo || 1);
+  const inside = (d: number) => Math.abs(d) > 0.45 * (hi - lo || 1);
 
   return {
     data: [
@@ -507,7 +516,13 @@ export function impactChart(c: ChartCtx): Fig | null {
         y: names,
         x: deltas,
         marker: { color: imp.bars.map((b) => (b.delta >= 0 ? good : bad)) },
-        text: imp.bars.map((b) => kEuro(b.delta)),
+        // Inside a long bar on one line; beside a short one the share goes
+        // on a second line, so the label stays clear of the step boxes.
+        text: imp.bars.map((b, k) =>
+          inside(deltas[k])
+            ? `${kEuro(b.delta)}${share(b.delta)}`
+            : `${kEuro(b.delta)}<br>${share(b.delta).trim()}`
+        ),
         // A long bar carries its label inside (white), a short one beside it.
         textposition: deltas.map((d) =>
           Math.abs(d) > 0.45 * (hi - lo || 1) ? 'inside' : 'outside'
@@ -516,14 +531,15 @@ export function impactChart(c: ChartCtx): Fig | null {
         cliponaxis: false,
         textfont: {
           size: 11,
-          color: deltas.map((d) => (Math.abs(d) > 0.45 * (hi - lo || 1) ? '#FFFFFF' : text)),
+          color: deltas.map((d) => (inside(d) ? '#FFFFFF' : text)),
         },
         customdata: imp.bars.map((b) => [
           L.withUnit(b.var, b.today),
           L.withUnit(b.var, b.hi),
           `${formatDe(b.npv)} €`,
+          `${kEuro(b.delta)}${share(b.delta)}`,
         ]),
-        hovertemplate: `<b>%{y}</b><br>%{customdata[0]} → %{customdata[1]}<br>${t('economics.rows.npv')}: %{customdata[2]} (%{text})<extra></extra>`,
+        hovertemplate: `<b>%{y}</b><br>%{customdata[0]} → %{customdata[1]}<br>${t('economics.rows.npv')}: %{customdata[2]} · %{customdata[3]}<extra></extra>`,
         showlegend: false,
       },
     ],

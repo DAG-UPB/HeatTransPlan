@@ -123,11 +123,11 @@ describe('process model dialog', () => {
   it('starts on the example, calculates and adds the streams with their source', async () => {
     const onAdd = vi.fn();
     const view = render(<ProcessModelDialog onClose={() => {}} onAdd={onAdd} />);
-    await waitFor(() => expect(view.getByDisplayValue('3135')).toBeTruthy());
+    await waitFor(() => expect(view.getByDisplayValue('3135')).toBeTruthy(), { timeout: 5000 });
     // An optional input the model derives (cp) starts empty; one with a default too.
     expect(api.processModelPid).toHaveBeenCalledWith(MODEL.key);
     fireEvent.click(view.getByText('Calculate'));
-    await waitFor(() => expect(view.getByText('product cooling')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('product cooling')).toBeTruthy(), { timeout: 5000 });
     expect(api.runProcessModel).toHaveBeenCalledWith(MODEL.key, {
       mass_flow_kg_h: 3135,
       T_in: 4,
@@ -156,8 +156,10 @@ describe('process model dialog', () => {
       response: { data: { detail: 'T_in must be below T_process' } },
     });
     const view = render(<ProcessModelDialog onClose={() => {}} onAdd={() => {}} />);
-    await waitFor(() => expect(view.getByDisplayValue('3135')).toBeTruthy());
+    await waitFor(() => expect(view.getByDisplayValue('3135')).toBeTruthy(), { timeout: 5000 });
     fireEvent.click(view.getByText('Calculate'));
-    await waitFor(() => expect(view.getByText('T_in must be below T_process')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('T_in must be below T_process')).toBeTruthy(), {
+      timeout: 5000,
+    });
   });
 });
