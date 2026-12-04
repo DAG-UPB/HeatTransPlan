@@ -111,7 +111,9 @@ def test_the_trained_model_joins_the_optimization(client, monkeypatch):
 
     pts = custom_points(spec)
     assert pts and {p["refrigerant"].split(": ")[0] for p in pts} == {"Test model"}
-    assert all(p["T_vorlauf_quelle"] is None for p in pts)  # two temperatures: no inlets
+    # A model of two temperatures does not read the inlets; as for the built-in
+    # 2-temperature model they describe the pump (toward the pinch, capped).
+    assert all(p["T_vorlauf_quelle"] is not None and p["T_ruecklauf_senke"] is not None for p in pts)
     assert "Your trained model" in pts[0]["calculation_details"]
     assert custom_points({**spec, "enabled": False}) == []
     monkeypatch.setattr(cop_training, "ENABLED", False)

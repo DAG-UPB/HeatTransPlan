@@ -22,7 +22,7 @@ test('pinch chart: a point shows its streams on hover', async ({ page }) => {
   // A point of the first curve with markers (the hot composite curve).
   const point = chart.locator('.scatterlayer .trace path.point').first();
   await expect(point).toBeVisible();
-  await chart.scrollIntoViewIfNeeded();
+  await point.scrollIntoViewIfNeeded();
   await page.waitForTimeout(500);
   const box = (await point.boundingBox())!;
   const x = box.x + box.width / 2;
@@ -51,6 +51,8 @@ test('pinch chart: a point shows its streams on hover', async ({ page }) => {
 
   // A point of the grand composite curve: its label too.
   const hover = async (pt: Locator) => {
+    // In view first: on a small window the point may lie below it.
+    await pt.scrollIntoViewIfNeeded();
     const b = (await pt.boundingBox())!;
     await page.mouse.move(b.x + b.width / 2 - 25, b.y + b.height / 2 - 25);
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 });
@@ -71,9 +73,12 @@ test('pinch chart: a point shows its streams on hover', async ({ page }) => {
   await page
     .getByLabel(/Show shifted composite curves|Verschobene Verbundkurven anzeigen/i)
     .uncheck();
-  await page.waitForTimeout(800);
-  await hover(chart.locator('.scatterlayer .trace path.point').first());
-  await expect(page.locator('.pa-hover-line')).toHaveCount(3);
+  // The chart redraws for the real temperatures; hover again until it has
+  // (a slow machine may still be drawing at the first move).
+  await expect(async () => {
+    await hover(chart.locator('.scatterlayer .trace path.point').first());
+    await expect(page.locator('.pa-hover-line')).toHaveCount(3, { timeout: 1500 });
+  }).toPass({ timeout: 20_000 });
   await expect(label.first()).toBeVisible();
   expect(errors).toEqual([]);
 });
