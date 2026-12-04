@@ -2069,3 +2069,30 @@
   background: var(--primary-light);
   font-weight: 600;
 }
+
+/* The pinch chart's hovered temperature, over the chart (PinchCurvesChart
+   HoverLayer); the mouse passes through to Plotly. */
+.pa-hover-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* Behind the chart, inside the chart box (isolation there): Plotly's own
+     hover label stays on top of these notes. */
+  z-index: -1;
+}
+.pa-hover-line {
+  position: absolute;
+  height: 0;
+  border-top: 1.5px dotted;
+}
+.pa-hover-note {
+  position: absolute;
+  transform: translateY(-100%);
+  padding: 0 3px;
+  font-size: 10px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.pa-hover-note.below {
+  transform: none;
+}

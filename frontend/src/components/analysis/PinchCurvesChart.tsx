@@ -2,7 +2,7 @@
  *  as one figure on one temperature axis: one pinch line across both, one
  *  legend, and the hovered temperature drawn through both. */
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import Plot from './Plot';
 import { useTranslation } from 'react-i18next';
 import { useAnalysisStore } from '../../store/analysisStore';
@@ -46,6 +46,8 @@ export default function PinchCurvesChart() {
   const noRecovery = recoveryPct === 0;
   const isDark = useUIStore((s) => s.theme) === 'dark';
   const gd = useRef<any>(null);
+  // Where the plots sit, for the hover line drawn over them.
+  const [axes, setAxes] = useState<Axes | null>(null);
   // Set while the mouse is on the pinch line, so a hover on the band under it
   // does not take the highlight away.
   const onPinch = useRef(false);
@@ -403,30 +405,26 @@ export default function PinchCurvesChart() {
   // temperatures it is one line through both plots; with real ones the hot
   // curve sits ΔTmin/2 above it and the cold curve ΔTmin/2 below, so the left
   // plot gets one line for each.
-  const shapes: any[] = [];
-  const notes: any[] = [];
+  // Drawn over the chart (HoverLayer below), not into Plotly's layout: a
+  // layout change on every mouse move made Plotly redraw and drop its own
+  // hover label, so a point's label never showed.
+  const hoverLines: HoverLine[] = [];
+  const hoverNotes: HoverNote[] = [];
   if (explain && hoverT !== null) {
     const line = (xref: string, y: number, color: string) =>
-      shapes.push({
-        type: 'line',
-        xref,
-        x0: 0,
-        x1: 1,
-        y0: y,
-        y1: y,
-        line: { color, width: 1.5, dash: 'dot' },
+      hoverLines.push({
+        side: xref === 'paper' ? 'all' : xref === 'x2 domain' ? 'right' : 'left',
+        y,
+        color,
       });
     const note = (xref: string, x: number, y: number, color: string, text: string, below = false) =>
-      notes.push({
-        xref,
-        x,
-        xanchor: x === 0 ? 'left' : 'right',
+      hoverNotes.push({
+        side: xref === 'x2 domain' ? 'right' : 'left',
+        align: x === 0 ? 'start' : 'end',
         y,
-        yanchor: below ? 'top' : 'bottom',
-        showarrow: false,
+        color,
         text,
-        font: { size: 10, color },
-        bgcolor: isDark ? 'rgba(15,23,42,0.85)' : 'rgba(255,255,255,0.85)',
+        below,
       });
     const hAt = (c: { H: number[]; T: number[] }, temp: number) => {
       const h = hAtT(c.H, c.T, temp);
@@ -549,7 +547,6 @@ export default function PinchCurvesChart() {
         line: { color: isDark ? '#94A3B8' : 'black', width: 1 },
         opacity: 0.3,
       },
-      ...shapes,
       ...streamShapes,
     ],
     annotations: [
@@ -620,14 +617,15 @@ export default function PinchCurvesChart() {
         bgcolor: isDark ? 'rgba(15,23,42,0.85)' : 'rgba(255,255,255,0.85)',
       },
       ...labels,
-      ...notes,
     ],
   };
 
   return (
     <div
       className="pa-chart"
-      style={{ position: 'relative' }}
+      // Its own stacking context: the hover layer sits behind the chart (whose
+      // background is transparent), so Plotly's labels stay on top.
+      style={{ position: 'relative', isolation: 'isolate' }}
       onMouseMove={(e) => {
         const temp = tempUnderMouse(gd.current, e.clientY);
         const fl = gd.current?._fullLayout;
@@ -676,10 +674,18 @@ export default function PinchCurvesChart() {
       <Plot
         data={traces}
         layout={layout}
-        config={{ responsive: true }}
+        config={CONFIG}
         style={{ width: '100%' }}
-        onInitialized={(_, div) => (gd.current = div)}
-        onUpdate={(_, div) => (gd.current = div)}
+        onInitialized={(_, div) => {
+          gd.current = div;
+          setAxes(axesOf(div));
+        }}
+        onUpdate={(_, div) => {
+          gd.current = div;
+          const a = axesOf(div);
+          if (!sameAxes(a, axes)) setAxes(a);
+        }}
+        onRelayout={() => setAxes(axesOf(gd.current))}
         onHover={(e: any) => {
           if (onPinch.current) return;
           const meta = e.points?.[0]?.data?.meta;
@@ -693,6 +699,112 @@ export default function PinchCurvesChart() {
         }}
         onLegendDoubleClick={() => false}
       />
+      <HoverLayer axes={axes} lines={hoverLines} notes={hoverNotes} isDark={isDark} />
+    </div>
+  );
+}
+
+const CONFIG = { responsive: true };
+
+interface HoverLine {
+  side: 'all' | 'left' | 'right';
+  y: number;
+  color: string;
+}
+interface HoverNote {
+  side: 'left' | 'right';
+  align: 'start' | 'end';
+  y: number;
+  color: string;
+  text: string;
+  below: boolean;
+}
+/** Where Plotly put the two plots, in px within the chart div. */
+interface Axes {
+  left: { x: number; w: number };
+  right: { x: number; w: number };
+  y: { top: number; h: number; lo: number; hi: number };
+}
+
+function axesOf(div: any): Axes | null {
+  const fl = div?._fullLayout;
+  const x = fl?.xaxis;
+  const x2 = fl?.xaxis2;
+  const y = fl?.yaxis;
+  if (!x || !x2 || !y || !Array.isArray(y.range)) return null;
+  // Plotly's offsets are within the chart div; the layer covers the box
+  // around it, where the help button sits above the chart.
+  const dx = div.offsetLeft ?? 0;
+  const dy = div.offsetTop ?? 0;
+  return {
+    left: { x: dx + x._offset, w: x._length },
+    right: { x: dx + x2._offset, w: x2._length },
+    y: { top: dy + y._offset, h: y._length, lo: y.range[0], hi: y.range[1] },
+  };
+}
+
+function sameAxes(a: Axes | null, b: Axes | null) {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** The hovered temperature: dotted lines across the plots and their notes,
+ *  placed on Plotly's axes; the mouse passes through to the chart. */
+function HoverLayer({
+  axes,
+  lines,
+  notes,
+  isDark,
+}: {
+  axes: Axes | null;
+  lines: HoverLine[];
+  notes: HoverNote[];
+  isDark: boolean;
+}) {
+  if (!axes || (!lines.length && !notes.length)) return null;
+  const py = (t: number) => axes.y.top + ((axes.y.hi - t) / (axes.y.hi - axes.y.lo)) * axes.y.h;
+  const inside = (t: number) =>
+    t >= Math.min(axes.y.lo, axes.y.hi) && t <= Math.max(axes.y.lo, axes.y.hi);
+  const span = (side: HoverLine['side']) =>
+    side === 'left'
+      ? axes.left
+      : side === 'right'
+        ? axes.right
+        : { x: axes.left.x, w: axes.right.x + axes.right.w - axes.left.x };
+  return (
+    <div className="pa-hover-layer" aria-hidden="true">
+      {lines
+        .filter((l) => inside(l.y))
+        .map((l, k) => {
+          const s = span(l.side);
+          return (
+            <div
+              key={`l${k}`}
+              className="pa-hover-line"
+              style={{ left: s.x, width: s.w, top: py(l.y), borderTopColor: l.color }}
+            />
+          );
+        })}
+      {notes
+        .filter((n) => inside(n.y))
+        .map((n, k) => {
+          const s = n.side === 'left' ? axes.left : axes.right;
+          return (
+            <div
+              key={`n${k}`}
+              className={`pa-hover-note${n.below ? ' below' : ''}`}
+              style={{
+                ...(n.align === 'start'
+                  ? { left: s.x }
+                  : { left: s.x + s.w, transform: 'translateX(-100%)' }),
+                top: py(n.y),
+                color: n.color,
+                background: isDark ? 'rgba(15,23,42,0.85)' : 'rgba(255,255,255,0.85)',
+              }}
+            >
+              {n.text}
+            </div>
+          );
+        })}
     </div>
   );
 }
