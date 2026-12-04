@@ -344,7 +344,8 @@
       "calc_note": "Die Pinch-Analyse bekommt die Teile als eigene Ströme. Der Phasenwechsel ist über 1 K verteilt (CP = ṁ·r / 1 K), weil sie eine Temperaturspanne braucht. cp des Wassers: 4,19 kJ/(kg·K), wenn kein cp eingegeben ist.",
       "show_table": "Dampftafel",
       "hide_table": "Dampftafel ausblenden",
-      "table_note": "Sattdampf: Druck nach IAPWS-IF97, Verdampfungsenthalpie r aus der Dampftafel. Zwischen den Zeilen wird linear gerechnet; markiert sind die Zeilen um T_s dieses Stroms."
+      "table_note": "Sattdampf: Druck nach IAPWS-IF97, Verdampfungsenthalpie r aus der Dampftafel. Zwischen den Zeilen wird linear gerechnet; markiert sind die Zeilen um T_s dieses Stroms.",
+      "without_pressure": "Ohne Druck aus T ein, T aus und cp gerechnet. Mit dem Druck rechnet die App mit Sattdampf (Verdampfungsenthalpie)."
     }
   },
   "energy_demands": {
@@ -969,11 +970,11 @@
     "impact": {
       "block": "Welche Eingaben am meisten zählen",
       "title": "Änderung des Kapitalwerts, wenn eine Eingabe steigt<br>(wie eingegeben: {{npv}} €)",
-      "explain": "Jede Eingabe einzeln erhöht, um den Schritt neben ihrem Balken: Preise, CO₂-Preis, Maschinenpreis, Volllaststunden und COP in % (oben für alle auf einmal wählbar), Zins und Preisänderungen in Prozentpunkten, Förderung in Punkten, Zeitraum in Jahren. Alle anderen Eingaben wie eingegeben. Grün: Die Wärmepumpe gewinnt; rot: Sie verliert. Längster Balken oben.",
+      "explain": "Jede Eingabe einzeln erhöht, um den Schritt neben ihrem Balken. Der Schritt oben setzt alle auf einmal: Preise, CO₂-Preis, Maschinenpreis, Volllaststunden und COP um diesen Prozentsatz; Zins und Preisänderungen (bei 10 %: 1 Prozentpunkt), Förderung (10 Punkte) und Zeitraum (5 Jahre) wachsen im gleichen Verhältnis mit. Neben jedem Balken lässt sich der Schritt einzeln ändern. Alle anderen Eingaben wie eingegeben. Grün: Die Wärmepumpe gewinnt; rot: Sie verliert. Längster Balken oben.",
       "step_rel": "(+{{n}} %)",
       "step_pts": "(+{{n}} %-Pkt.)",
       "step_years": "(+{{n}} Jahre)",
-      "step_input": "Schritt für alle Preise, Maschinenpreis, Stunden und COP auf einmal:",
+      "step_input": "Schritt für alle Eingaben auf einmal:",
       "axis": "Änderung des Kapitalwerts [{{unit}}]",
       "better": "besser für die Wärmepumpe",
       "worse": "schlechter für die Wärmepumpe",
@@ -1584,5 +1585,16 @@
     "medium_note": "Die Ströme kommen als Medium „Produkt“; bei Bedarf im Strom ändern (Wasser, Luft, Dampf …).",
     "add": "{{n}} Ströme übernehmen",
     "from_model": "Aus Prozessmodell: {{name}} v{{version}} ({{stream}})"
+  },
+  "scenario_menu": {
+    "hint": "Szenarien: wechseln, umbenennen, löschen oder den jetzigen Stand als neues speichern",
+    "none": "kein Szenario",
+    "title": "Szenarien",
+    "empty": "Noch keine Szenarien.",
+    "load": "Dieses Szenario laden",
+    "rename": "Umbenennen",
+    "delete": "Löschen",
+    "save": "Als neues speichern",
+    "save_hint": "Speichert die jetzige Auswahl der Ströme, ΔTmin und die gewählte Wärmepumpe als eigenes Szenario."
   }
 }

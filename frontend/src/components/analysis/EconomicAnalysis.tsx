@@ -15,7 +15,9 @@ import Part from '../ui/Part';
 import { buildEconomics } from './econModel';
 import DeferredNumberInput from '../ui/DeferredNumberInput';
 import StreamDrawer from './StreamDrawer';
+import ScenarioMenu from './ScenarioMenu';
 import { IMPACT_MARGIN, SENS_UNIT, impactStepUnit, sensLabels } from './econCharts';
+import { stepsAt } from './econConfig';
 import { SENS_VARS, type SensBase, type SensVar } from '../../types/economics';
 import { useEconomics } from '../../hooks/useEconomics';
 import { loadEconDefaults } from '../../api/analysis';
@@ -396,6 +398,7 @@ function EconomicAnalysisInputs({ defaults }: { defaults: EconDefaults }) {
           </>
         }
       />
+      <ScenarioMenu />
       <StreamDrawer />
       <button
         type="button"
@@ -1064,12 +1067,10 @@ function EconomicAnalysisInputs({ defaults }: { defaults: EconDefaults }) {
                   const v = Number(ev.target.value);
                   if (ev.target.value !== '' && v > 0 && v <= 100) {
                     setImpactStep(v);
-                    // Sets all relative steps at once, also those typed beside a bar.
-                    setImpactSteps((s) =>
-                      Object.fromEntries(
-                        Object.entries(s).filter(([k]) => impactStepUnit(t, k as SensVar) !== '%')
-                      )
-                    );
+                    // Sets every step at once, also those typed beside a bar:
+                    // the % ones to v %, the others (points, years) scaled
+                    // with it from their own step at 10 % (stepsAt).
+                    setImpactSteps(stepsAt(v));
                   }
                 }}
                 onBlur={() => setImpactDraft(String(impactStep))}
