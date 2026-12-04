@@ -25398,7 +25398,7 @@ exports[`economic model > draws any two inputs on the heatmap and the impact bar
   ],
   "layout": {
    "title": {
-    "text": "Change of the net present value when one input rises<br>(as entered: 643.104 €; in brackets the change relative to it)",
+    "text": "Change of the net present value when one input rises<br>(as entered: 643.104 €; % = share of it)",
     "font": {
      "size": 14,
      "color": "#1A1C1E"

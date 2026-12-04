@@ -969,8 +969,8 @@
     },
     "impact": {
       "block": "Welche Eingaben am meisten zählen",
-      "title": "Änderung des Kapitalwerts, wenn eine Eingabe steigt<br>(wie eingegeben: {{npv}} €; in Klammern die Änderung bezogen darauf)",
-      "explain": "Jede Eingabe einzeln erhöht, um den Schritt neben ihrem Balken. Der Schritt oben setzt alle auf einmal: Preise, CO₂-Preis, Maschinenpreis, Volllaststunden und COP um diesen Prozentsatz; Zins und Preisänderungen (bei 10 %: 1 Prozentpunkt), Förderung (10 Punkte) und Zeitraum (5 Jahre) wachsen im gleichen Verhältnis mit. Neben jedem Balken lässt sich der Schritt einzeln ändern. Alle anderen Eingaben wie eingegeben. Grün: Die Wärmepumpe gewinnt; rot: Sie verliert. Längster Balken oben.",
+      "title": "Änderung des Kapitalwerts, wenn eine Eingabe steigt<br>(wie eingegeben: {{npv}} €; % = Anteil daran)",
+      "explain": "Jede Eingabe einzeln um den Schritt neben ihrem Balken erhöht; der Schritt oben setzt alle auf einmal. Grün: Die Wärmepumpe gewinnt, rot: sie verliert.",
       "step_rel": "(+{{n}} %)",
       "step_pts": "(+{{n}} %-Pkt.)",
       "step_years": "(+{{n}} Jahre)",
