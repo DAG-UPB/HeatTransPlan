@@ -1584,7 +1584,16 @@
     "cold": "kalt (Bedarf)",
     "medium_note": "Die Ströme kommen als Medium „Produkt“; bei Bedarf im Strom ändern (Wasser, Luft, Dampf …).",
     "add": "{{n}} Ströme übernehmen",
-    "from_model": "Aus Prozessmodell: {{name}} v{{version}} ({{stream}})"
+    "from_model": "Aus Prozessmodell: {{name}} v{{version}} ({{stream}})",
+    "examples": {
+      "autoclaving": "Sterilisieren, Härten, Kochen (kleiner Maßstab)",
+      "conductive_drying": "Bandtrocknung, Textiltrocknung, Walzentrocknung",
+      "continuous_bath_heating": "Galvanisieren, Waschen, Kochen (großer Maßstab)",
+      "convective_drying": "Sprüh-, Granulat-, Ring- und Stromtrocknung",
+      "continuous_heating_of_fluid": "Pasteurisieren, kontinuierliches Sterilisieren",
+      "thermal_phase_change": "Destillation, Verdampfung, Strippen"
+    },
+    "examples_label": "Beispiele"
   },
   "scenario_menu": {
     "title": "Szenarien",

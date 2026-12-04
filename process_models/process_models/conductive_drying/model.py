@@ -152,4 +152,5 @@ MODEL = ProcessModel(
     process_type="Drying", category="Conductive drying",
     manuscript_refs="Eq. (5), (9)-(11), Fig. 4",
     inputs=INPUTS, run=calculate, derive_defaults=derive_defaults,
+    examples=('Belt drying', 'Textile drying', 'Contact drum drying'),
 )

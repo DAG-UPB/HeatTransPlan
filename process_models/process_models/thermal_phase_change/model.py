@@ -196,4 +196,5 @@ MODEL = ProcessModel(
     process_type="Thermal separation", category="Thermal phase change",
     manuscript_refs="Eq. (20), (21), Fig. 8",
     inputs=INPUTS, run=calculate, derive_defaults=derive_defaults,
+    examples=('Distillation', 'Evaporation', 'Stripping'),
 )

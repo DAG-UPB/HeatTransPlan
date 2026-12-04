@@ -1584,7 +1584,16 @@
     "cold": "cold (demand)",
     "medium_note": "The streams come as medium “product”; change it in the stream if needed (water, air, steam …).",
     "add": "Add {{n}} streams",
-    "from_model": "From process model: {{name}} v{{version}} ({{stream}})"
+    "from_model": "From process model: {{name}} v{{version}} ({{stream}})",
+    "examples": {
+      "autoclaving": "Sterilization, Hardening, Boiling (small scale)",
+      "conductive_drying": "Belt drying, Textile drying, Contact drum drying",
+      "continuous_bath_heating": "Galvanization, Washing, Boiling (large scale)",
+      "convective_drying": "Spray drying, Granulate drying, Ring drying, Flash drying",
+      "continuous_heating_of_fluid": "Pasteurization, Continuous sterilization",
+      "thermal_phase_change": "Distillation, Evaporation, Stripping"
+    },
+    "examples_label": "Examples"
   },
   "scenario_menu": {
     "title": "Scenarios",

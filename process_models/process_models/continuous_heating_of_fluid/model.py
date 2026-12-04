@@ -159,4 +159,5 @@ MODEL = ProcessModel(
     process_type="Thermal activation of fluid products", category="Continuous heating of fluid",
     manuscript_refs="Eq. (18), (19), Fig. 7",
     inputs=INPUTS, run=calculate, derive_defaults=derive_defaults,
+    examples=('Pasteurization', 'Continuous sterilization'),
 )

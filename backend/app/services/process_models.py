@@ -62,6 +62,7 @@ def catalogue() -> List[Dict[str, Any]]:
             "process_type": m.process_type,
             "category": m.category,
             "manuscript_refs": m.manuscript_refs,
+            "examples": list(getattr(m, "examples", ())),
             "has_pid": pid_path(key) is not None,
             "inputs": [{
                 "key": s.key, "label": s.label, "unit": s.unit, "required": s.required,

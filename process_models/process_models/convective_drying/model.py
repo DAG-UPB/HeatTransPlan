@@ -143,4 +143,5 @@ MODEL = ProcessModel(
     process_type="Drying", category="Convective drying",
     manuscript_refs="Eq. (3)-(9), Fig. 3",
     inputs=INPUTS, run=calculate, derive_defaults=derive_defaults,
+    examples=('Spray drying', 'Granulate drying', 'Ring drying', 'Flash drying'),
 )

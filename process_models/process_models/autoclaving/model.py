@@ -183,4 +183,5 @@ MODEL = ProcessModel(
     process_type="Thermal activation solid products", category="Autoclaving",
     manuscript_refs="Eq. (12)-(14), Fig. 5",
     inputs=INPUTS, run=calculate,
+    examples=('Sterilization', 'Hardening', 'Boiling (small scale)'),
 )

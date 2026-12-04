@@ -26,6 +26,8 @@ export interface ProcessModelInfo {
   process_type: string;
   category: string;
   manuscript_refs: string;
+  /** The processes this model covers (level 3 of the manuscript's Fig. 1). */
+  examples?: string[];
   has_pid: boolean;
   inputs: ProcessModelInput[];
 }

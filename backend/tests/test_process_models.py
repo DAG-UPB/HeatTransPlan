@@ -18,6 +18,7 @@ def test_every_model_is_listed_with_its_inputs(client):
     assert {m["key"] for m in models} == set(pm.PROCESSES)
     for m in models:
         assert m["name"] and m["inputs"] and m["has_pid"]
+        assert m["examples"], m["key"]  # the processes it covers (level 3)
         for i in m["inputs"]:
             assert {"key", "label", "unit", "required", "kind"} <= set(i)
 

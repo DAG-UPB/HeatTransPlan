@@ -37,6 +37,7 @@ class ProcessModel:
     inputs: tuple
     run: Callable                     # run(values: dict) -> result object with stream_table()
     derive_defaults: Optional[Callable] = None  # values -> {key: (value, source_text)}
+    examples: tuple = ()              # level 3 of manuscript Fig. 1: processes this model covers
 
 
 def resolve_inputs(model: ProcessModel, user_values: dict):

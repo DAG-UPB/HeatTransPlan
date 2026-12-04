@@ -7,15 +7,16 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: 1vh 1vw;
   background: rgba(15, 23, 42, 0.45);
 }
 .pm-modal {
   display: flex;
   flex-direction: column;
-  width: 1100px;
-  max-width: 96vw;
-  max-height: 92vh;
+  /* Nearly the whole screen: the P&ID needs the room. */
+  width: 98vw;
+  max-width: 1800px;
+  height: 94vh;
   background: var(--surface);
   color: var(--text-main);
   border: 1px solid var(--border);
@@ -39,11 +40,12 @@
 }
 .pm-body {
   display: flex;
+  flex: 1;
   min-height: 0;
   overflow: hidden;
 }
 .pm-list {
-  flex: 0 0 220px;
+  flex: 0 0 260px;
   overflow-y: auto;
   padding: 10px;
   border-right: 1px solid var(--border);
@@ -104,7 +106,7 @@
 .pm-pid img {
   display: block;
   width: 100%;
-  max-height: 320px;
+  height: 52vh;
   object-fit: contain;
 }
 .pm-section {
@@ -220,4 +222,31 @@
   .pm-field {
     grid-template-columns: 1fr 100px 60px;
   }
+}
+
+/* Each model with the processes it covers (level 3 of the manuscript's Fig. 1). */
+.pm-examples {
+  display: block;
+  margin-top: 1px;
+  font-size: 0.7rem;
+  font-weight: 400;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+.pm-list button.active .pm-examples {
+  color: var(--primary);
+}
+.pm-title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 2px;
+}
+.pm-title strong {
+  font-size: 1.05rem;
+}
+.pm-title span {
+  font-size: 0.85rem;
+  color: var(--text-main);
 }

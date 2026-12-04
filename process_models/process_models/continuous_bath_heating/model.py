@@ -142,4 +142,5 @@ MODEL = ProcessModel(
     process_type="Thermal activation solid products", category="Continuous bath heating",
     manuscript_refs="Eq. (15)-(17), Fig. 6",
     inputs=INPUTS, run=calculate,
+    examples=('Galvanization', 'Washing', 'Boiling (large scale)'),
 )

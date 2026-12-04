@@ -92,6 +92,10 @@ export default function ProcessModelDialog({ onClose, onAdd }: Props) {
   }, [key]);
 
   const model = models?.find((m) => m.key === key) ?? null;
+  // The processes a model covers, in the page's language (the package has
+  // them in English).
+  const examplesOf = (m: ProcessModelInfo) =>
+    t(`process_model.examples.${m.key}`, { defaultValue: (m.examples ?? []).join(', ') });
   function choose(m: ProcessModelInfo) {
     setKey(m.key);
     setValues(startValues(m));
@@ -225,6 +229,7 @@ export default function ProcessModelDialog({ onClose, onAdd }: Props) {
                     onClick={() => choose(m)}
                   >
                     {m.name}
+                    <small className="pm-examples">{examplesOf(m)}</small>
                   </button>
                 ))}
               </div>
@@ -232,6 +237,12 @@ export default function ProcessModelDialog({ onClose, onAdd }: Props) {
           </nav>
           {model && (
             <section className="pm-main">
+              <div className="pm-title">
+                <strong>{model.name}</strong>
+                <span>
+                  {t('process_model.examples_label')}: {examplesOf(model)}
+                </span>
+              </div>
               <div className="pm-meta">
                 {model.category} · {t('process_model.refs')}: {model.manuscript_refs} · v
                 {model.version}
