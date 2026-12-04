@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
 
-// The scenarios sit in the bars of parts 2, 3 and 4 (not in the page header);
-// the first is "Scenario 1"; saving a new one and switching back works.
-
-test("scenarios live in the parts' bars", async ({ page }) => {
+// The scenarios as pills in the page header, next to the stream selection:
+// "Scenario 1" first; + adds the next; a click switches; a double click
+// renames; Save / Load / Report stay at the right end; still in view after
+// scrolling.
+test('scenarios and streams sit in the page header', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
@@ -16,23 +17,37 @@ test("scenarios live in the parts' bars", async ({ page }) => {
       .click();
     await expect(page).toHaveURL(/potential-analysis/, { timeout: 3000 });
   }).toPass({ timeout: 30_000 });
-  const menus = page.locator('.pa-scenario-menu');
-  await expect(menus.first()).toBeVisible({ timeout: 60_000 });
-  await expect(menus.first()).toHaveText(/Scenario 1|Szenario 1/, { timeout: 30_000 });
-  // In the bars of parts 2, 3 and 4, not in the page header.
-  await expect(menus).toHaveCount(3, { timeout: 60_000 });
-  await expect(page.locator('.pa-header-row .pa-scenario-bar')).toHaveCount(0);
-  // Open on part 3's bar: the part stays open.
-  const part3 = page.locator('details.pa-part').nth(1);
-  await menus.nth(1).click();
-  await expect(part3).toHaveAttribute('open', '');
-  const pop = page.locator('.pa-scenario-pop');
-  await expect(pop).toBeVisible();
-  await pop.getByRole('button', { name: /Save as new|Als neues speichern/ }).click();
-  await expect(menus.first()).toHaveText(/Scenario 2|Szenario 2/);
-  await pop.getByRole('button', { name: /^(Scenario 1|Szenario 1)$/ }).click();
-  await expect(menus.first()).toHaveText(/Scenario 1|Szenario 1/);
+  const header = page.locator('.pa-header-row');
+  const active = header.locator('.pa-spill.active');
+  await expect(active).toHaveText(/Scenario 1|Szenario 1/, { timeout: 60_000 });
+  await expect(header.locator('.pa-drawer-btn', { hasText: /Streams|Ströme/ })).toHaveCount(1);
+  // Save / Load / Report at the right end of the header.
+  const hb = (await header.boundingBox())!;
+  const ab = (await header.locator('.pa-header-actions').boundingBox())!;
+  expect(hb.x + hb.width - (ab.x + ab.width)).toBeLessThan(40);
+  // + adds the next scenario and makes it the one in use.
+  await header.locator('.pa-spill-add').click();
+  await expect(active).toHaveText(/Scenario 2|Szenario 2/);
+  await expect(header.locator('.pa-spill')).toHaveCount(2);
+  // A click switches back.
+  await header.locator('.pa-spill-name', { hasText: /Scenario 1|Szenario 1/ }).click();
+  await expect(active).toHaveText(/Scenario 1|Szenario 1/);
+  // A double click renames.
+  await header.locator('.pa-spill-name', { hasText: /Scenario 2|Szenario 2/ }).dblclick();
+  const edit = header.locator('.pa-spill-edit');
+  await edit.fill('Winter');
+  await edit.press('Enter');
+  await expect(header.locator('.pa-spill-name', { hasText: 'Winter' })).toHaveCount(1);
+  // × deletes.
+  await header.locator('.pa-spill', { hasText: 'Winter' }).locator('.pa-spill-x').click();
+  await expect(header.locator('.pa-spill')).toHaveCount(1);
+  // Still at the top after scrolling down; the streams open from there.
+  await page.mouse.wheel(0, 4000);
+  await page.waitForTimeout(500);
+  await expect(header.locator('.pa-spill').first()).toBeInViewport();
+  await header.locator('.pa-drawer-btn', { hasText: /Streams|Ströme/ }).click();
+  await expect(page.locator('.pa-drawer')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(pop).toBeHidden();
+  await expect(page.locator('.pa-drawer')).toBeHidden();
   expect(errors).toEqual([]);
 });

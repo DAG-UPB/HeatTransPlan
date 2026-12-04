@@ -2097,95 +2097,98 @@
   transform: none;
 }
 
-/* The scenarios in the parts' bars (ScenarioMenu): the list opens below the
-   button. */
-.pa-scenario-pop {
-  position: fixed;
-  z-index: 1500;
-  width: 280px;
-  padding: 8px;
-  background: var(--surface);
-  color: var(--text-main);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
-  font-size: 0.8rem;
-}
-.pa-scenario-pop-title {
-  margin-bottom: 4px;
-  font-size: 0.68rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--text-muted);
-}
-.pa-scenario-pop-empty,
-.pa-scenario-pop-hint {
-  font-size: 0.72rem;
-  color: var(--text-muted);
-}
-.pa-scenario-pop-hint {
-  margin-top: 4px;
-}
-.pa-scenario-row {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  border-radius: 6px;
-}
-.pa-scenario-row.active {
-  background: var(--primary-light);
-}
-.pa-scenario-name {
-  flex: 1;
-  min-width: 0;
-  padding: 4px 6px;
-  border: none;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.pa-scenario-row.active .pa-scenario-name {
-  color: var(--primary);
-  font-weight: 600;
-}
-.pa-scenario-row input,
-.pa-scenario-new input {
-  flex: 1;
-  min-width: 0;
-  font: inherit;
-  padding: 2px 6px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--surface);
-  color: inherit;
-}
-.pa-scenario-icon {
-  display: inline-flex;
-  padding: 4px;
-  border: none;
-  border-radius: 4px;
-  background: none;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-.pa-scenario-icon:hover {
-  background: var(--surface-hover);
-  color: var(--text-main);
-}
-.pa-scenario-new {
-  display: flex;
-  gap: 6px;
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
-}
 /* Two buttons side by side at the right of the bar. */
 .pa-drawer-btn + .pa-drawer-btn {
   margin-left: 8px;
+}
+
+/* Scenario and stream selection in the page header, next to the title. */
+.pa-header-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pa-header-tools .pa-drawer-btn {
+  margin-left: 0;
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text-main);
+  box-shadow: var(--shadow-sm);
+}
+.pa-header-tools .pa-drawer-btn:hover {
+  background: var(--surface-hover);
+}
+
+/* Save, Load and Report at the right end of the header, as before. */
+.pa-header-row .pa-header-actions {
+  margin-left: auto;
+}
+/* Scenario pills (ScenarioMenu): click loads, double click renames, × deletes,
+   + saves the current state as a new one. */
+.pa-scenario-menu {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.pa-spill {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text-main);
+  font-size: 0.8rem;
+}
+.pa-spill.active {
+  border-color: var(--primary-hover, var(--primary));
+  background: var(--primary);
+  color: var(--text-on-primary, #fff);
+}
+.pa-spill-name {
+  padding: 3px 4px 3px 10px;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pa-spill-x {
+  display: inline-flex;
+  padding: 3px 8px 3px 3px;
+  border: none;
+  background: none;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+}
+.pa-spill-x:hover {
+  opacity: 1;
+}
+.pa-spill-edit {
+  width: 110px;
+  padding: 2px 8px;
+  font: inherit;
+  font-size: 0.8rem;
+  border: 1px solid var(--primary);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-main);
+}
+.pa-spill-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px dashed var(--primary);
+  border-radius: 50%;
+  background: none;
+  color: var(--primary);
+  cursor: pointer;
+}
+.pa-spill-add:hover {
+  background: var(--primary-light);
 }

@@ -1587,14 +1587,9 @@
     "from_model": "Aus Prozessmodell: {{name}} v{{version}} ({{stream}})"
   },
   "scenario_menu": {
-    "hint": "Szenarien: wechseln, umbenennen, löschen oder den jetzigen Stand als neues speichern",
-    "none": "kein Szenario",
     "title": "Szenarien",
-    "empty": "Noch keine Szenarien.",
-    "load": "Dieses Szenario laden",
     "rename": "Umbenennen",
     "delete": "Löschen",
-    "save": "Als neues speichern",
-    "save_hint": "Speichert die jetzige Auswahl der Ströme, ΔTmin und die gewählte Wärmepumpe als eigenes Szenario."
+    "add": "Jetzigen Stand als neues Szenario speichern (Doppelklick auf ein Szenario benennt es um)"
   }
 }
