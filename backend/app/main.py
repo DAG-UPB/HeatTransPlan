@@ -29,7 +29,7 @@ if AI_ENABLED:
 app = FastAPI(
     lifespan=mcp_http.lifespan if mcp_http else None,
     title="HeatTransPlan API",
-    version="1.0.0",
+    version="4.0.0",
     description="Backend API for HeatTransPlan heat integration analysis",
     docs_url="/api/docs",
     redoc_url="/api/redoc",

@@ -6,16 +6,33 @@ const ARROW_OFFSET = 12;
 // Shortest visible line between two boxes; closer boxes get no line.
 const MIN_GAP = 16;
 
+/** Longest name a box shows; a longer one ends in "…", the whole name is
+ *  on hover. */
+export const BOX_MAX_CHARS = 18;
+
+/** A process box on the map: the name it shows, its font size, padding and
+ *  size in px. Small, so the map stays readable (a box of scale 1.5 has
+ *  12 px text). */
+export function boxLayout(name: string, scale: number) {
+  const shown = name.length > BOX_MAX_CHARS ? `${name.slice(0, BOX_MAX_CHARS - 1)}…` : name;
+  const fs = Math.max(9, Math.round(8 * scale));
+  const px = Math.max(4, Math.round(6 * scale));
+  const py = Math.max(2, Math.round(3 * scale));
+  return {
+    shown,
+    fs,
+    px,
+    py,
+    width: Math.round(Math.max(20, shown.length * fs * 0.62 + px * 2 + 2)),
+    height: Math.round(fs + py * 2 + 2),
+  };
+}
+
 /** Half width and height of a process box on screen, as the box marker sizes it. */
 export function boxHalf(name: string, boxScale: unknown) {
   const scale = boxScale ? parseFloat(String(boxScale)) : 1.5;
-  const fs = Math.max(12, Math.round(15 * scale));
-  const px = Math.max(6, Math.round(12 * scale));
-  const py = Math.max(3, Math.round(6 * scale));
-  return {
-    w: Math.round(Math.max(20, name.length * fs * 0.62 + px * 2 + 2)) / 2,
-    h: Math.round(fs + py * 2 + 2) / 2,
-  };
+  const b = boxLayout(name, scale);
+  return { w: b.width / 2, h: b.height / 2 };
 }
 
 type Pt = { x: number; y: number };

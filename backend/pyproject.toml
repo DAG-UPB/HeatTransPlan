@@ -1,6 +1,6 @@
 [project]
 name = "heattransplan-backend"
-version = "1.0.0"
+version = "4.0.0"
 description = "HeatTransPlan FastAPI Backend"
 license = {text = "GPL-3.0-only"}
 requires-python = ">=3.11"

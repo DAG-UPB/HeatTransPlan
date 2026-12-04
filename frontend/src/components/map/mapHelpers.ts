@@ -4,6 +4,7 @@ import L from 'leaflet';
 import { escapeHtml } from '../../utils/safeHtml';
 import type { ProcessNode } from '../../types/process';
 import type { GroupCoords } from './types';
+import { boxLayout } from './connectionRoute';
 
 export const TILE_URLS: Record<string, string> = {
   OpenStreetMap: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -21,9 +22,8 @@ export function createDivIcon(
   markerType: string = '',
   markerId: string = ''
 ) {
-  const fs = Math.max(12, Math.round(15 * scale));
-  const px = Math.max(6, Math.round(12 * scale));
-  const py = Math.max(3, Math.round(6 * scale));
+  // The same size the arrows between boxes reckon with (boxLayout).
+  const { shown, fs, px, py, width, height } = boxLayout(label, scale);
   const opacity = isSelected ? 1.0 : 0.4;
 
   const borderColor = isMultiSelected ? 'var(--warning)' : isSelected ? '#1b5e20' : '#1b5e20';
@@ -31,18 +31,14 @@ export function createDivIcon(
   const borderWeight = isMultiSelected ? '3px' : '1px';
   const textColor = '#ffffff'; // Always white for green markers for best contrast
 
-  const avgCharWidth = fs * 0.62;
-  const width = Math.round(Math.max(20, label.length * avgCharWidth + px * 2 + 2));
-  const height = Math.round(fs + py * 2 + 2);
-
   const dataAttrs = markerType
     ? `data-marker-type="${escapeHtml(markerType)}" data-marker-id="${escapeHtml(markerId)}"`
     : '';
 
   return L.divIcon({
     className: 'custom-marker',
-    html: `<div class="draggable-marker" ${dataAttrs} style="background:${bg};color:${textColor};padding:${py}px ${px}px;border-radius:4px;font-size:${fs}px;font-weight:600;white-space:nowrap;width:${width}px;height:${height}px;text-align:center;display:flex;align-items:center;justify-content:center;border:${borderWeight} solid ${borderColor};box-shadow:var(--shadow-sm);opacity:${opacity};transition:background 0.23s,opacity 0.23s;cursor:grab;user-select:none">
-      ${escapeHtml(label)}
+    html: `<div class="draggable-marker" ${dataAttrs} title="${escapeHtml(label)}" style="background:${bg};color:${textColor};padding:${py}px ${px}px;border-radius:4px;font-size:${fs}px;font-weight:600;white-space:nowrap;width:${width}px;height:${height}px;text-align:center;display:flex;align-items:center;justify-content:center;border:${borderWeight} solid ${borderColor};box-shadow:var(--shadow-sm);opacity:${opacity};transition:background 0.23s,opacity 0.23s;cursor:grab;user-select:none">
+      ${escapeHtml(shown)}
     </div>`,
     iconSize: [width, height],
     iconAnchor: [width / 2, height / 2],

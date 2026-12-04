@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { escapeHtml, isSafeImageUrl, safeImageUrl } from './safeHtml';
 import { createDivIcon } from '../components/map/mapHelpers';
+import { BOX_MAX_CHARS } from '../components/map/connectionRoute';
 import { streamSvgText } from './streamInfo';
 import { withSafePlans } from '../store/loadProject';
 import { projectStateSchema } from '../schemas/projectSchema';
@@ -30,8 +31,12 @@ describe('map labels', () => {
     const icon = createDivIcon('', EVIL, '', 1, true, false, `g"${EVIL}`, `1" onclick="x`);
     const div = render(String(icon.options.html));
     expect(div.querySelector('img')).toBeNull();
-    expect(div.textContent?.trim()).toBe(EVIL);
+    // A long name is shortened on the box; the whole name is its hover title,
+    // as text too.
+    const shown = EVIL.length > BOX_MAX_CHARS ? `${EVIL.slice(0, BOX_MAX_CHARS - 1)}…` : EVIL;
+    expect(div.textContent?.trim()).toBe(shown);
     const marker = div.querySelector('.draggable-marker')!;
+    expect(marker.getAttribute('title')).toBe(EVIL);
     expect(marker.getAttribute('data-marker-id')).toBe('1" onclick="x');
     expect(marker.getAttribute('onclick')).toBeNull();
   });
