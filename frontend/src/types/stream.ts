@@ -28,4 +28,13 @@ export interface Stream {
   temp_in?: string;
   temp_out?: string;
   cp?: string;
+  /** Where the stream came from when a standard process model made it:
+   *  the model, its version, which of its streams, and the inputs given. */
+  source_model?: {
+    key: string;
+    name: string;
+    version: string;
+    stream: string;
+    inputs: Record<string, string>;
+  };
 }

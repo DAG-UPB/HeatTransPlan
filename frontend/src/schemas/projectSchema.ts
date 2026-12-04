@@ -32,6 +32,15 @@ export const streamSchema = z.object({
   temp_in: z.string().optional(),
   temp_out: z.string().optional(),
   cp: z.string().optional(),
+  source_model: z
+    .object({
+      key: z.string(),
+      name: z.string(),
+      version: z.string(),
+      stream: z.string(),
+      inputs: z.record(z.string(), z.string()),
+    })
+    .optional(),
 });
 
 // --- Process Schemas ---

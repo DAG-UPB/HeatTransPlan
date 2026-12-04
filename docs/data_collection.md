@@ -30,3 +30,20 @@ A steam stream is entered by its **pressure** (bar ü by default, i.e. gauge; al
 - Water or condensate: $\dot Q = \dot m \cdot c_p \cdot \Delta T$, with $c_p = 4.19$ kJ/(kg·K) unless one is entered.
 
 The stream editor shows the result, a **Berechnung anzeigen** table with every step, and the **Dampftafel** the app reads. A steam stream without a pressure is read as before (from $T_{in}$, $T_{out}$ and $\dot C_P$).
+
+## Streams from a process model
+
+Instead of entering a subprocess's streams by hand, they can come from a **standard process model**: in the subprocess, **Prozessmodell** opens the models, grouped as in the manuscript's classification of industrial thermal processes:
+
+| Process type | Model | Manuscript | Typical processes |
+|---|---|---|---|
+| Drying | Convective drying | Eq. (3)–(9) | spray, granulate, ring, flash drying |
+| Drying | Conductive drying | Eq. (5), (9)–(11) | belt, textile, contact drum drying |
+| Thermal activation of solid products | Autoclaving | Eq. (12)–(14) | sterilization, hardening, small-scale boiling |
+| Thermal activation of solid products | Continuous bath heating | Eq. (15)–(17) | galvanization, washing, large-scale boiling |
+| Thermal activation of fluid products | Continuous heating of fluid | Eq. (18), (19) | pasteurization, continuous sterilization |
+| Thermal separation | Thermal phase change | Eq. (20), (21) | distillation, evaporation, stripping |
+
+For the chosen model the dialog shows its **P&ID** (click to enlarge) and its **inputs**: the required ones start at the model's example values, the optional ones are empty and then take the model's default or are worked out by the model (e.g. cp and heat of vaporisation from the chosen product or component); hovering an input shows where the manuscript introduces it. **Berechnen** gives the **energy demand** (heating and cooling, with the manuscript's equation for each term) and the **process streams** the model hands to the pinch analysis: hot or cold, T in, T out, CP and Q. The ticked streams are added to the subprocess with T in, T out and CP; each keeps which model, version and inputs it came from (shown in the stream). They come as medium "Produkt" and can be changed (water, air, steam …) for the heat pump connection.
+
+The models are plain Python in the repository folder `process_models/` (one folder per model with its equations, P&ID, README, notebook and tests; the manuscript in `process_models/process_models/literature/`). The backend lists and runs them (`/api/process-models`, `backend/app/services/process_models.py`); a model's refusal (a missing input, an inlet above the process temperature …) is shown with its reason.

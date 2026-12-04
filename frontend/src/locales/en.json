@@ -1559,5 +1559,30 @@
     "title": "Choose process streams",
     "close": "Close",
     "note": "Every change reruns the pinch analysis, the heat pump and the economics right away. Esc or a click beside it closes."
+  },
+  "process_model": {
+    "button": "Process model",
+    "button_hint": "Work out streams with a standard process model (pasteurization, drying, autoclaving, …)",
+    "title": "Streams from a process model",
+    "close": "Close",
+    "load_failed": "The process models could not be loaded.",
+    "run_failed": "The model could not run.",
+    "refs": "Manuscript",
+    "pid_alt": "P&ID: {{name}}",
+    "required": "Inputs",
+    "optional": "Optional inputs (empty = default)",
+    "default_is": "default: {{v}}",
+    "derived": "derived",
+    "calculate": "Calculate",
+    "running": "Calculating …",
+    "energy": "Energy demand",
+    "streams": "Process streams",
+    "stream": "Stream",
+    "kind": "Kind",
+    "hot": "hot (waste heat)",
+    "cold": "cold (demand)",
+    "medium_note": "The streams come as medium “product”; change it in the stream if needed (water, air, steam …).",
+    "add": "Add {{n}} streams",
+    "from_model": "From process model: {{name}} v{{version}} ({{stream}})"
   }
 }

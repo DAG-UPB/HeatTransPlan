@@ -162,6 +162,22 @@ export default function StreamEditor({ id, stream, onChange, onDelete }: Props) 
         </button>
       </div>
 
+      {/* Made by a standard process model: which one, so it can be traced. */}
+      {stream.source_model && (
+        <div
+          className="se-source-model"
+          title={Object.entries(stream.source_model.inputs)
+            .map(([k, v]) => `${k} = ${v}`)
+            .join('\n')}
+        >
+          {t('process_model.from_model', {
+            name: stream.source_model.name,
+            version: stream.source_model.version,
+            stream: stream.source_model.stream,
+          })}
+        </div>
+      )}
+
       {/* Variable selector */}
       <div className="se-var-selector">
         {ALL_VARS.map((v) => {

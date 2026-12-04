@@ -1,0 +1,331 @@
+/** Streams from a standard process model: pick a model (pasteurization,
+ *  drying, autoclaving, ...), see its P&ID, enter its parameters, and the
+ *  model gives the energy demand and the process streams (T in / out, CP, Q)
+ *  to add to the subprocess. The models and their equations are in the
+ *  repository folder process_models/ (manuscript references in the form). */
+
+import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import {
+  listProcessModels,
+  processModelPid,
+  runProcessModel,
+  type ProcessModelInfo,
+  type ProcessModelInput,
+  type ProcessModelRun,
+} from '../../api/processModels';
+import type { Stream } from '../../types/stream';
+import './ProcessModelDialog.css';
+
+interface Props {
+  onClose: () => void;
+  /** The streams to add to the subprocess. */
+  onAdd: (streams: Stream[]) => void;
+}
+
+type Values = Record<string, string>;
+
+const fmt = (v: unknown, digits = 2) =>
+  typeof v === 'number'
+    ? v.toLocaleString(undefined, { maximumFractionDigits: digits })
+    : String(v ?? '–');
+
+/** The form's start: a required input at its example; an optional one empty
+ *  when the model has a default or works it out (shown as the placeholder),
+ *  otherwise at its example too (e.g. one of two inputs the model needs). So
+ *  "Calculate" works on a model's own example straight away. */
+function startValues(m: ProcessModelInfo): Values {
+  const out: Values = {};
+  for (const i of m.inputs) {
+    const useExample = i.required || (i.default === null && !i.derived);
+    out[i.key] = useExample && i.example !== null ? String(i.example) : '';
+  }
+  return out;
+}
+
+export default function ProcessModelDialog({ onClose, onAdd }: Props) {
+  const { t } = useTranslation();
+  const [models, setModels] = useState<ProcessModelInfo[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [key, setKey] = useState<string | null>(null);
+  const [values, setValues] = useState<Values>({});
+  const [pid, setPid] = useState<string | null>(null);
+  const [run, setRun] = useState<ProcessModelRun | null>(null);
+  const [running, setRunning] = useState(false);
+  const [picked, setPicked] = useState<boolean[]>([]);
+
+  useEffect(() => {
+    listProcessModels()
+      .then((m) => {
+        setModels(m);
+        if (m.length) choose(m[0]);
+      })
+      .catch(() => setError(t('process_model.load_failed')));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', esc);
+    return () => document.removeEventListener('keydown', esc);
+  }, [onClose]);
+
+  // The P&ID of the model shown; the object URL is freed when it changes.
+  useEffect(() => {
+    if (!key) return;
+    let url: string | null = null;
+    let live = true;
+    setPid(null);
+    processModelPid(key)
+      .then((u) => {
+        url = u;
+        if (live) setPid(u);
+        else URL.revokeObjectURL(u);
+      })
+      .catch(() => live && setPid(null));
+    return () => {
+      live = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [key]);
+
+  const model = models?.find((m) => m.key === key) ?? null;
+  function choose(m: ProcessModelInfo) {
+    setKey(m.key);
+    setValues(startValues(m));
+    setRun(null);
+    setError(null);
+  }
+
+  // Models grouped as in the manuscript's Fig. 1: process type, then category.
+  const groups = useMemo(() => {
+    const g = new Map<string, ProcessModelInfo[]>();
+    for (const m of models ?? []) g.set(m.process_type, [...(g.get(m.process_type) ?? []), m]);
+    return [...g.entries()];
+  }, [models]);
+
+  const calculate = async () => {
+    if (!model) return;
+    setRunning(true);
+    setError(null);
+    const inputs: Record<string, number | string | null> = {};
+    for (const i of model.inputs) {
+      const v = values[i.key]?.trim() ?? '';
+      inputs[i.key] = v === '' ? null : i.kind === 'float' ? Number(v.replace(',', '.')) : v;
+    }
+    try {
+      const r = await runProcessModel(model.key, inputs);
+      setRun(r);
+      setPicked(r.streams.map(() => true));
+    } catch (e: unknown) {
+      const detail = (e as { response?: { data?: { detail?: string } } }).response?.data?.detail;
+      setError(detail || t('process_model.run_failed'));
+      setRun(null);
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  const add = () => {
+    if (!run || !model) return;
+    const given: Record<string, string> = {};
+    for (const i of model.inputs) if (values[i.key]?.trim()) given[i.key] = values[i.key].trim();
+    onAdd(
+      run.streams
+        .filter((_, k) => picked[k])
+        .map((s) => ({
+          name: `${run.name}: ${s.stream}`,
+          type: 'product',
+          display_vars: ['Tin', 'Tout', 'CP'],
+          stream_values: {
+            Tin: String(s.T_supply_degC),
+            Tout: String(s.T_target_degC),
+            CP: String(s.CP_kW_per_K),
+          },
+          stream_units: { Tin: '°C', Tout: '°C', CP: 'kW/K' },
+          source_model: {
+            key: run.key,
+            name: run.name,
+            version: run.version,
+            stream: s.stream,
+            inputs: given,
+          },
+        }))
+    );
+    onClose();
+  };
+
+  const field = (i: ProcessModelInput) => (
+    <label key={i.key} className="pm-field" title={[i.ref, i.note].filter(Boolean).join(' · ')}>
+      <span className="pm-field-label">
+        {i.label}
+        {i.symbol && <small> {i.symbol}</small>}
+      </span>
+      {i.kind === 'choice' ? (
+        <select
+          value={values[i.key] ?? ''}
+          onChange={(e) => setValues({ ...values, [i.key]: e.target.value })}
+        >
+          {!i.required && (
+            <option value="">
+              {t('process_model.default_is', { v: String(i.default ?? '') })}
+            </option>
+          )}
+          {i.choices.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <input
+          inputMode="decimal"
+          value={values[i.key] ?? ''}
+          placeholder={
+            i.required
+              ? ''
+              : i.default !== null
+                ? t('process_model.default_is', { v: String(i.default) })
+                : t('process_model.derived')
+          }
+          onChange={(e) => setValues({ ...values, [i.key]: e.target.value })}
+        />
+      )}
+      <span className="pm-unit">{i.unit === '-' ? '' : i.unit.replace('degC', '°C')}</span>
+    </label>
+  );
+
+  return createPortal(
+    <div className="pm-backdrop" onClick={onClose}>
+      <div
+        className="pm-modal"
+        role="dialog"
+        aria-label={t('process_model.title')}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <header className="pm-header">
+          <strong>{t('process_model.title')}</strong>
+          <button className="pm-close" onClick={onClose} aria-label={t('process_model.close')}>
+            <X size={18} />
+          </button>
+        </header>
+        <div className="pm-body">
+          <nav className="pm-list">
+            {models === null && !error && <span className="spinner" />}
+            {groups.map(([type, ms]) => (
+              <div key={type} className="pm-group">
+                <div className="pm-group-title">{type}</div>
+                {ms.map((m) => (
+                  <button
+                    key={m.key}
+                    type="button"
+                    className={m.key === key ? 'active' : ''}
+                    onClick={() => choose(m)}
+                  >
+                    {m.name}
+                  </button>
+                ))}
+              </div>
+            ))}
+          </nav>
+          {model && (
+            <section className="pm-main">
+              <div className="pm-meta">
+                {model.category} · {t('process_model.refs')}: {model.manuscript_refs} · v
+                {model.version}
+              </div>
+              {pid && (
+                <a href={pid} target="_blank" rel="noopener noreferrer" className="pm-pid">
+                  <img src={pid} alt={t('process_model.pid_alt', { name: model.name })} />
+                </a>
+              )}
+              <div className="pm-section">{t('process_model.required')}</div>
+              <div className="pm-form">{model.inputs.filter((i) => i.required).map(field)}</div>
+              <details className="pm-optional">
+                <summary>{t('process_model.optional')}</summary>
+                <div className="pm-form">{model.inputs.filter((i) => !i.required).map(field)}</div>
+              </details>
+              <div className="pm-actions">
+                <button className="btn btn-primary" onClick={calculate} disabled={running}>
+                  {running ? t('process_model.running') : t('process_model.calculate')}
+                </button>
+              </div>
+              {error && <div className="pm-error">{error}</div>}
+              {run && (
+                <>
+                  {run.warnings.map((w) => (
+                    <div key={w} className="pm-warning">
+                      {w}
+                    </div>
+                  ))}
+                  <div className="pm-section">{t('process_model.energy')}</div>
+                  <table className="pm-table">
+                    <tbody>
+                      {run.summary.map((r, k) => (
+                        <tr key={k}>
+                          <td>{String(r['Quantity'] ?? '')}</td>
+                          <td className="pm-num">{fmt(r['Value'])}</td>
+                          <td>{String(r['Unit'] ?? '')}</td>
+                          <td className="pm-ref">{String(r['Manuscript ref.'] ?? '')}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <div className="pm-section">{t('process_model.streams')}</div>
+                  <table className="pm-table">
+                    <thead>
+                      <tr>
+                        <th />
+                        <th>{t('process_model.stream')}</th>
+                        <th>{t('process_model.kind')}</th>
+                        <th className="pm-num">T ein [°C]</th>
+                        <th className="pm-num">T aus [°C]</th>
+                        <th className="pm-num">CP [kW/K]</th>
+                        <th className="pm-num">Q [kW]</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {run.streams.map((s, k) => (
+                        <tr key={k}>
+                          <td>
+                            <input
+                              type="checkbox"
+                              checked={picked[k] ?? false}
+                              onChange={() => setPicked(picked.map((p, j) => (j === k ? !p : p)))}
+                            />
+                          </td>
+                          <td>{s.stream}</td>
+                          <td className={s.type === 'hot' ? 'pm-hot' : 'pm-cold'}>
+                            {t(`process_model.${s.type}`)}
+                          </td>
+                          <td className="pm-num">{fmt(s.T_supply_degC, 1)}</td>
+                          <td className="pm-num">{fmt(s.T_target_degC, 1)}</td>
+                          <td className="pm-num">{fmt(s.CP_kW_per_K, 3)}</td>
+                          <td className="pm-num">{fmt(s.Q_kW, 1)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <div className="pm-actions">
+                    <span className="pm-note">{t('process_model.medium_note')}</span>
+                    <button
+                      className="btn btn-primary"
+                      onClick={add}
+                      disabled={!picked.some(Boolean)}
+                    >
+                      {t('process_model.add', { n: picked.filter(Boolean).length })}
+                    </button>
+                  </div>
+                </>
+              )}
+            </section>
+          )}
+          {error && !model && <div className="pm-error">{error}</div>}
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}

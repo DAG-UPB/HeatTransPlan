@@ -7,6 +7,13 @@ What changed in the app, when, and where the idea came from. Newest first. Branc
 - **Site visit**: notes from the on-site meeting with the industry partners (incl. the EUS wish list and Reinhard's points).
 - **SPH**: comparison with the heat pump producer's data and project decks.
 
+## 2026-12-04 — process models in the data collection (branch process_models_app)
+
+| Change | Source |
+|---|---|
+| **Streams from a standard process model**: per subprocess, "Prozessmodell" opens six models (convective and conductive drying, autoclaving, continuous bath heating, continuous heating of fluid, thermal phase change) with their P&ID and inputs; "Berechnen" gives the energy demand and the process streams, which are added with T in / T out / CP and the model they came from. See *Step 1 — Streams from a process model*. | User; the models from the `process_models` branch (manuscript on the energy demand of industrial thermal processes) |
+| Version 4.0; map process boxes smaller (12 px text), long names shortened with the whole name on hover. | User |
+
 ## 2026-12-04 — app_optimization (speed, no change in results)
 
 | Change | Before → after (example 1, 1,602 heat pumps) |

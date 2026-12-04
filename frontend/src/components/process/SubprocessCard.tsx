@@ -1,4 +1,5 @@
-import { Check, MapPin, Plus, Trash2, X } from 'lucide-react';
+import { Check, Factory, MapPin, Plus, Trash2, X } from 'lucide-react';
+import ProcessModelDialog from './ProcessModelDialog';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ProcessNode } from '../../types/process';
@@ -46,6 +47,7 @@ export default function SubprocessCard({
   const setActiveSection = (sec: string) => useUIStore.getState().setActiveSection(subIdx, sec);
 
   const [confirmDel, setConfirmDel] = useState(false);
+  const [modelOpen, setModelOpen] = useState(false);
 
   const isPlacing = placementTarget === `sub_${subIdx}`;
 
@@ -225,10 +227,25 @@ export default function SubprocessCard({
                 <span className="sp-section-title">
                   {t('data_collection.streams')} ({subprocess.streams?.length || 0})
                 </span>
-                <button className="btn btn-sm btn-primary" onClick={addStream}>
-                  <Plus size={14} /> {t('subprocess.add_stream')}
-                </button>
+                <span className="flex gap-sm">
+                  <button
+                    className="btn btn-sm"
+                    onClick={() => setModelOpen(true)}
+                    title={t('process_model.button_hint')}
+                  >
+                    <Factory size={14} /> {t('process_model.button')}
+                  </button>
+                  <button className="btn btn-sm btn-primary" onClick={addStream}>
+                    <Plus size={14} /> {t('subprocess.add_stream')}
+                  </button>
+                </span>
               </div>
+              {modelOpen && (
+                <ProcessModelDialog
+                  onClose={() => setModelOpen(false)}
+                  onAdd={(added) => update({ streams: [...(subprocess.streams || []), ...added] })}
+                />
+              )}
               {(subprocess.streams || []).map((stream, sIdx) => (
                 <StreamEditor
                   key={sIdx}

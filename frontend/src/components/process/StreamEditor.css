@@ -216,3 +216,9 @@
     min-height: 28px;
   }
 }
+
+.se-source-model {
+  margin: 2px 0 4px;
+  font-size: 10px;
+  color: var(--text-muted);
+}

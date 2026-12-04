@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import AI_ENABLED, CORS_ORIGINS
 from app.routers import processes, analysis, io_routes, assets, live
+from app.routers import process_models as process_models_router
 from app.services import activity_log, cop_training, usage
 from app import api_keys
 from app.rate_limit import RateLimit
@@ -105,6 +106,8 @@ app.include_router(processes.router, prefix="/api", tags=["Processes"], dependen
 app.include_router(analysis.router, prefix="/api/analysis", tags=["Analysis"], dependencies=api_dependencies)
 app.include_router(io_routes.router, prefix="/api/io", tags=["Import/Export"], dependencies=api_dependencies)
 app.include_router(assets.router, prefix="/api/assets", tags=["Assets"], dependencies=api_dependencies)
+app.include_router(process_models_router.router, prefix="/api/process-models", tags=["Process models"],
+                   dependencies=api_dependencies)
 if AI_ENABLED:
     app.include_router(live.router, prefix="/api/live", tags=["Live"], dependencies=api_dependencies)
 # Optional modules: mounted only while switched on.

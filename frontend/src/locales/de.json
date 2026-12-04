@@ -1559,5 +1559,30 @@
     "title": "Prozessströme auswählen",
     "close": "Schließen",
     "note": "Jede Änderung rechnet Pinch-Analyse, Wärmepumpe und Wirtschaftlichkeit sofort neu. Esc oder ein Klick daneben schließt."
+  },
+  "process_model": {
+    "button": "Prozessmodell",
+    "button_hint": "Ströme aus einem Standard-Prozessmodell berechnen (Pasteurisieren, Trocknen, Autoklavieren, …)",
+    "title": "Ströme aus einem Prozessmodell",
+    "close": "Schließen",
+    "load_failed": "Die Prozessmodelle konnten nicht geladen werden.",
+    "run_failed": "Das Modell konnte nicht rechnen.",
+    "refs": "Manuskript",
+    "pid_alt": "R&I-Fließbild: {{name}}",
+    "required": "Eingaben",
+    "optional": "Optionale Eingaben (leer = Standardwert)",
+    "default_is": "Standard: {{v}}",
+    "derived": "wird abgeleitet",
+    "calculate": "Berechnen",
+    "running": "Rechnet …",
+    "energy": "Energiebedarf",
+    "streams": "Prozessströme",
+    "stream": "Strom",
+    "kind": "Art",
+    "hot": "warm (Abwärme)",
+    "cold": "kalt (Bedarf)",
+    "medium_note": "Die Ströme kommen als Medium „Produkt“; bei Bedarf im Strom ändern (Wasser, Luft, Dampf …).",
+    "add": "{{n}} Ströme übernehmen",
+    "from_model": "Aus Prozessmodell: {{name}} v{{version}} ({{stream}})"
   }
 }

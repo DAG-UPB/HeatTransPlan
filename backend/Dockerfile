@@ -22,7 +22,11 @@ COPY docs/ /opt/docs/
 ENV HEATTRANSPLAN_DOCS=/opt/docs
 
 # Use uv pip to install into the system site-packages (Note: uv pip is a Rust implementation, NOT legacy pip)
-RUN uv pip install --system . /opt/mcp_server --no-cache-dir
+# The standard process models (data collection); their P&IDs are read from
+# the folder, the package itself is plain Python.
+COPY process_models/ /opt/process_models/
+ENV PROCESS_MODELS_DIR=/opt/process_models/process_models
+RUN uv pip install --system . /opt/mcp_server /opt/process_models --no-cache-dir
 
 # An ordinary user, never root. Only /tmp is writable (docker-compose.yml
 # mounts it, in memory): uploads in transit and matplotlib's font cache.

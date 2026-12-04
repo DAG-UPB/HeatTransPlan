@@ -13,3 +13,8 @@ scratch
 
 # COP analysis scripts are not needed in the image
 models/cop/cop_analysis/
+
+# Process models: the image needs the models and their P&IDs, not the
+# notebooks or the literature.
+process_models/**/*.ipynb
+process_models/process_models/literature
