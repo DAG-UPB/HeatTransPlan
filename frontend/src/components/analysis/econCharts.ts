@@ -480,16 +480,11 @@ export function impactStepLabel(t: TFunction, b: ImpactBar, relStep = 10): strin
  *  box in the left margin, one row per bar (the plot area is split evenly). */
 export const IMPACT_MARGIN = { l: 230, r: 30, t: 64, b: 56 };
 
-export function impactChart(c: ChartCtx): Fig | null {
-  const imp = c.n.impact;
-  if (!imp || !imp.bars.length) return null;
-  const { t, isDark } = c;
-  const { text, layout } = chartTheme(isDark);
-  const L = sensLabels(c);
-  const names = imp.bars.map((b) => `${L.label(b.var)} ${impactStepLabel(t, b, imp.relStep)}`);
-  const good = isDark ? '#4ADE80' : '#16A34A';
-  const bad = isDark ? '#F87171' : '#DC2626';
-  const sc = euroScale(t, Math.max(...imp.bars.map((b) => Math.abs(b.delta))));
+/** How the impact bars write a change: in Tsd. or Mio. € (by the largest
+ *  bar) and as a share of the net present value as entered. */
+function impactFormat(c: ChartCtx) {
+  const imp = c.n.impact!;
+  const sc = euroScale(c.t, Math.max(...imp.bars.map((b) => Math.abs(b.delta))));
   // The change as a share of the net present value as entered: +3,8 Mio. €
   // on −17,8 Mio. € is (+21 %). None when that value is (near) zero.
   const share = (x: number) => {
@@ -500,6 +495,29 @@ export function impactChart(c: ChartCtx): Fig | null {
   };
   const kEuro = (x: number) =>
     `${x > 0 ? '+' : x < 0 ? '−' : '±'}${formatDe(Math.abs(x) / sc.div, sc.digits + (sc.div === 1e6 ? 1 : 0))} ${sc.unit}`;
+  return { sc, share, kEuro };
+}
+
+/** The sum of all impact bars, written like a bar ("+1.023 Tsd. € (+111 %)"):
+ *  each input raised on its own, added up. */
+export function impactSum(c: ChartCtx): string | null {
+  const imp = c.n.impact;
+  if (!imp || !imp.bars.length) return null;
+  const { share, kEuro } = impactFormat(c);
+  const sum = imp.bars.reduce((a, b) => a + b.delta, 0);
+  return `${kEuro(sum)}${share(sum)}`;
+}
+
+export function impactChart(c: ChartCtx): Fig | null {
+  const imp = c.n.impact;
+  if (!imp || !imp.bars.length) return null;
+  const { t, isDark } = c;
+  const { text, layout } = chartTheme(isDark);
+  const L = sensLabels(c);
+  const names = imp.bars.map((b) => `${L.label(b.var)} ${impactStepLabel(t, b, imp.relStep)}`);
+  const good = isDark ? '#4ADE80' : '#16A34A';
+  const bad = isDark ? '#F87171' : '#DC2626';
+  const { sc, share, kEuro } = impactFormat(c);
   // Room beyond the longest bars for their "+196 k€" labels, so a label left
   // of a red bar does not run into the input names.
   const deltas = imp.bars.map((b) => b.delta / sc.div);

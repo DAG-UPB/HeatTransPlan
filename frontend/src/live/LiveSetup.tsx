@@ -216,7 +216,8 @@ export default function LiveSetup({ onClose }: { onClose: () => void }) {
             <li>{t('live.setup_connect')}</li>
           </ol>
           <p>{t('live.setup_guided')}</p>
-          <p className="cf-muted">{t('live.setup_files')}</p>
+          <p>{t('live.setup_files')}</p>
+          <h4 className="live-setup-links">{t('live.links_title')}</h4>
           <p>
             <a
               href="/docs/api_and_mcp.html#the-mcp-server"

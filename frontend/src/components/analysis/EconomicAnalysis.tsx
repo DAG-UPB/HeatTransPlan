@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { useAnalysisStore } from '../../store/analysisStore';
 import { useUIStore } from '../../store/uiStore';
 import ChartHelpButton from '../ui/ChartHelpButton';
+import EconAssumptions from './EconAssumptions';
 import Part from '../ui/Part';
 import { buildEconomics } from './econModel';
 import DeferredNumberInput from '../ui/DeferredNumberInput';
@@ -216,7 +217,19 @@ const termKey = (sym: string) =>
 // The inputs shown up front; all others sit under "More assumptions".
 // Left the general inputs, in the middle the reference and electricity, on
 // the right the heat pump. The reference card is placed before pFuel.
-const KEY_FIELDS: Array<keyof Form> = ['T', 'i', 'pFuel', 'co2Price', 'pEl', 'specCost', 'funding'];
+// Full-load hours are up front too: they move the result as much as a price.
+// The two investment factors (planning & installation, integration) sit in
+// the investment card, in its formula: price × factors × output = investment.
+const KEY_FIELDS: Array<keyof Form> = [
+  'T',
+  'i',
+  'hours',
+  'pFuel',
+  'co2Price',
+  'pEl',
+  'specCost',
+  'funding',
+];
 // Each price card also carries its yearly price change, next to the price.
 const PRICE_CHANGE: Partial<Record<keyof Form, keyof Form>> = {
   pFuel: 'rFuel',
@@ -453,6 +466,7 @@ function EconomicAnalysisInputs({ defaults }: { defaults: EconDefaults }) {
     sizeExplain,
     sizes,
     figures,
+    impactTotal,
     capexOf,
   } = e;
   const sensLabel = (v: SensVar) => sensLabels({ t, inp, fuel }).label(v);
@@ -698,12 +712,31 @@ function EconomicAnalysisInputs({ defaults }: { defaults: EconDefaults }) {
                 onChange={(v) => setForm({ ...form, specCost: v })}
               />
             </div>
+            {/* The investment as its formula, every term editable:
+                price × planning & installation × integration × output. */}
+            {(['fPI', 'fPer'] as const).map((f) => {
+              const [, , , fRange] = FIELDS.find((x) => x[0] === f)!;
+              return (
+                <div key={f} className="econ-invest-factor">
+                  <span className="econ-capex-name">
+                    × {inputLabel(f, t(`economics.inputs.${f}`))}
+                  </span>
+                  <NumInput
+                    width={56}
+                    value={form[f]}
+                    range={fRange}
+                    minDigits={2}
+                    onChange={(v) => setForm({ ...form, [f]: v })}
+                  />
+                </div>
+              );
+            })}
             <div className="econ-invest-pumps">
               {points.map((p) => (
                 <div key={pointKey(p)}>
                   <span className="econ-capex-name">
-                    × {formatDe(form.fPI, 2)} × {formatDe(form.fPer, 2)} × {formatDe(p.Q_demand)} kW
-                    = {t('economics.rows.capex')} [€]
+                    × {formatDe(p.Q_demand)} {t('economics.kw_th')} = {t('economics.rows.capex')}{' '}
+                    [€]
                     {points.length > 1 && ` · ${pointName(p)}`}
                   </span>
                   <NumInput
@@ -779,7 +812,16 @@ function EconomicAnalysisInputs({ defaults }: { defaults: EconDefaults }) {
     >
       {/* 1. The few inputs people actually change, as cards in one row. */}
       <div className="econ-card">
-        <div className="econ-card-title">{t('economics.blocks.inputs')}</div>
+        <div className="econ-card-title" style={{ display: 'flex', alignItems: 'center' }}>
+          {t('economics.blocks.inputs')}
+          <EconAssumptions
+            form={form}
+            refType={refType}
+            fuel={fuel}
+            refName={refName}
+            unitLabel={unitLabel}
+          />
+        </div>
         <div className="econ-key" key={`key-${resetCount}`}>
           {KEY_FIELDS.map((key) => {
             if (key === 'pFuel')
@@ -1074,6 +1116,13 @@ function EconomicAnalysisInputs({ defaults }: { defaults: EconDefaults }) {
               %
             </label>
             {impactChart}
+            {/* Under the bars: all of them added up. */}
+            {impactTotal && (
+              <div className="econ-impact-sum">
+                {t('economics.impact.sum')}: <b>{impactTotal}</b>
+                <span>{t('economics.impact.sum_note')}</span>
+              </div>
+            )}
             <div className="econ-impact-legend">
               <span>
                 <i style={{ background: isDark ? '#F87171' : '#DC2626' }} />

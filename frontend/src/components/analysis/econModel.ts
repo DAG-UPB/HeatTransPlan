@@ -29,6 +29,7 @@ import {
   priceChart,
   sensitivityChart,
   impactChart,
+  impactSum,
   sizeChart,
   type ChartCtx,
 } from './econCharts';
@@ -47,6 +48,9 @@ export function buildEconomics(
   const inp = n.inputs;
   // The CO₂ rows count CO₂-equivalents incl. upstream chain when that is on.
   const co2e = inp.co2eFuel != null ? ' (CO₂e)' : '';
+  // The heat pump also replaces cooling (the box under "Cooling the heat pump
+  // takes over" is ticked): its heat cost is then the LCOH with the split.
+  const cooled = form.coolShare > 0;
   const PAYBACK_HORIZON = n.horizon;
   // Investment and specific investment are one value seen two ways: I = c_spez · Q.
   const capexOf = (p: OptimizedIntegrationPoint) => Math.round(n.specTotal * p.Q_demand);
@@ -156,14 +160,16 @@ export function buildEconomics(
     ],
     [
       'lcoh_hp',
-      t('economics.rows.lcoh_hp'),
+      // "LCOH" only where it differs from the plain heat cost: with the
+      // cooling the pump takes over, part of its electricity goes to the cold.
+      t(cooled ? 'economics.rows.lcoh_hp' : 'economics.rows.heat_cost_hp'),
       'ct/kWh',
       '–',
       results.map((r) => formatDe(100 * r.lcohHp, 2)),
     ],
     [
       'lcoh_ref',
-      t('economics.rows.lcoh_ref', { ref: refName }),
+      t(cooled ? 'economics.rows.lcoh_ref' : 'economics.rows.heat_cost_ref', { ref: refName }),
       'ct/kWh',
       results[0] ? formatDe(100 * results[0].lcohRef, 2) : '–',
       results.map(() => '–'),
@@ -310,6 +316,7 @@ export function buildEconomics(
   const price = priceChart(ctx);
   const { sens, sensExplain } = sensitivityChart(ctx);
   const impact = impactChart(ctx);
+  const impactTotal = impactSum(ctx);
   const { size, sizeExplain, sizes } = sizeChart(ctx);
   const npv = npvChart(ctx);
 
@@ -326,6 +333,7 @@ export function buildEconomics(
     sizeExplain,
     sizes,
     figures: { bar, price, npv, sens, size, impact },
+    impactTotal,
   };
 }
 

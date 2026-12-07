@@ -110,7 +110,9 @@ export default function SubprocessCard({
         </div>
 
         <div className="pgl-controls">
-          <div className="pgl-scale">
+          {/* Labelled: what the slider does was not clear without it. */}
+          <label className="pgl-scale">
+            <span className="pgl-scale-label">{t('ui.box_size_label')}</span>
             <input
               type="range"
               min={0.5}
@@ -118,8 +120,10 @@ export default function SubprocessCard({
               step={0.1}
               value={subprocess.box_scale || 1.5}
               onChange={(e) => update({ box_scale: parseFloat(e.target.value) })}
+              title={t('ui.box_size', { v: subprocess.box_scale || 1.5 })}
+              aria-label={t('ui.box_size', { v: subprocess.box_scale || 1.5 })}
             />
-          </div>
+          </label>
 
           {/* An icon while idle, to keep the row short; spelled out while placing. */}
           <button

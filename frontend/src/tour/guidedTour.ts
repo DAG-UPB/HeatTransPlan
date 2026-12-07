@@ -21,6 +21,8 @@ export interface TourStep {
   part?: PartNumber;
   /** Drawn only once the analysis has run: worth waiting a little longer for. */
   late?: boolean;
+  /** A page of the documentation with the full explanation, linked under the text. */
+  doc?: string;
 }
 
 const DC = '/data-collection';
@@ -48,17 +50,36 @@ export const TOUR: TourStep[] = [
   { key: 'map', page: DC, element: '.dc-right .leaflet-container' },
   { key: 'table', page: DC, element: '.stream-data-table' },
   { key: 'integration', page: PA, part: 2 },
+  // Scenarios first: they are in the header from the start of the analysis.
+  { key: 'scenarios', page: PA, element: '.pa-scenario-menu' },
   { key: 'streams', page: PA, element: '.pa-col-streams' },
   { key: 'tmin', page: PA, element: '.pa-tmin-label' },
   // One chart, two plots (Plotly's subplots): left the composite curves, right the GCC.
-  { key: 'composite', page: PA, element: '.pa-chart .subplot.xy', late: true },
-  { key: 'gcc', page: PA, element: '.pa-chart .subplot.x2y', late: true },
+  {
+    key: 'composite',
+    page: PA,
+    element: '.pa-chart .subplot.xy',
+    late: true,
+    doc: '/docs/pinch_analysis.html',
+  },
+  {
+    key: 'gcc',
+    page: PA,
+    element: '.pa-chart .subplot.x2y',
+    late: true,
+    doc: '/docs/pinch_analysis.html',
+  },
   { key: 'heat_pump', page: PA, part: 3, late: true },
-  { key: 'heat_pumps', page: PA, element: '.pa-opt-row', late: true },
+  {
+    key: 'heat_pumps',
+    page: PA,
+    element: '.pa-opt-row',
+    late: true,
+    doc: '/docs/heat_pump_optimization.html',
+  },
   { key: 'costs', page: PA, part: 4, late: true },
   { key: 'econ_inputs', page: PA, element: '.econ-assumptions', late: true },
   { key: 'economics', page: PA, element: '.econ-results', late: true },
-  { key: 'scenarios', page: PA, element: '.pa-scenario-menu' },
   { key: 'report', page: PA, element: '.pa-btn-report' },
   { key: 'done', page: PA },
 ];
@@ -69,7 +90,7 @@ export const CHAPTERS = {
   integration: TOUR.findIndex((s) => s.key === 'integration'),
   heat_pump: TOUR.findIndex((s) => s.key === 'heat_pump'),
   costs: TOUR.findIndex((s) => s.key === 'costs'),
-  results: TOUR.findIndex((s) => s.key === 'scenarios'),
+  results: TOUR.findIndex((s) => s.key === 'report'),
 };
 
 /** The steps of one page, [from, to): what its "?" button tours. */
@@ -167,7 +188,11 @@ export function startTour(
       element: s.part || s.element ? () => target(s) as Element : undefined,
       popover: {
         title: s.part ? `${s.part} · ${t(PARTS[s.part].title)}` : t(`tour.${s.key}_title`),
-        description: t(`tour.${s.key}_text`),
+        // driver.js sets the description as HTML; the texts are ours, the
+        // link goes to the documentation in a new tab.
+        description: s.doc
+          ? `${t(`tour.${s.key}_text`)}<p class="htp-tour-doc"><a href="${s.doc}" target="_blank" rel="noopener noreferrer">${t('tour.more_docs')}</a></p>`
+          : t(`tour.${s.key}_text`),
       },
     })),
     // The arrow keys come here too.

@@ -1,11 +1,40 @@
 # Feature log
 
-What changed in the app, when, and where the idea came from. Newest first. Branch `heatpump_dev` unless noted; the live site runs `main`.
+What changed in the app, when, and where the idea came from. Newest first. Branch `heatpump_dev` unless noted; the live site runs `main`. From 2026-12-07 on, each entry also says what was asked and why (column "Request / why").
 
 **Sources:**
 - **User**: the project lead, while working in the app.
+- **Review**: a colleague's written review of the texts (Word documents with screenshots).
 - **Site visit**: notes from the on-site meeting with the industry partners (incl. the EUS wish list and Reinhard's points).
 - **SPH**: comparison with the heat pump producer's data and project decks.
+
+## 2026-12-07 (evening) — texts from the review documents (branch general_dev)
+
+From the two review documents "Verbesserungsideen_HTP" and "Verbesserungsideen_HTP_KI-Agent" (a colleague tried the app and commented on each text with a screenshot).
+
+| Change | Request / why | Source |
+|---|---|---|
+| Home page: the card "Wirtschaftlichkeitsbetrachtung" breaks its title inside the card (soft hyphens), shorter text. | "Startseite Text zu lang, in zwei Zeilen schreiben": the long German word ran out of the card. | Review |
+| Tour "Die Werkzeugleiste": one sentence per button (unlock map, add process, save/load, measure). | "sollte ein eigener Satz sein … den Rest verstehe ich nicht richtig". | Review |
+| Tour "Prozesse, Teilprozesse, Prozessströme": says that "Nachfolgende Prozesse" sets which subprocess follows (the arrows on the map). | "was ist damit gemeint: und was im Prozess danach kommt". | Review |
+| The size sliders of processes and subprocesses are labelled "Kastengröße" (and say so on hover). | "die Schieberegler haben keine Beschriftung, was sie tun". | Review |
+| Tour "Die Karte": explains the circles (streams; red hot, blue cold; size = duty). | "Hier ist noch nicht beschrieben, was die Kreise darstellen". | Review |
+| Tour texts reworded: stream table, part 2 (the potential analysis has three parts 2–4 that build on each other; part 2 finds how much heat the site can recover itself), ΔTmin (10 K as a common start value), composite curves (first what the chart shows, then the curves), grand composite curve (what part 3 is), heat pumps (which points can be clicked: blue and red, hover for COP), economic inputs, report. | "grammatikalisch überarbeiten", "umformulieren", "Ich verstehe das Diagramm nicht", "Was ist Teil 3?", "welchen Punkt kann ich anklicken?". | Review |
+| Tour: composite curves, grand composite curve and heat pumps link to the full explanation in the documentation (marked "auf Englisch"). | "Ich würde mir wünschen, dass es bereits im Beispiel einen Link gibt zu einer ausführlicheren Erklärung" (three times). | Review |
+| Tour: the scenarios step comes at the start of the potential analysis and says how scenarios work now (+ in the header, click to switch, compared at the end and in the report). | "die Szenarien sollten schon am Anfang der Potentialanalyse beschrieben werden". | Review |
+| AI setup dialog: intro reworded (works with any MCP agent, e.g. Claude or ChatGPT, nothing to install); "Ihr API-Schlüssel" (Sie, not du) and who needs it and how to get it; one text colour; the links under "Weiterführende Links", marked "(auf Englisch)". | "Satz umformulieren", "Wer ist der Agent? besser beschreiben", "Schriftfarbe vereinheitlichen, Links beschreiben oder mit Überschrift versehen … irreführend, dass die Links einen deutschen Titel haben, dann aber nur auf Englisch verfügbar sind". | Review |
+| Assumptions table: "Quelle" names only the source (standard with table and page, UBA/GEG/BEHG, or "HeatTransPlan" with the standard in brackets for comparison), "Bedeutung" the explanation; every input has a source. | "Bedeutung und woher sie kommen gemischt … Quelle einfach die Quelle, Bedeutung das andere; alle sollten eine Quelle haben, sonst HeatTransPlan". | User |
+
+## 2026-12-07 (afternoon) — economics inputs and assumptions (branch general_dev, after v4.0 went live)
+
+| Change | Request / why | Source |
+|---|---|---|
+| Heat cost card: "Wärmegestehungskosten Wärmepumpe" (and of the reference) by default; "… (LCOH)" only when the box "Kühlung, die die Wärmepumpe übernimmt" is ticked. | "only if I click this one it should be the LCOH, if not a normal calculation": without cooling α = 1 and the value is the plain heat cost; "LCOH" only where the Finnish split of the electricity applies. | User |
+| Main inputs: full-load hours added; the investment card is the whole formula, every term editable: price × planning & installation factor × integration factor × kW thermal = investment. | "put as important parameters Faktor Planung & Installation, Faktor Einbindung, Volllaststunden" and "can you combine all these": they move the result as much as a price and were hidden under "more inputs". | User |
+| "kW thermisch" in the investment card and in the price label. | "say thermisch": the price is per kW of heat output, not electrical. | User |
+| Maintenance default 5 %/year (was 2,5 % from VDI 2067). | "put as standard 5 % for the maintenance costs": industrial high-temperature pumps need more upkeep than VDI 2067's electric heat pump. | User |
+| Impact bars: the sum of all bars under the chart, with a note that the inputs are raised one at a time and added. | "put on the bottom the sum of all". | User |
+| "Alle Annahmen & Quellen": a table of every economic input with value, unit, meaning and source; download as Excel (.xlsx, own small writer, no new library) or CSV. Defaults chosen in the project, not taken from a standard, say "Im Projekt HeatTransPlan festgelegter Wert" (interest rate, price changes, CO₂e on, integration factor, maintenance, wage, machine price, gas and electricity price, EER). | "a table with all the assumptions and where they come from and a button to download it", "is it possible in Excel", "values not coming from the norm: values determined in the project HeatTransPlan". | User |
 
 ## 2026-12-07 — scenarios kept, each with its own economics (branch general_dev)
 

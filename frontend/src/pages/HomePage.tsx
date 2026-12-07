@@ -164,7 +164,13 @@ export default function HomePage() {
                         )}
                       </div>
                       {/* A step keeps its banner's own title. */}
-                      <h3>{part ? t(PARTS[part].title) : t(`home_preview.${key}_title`)}</h3>
+                      <h3>
+                        {/* A card may have its own title (with soft hyphens, so a long
+                            German word breaks inside the narrow card). */}
+                        {part
+                          ? t(`home_preview.${key}_title`, { defaultValue: t(PARTS[part].title) })
+                          : t(`home_preview.${key}_title`)}
+                      </h3>
                       <p>{t(`home_preview.${key}_text`)}</p>
                       <p className={styles.need}>
                         <strong>{t(`home_preview.${key}_need_label`)}</strong>{' '}

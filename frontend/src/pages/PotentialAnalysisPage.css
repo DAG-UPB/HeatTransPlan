@@ -1078,9 +1078,13 @@
 .econ-ref select {
   width: 100%;
 }
-/* Specific investment × kW = investment, side by side in one wider card. */
+/* Price × planning & installation × integration × kW = investment, side by
+   side in one wide card. */
 .econ-key > .econ-key-card.econ-invest {
-  flex: 2 1 360px;
+  flex: 4 1 560px;
+}
+.econ-invest-row > .econ-invest-factor {
+  flex: 0.7;
 }
 .econ-invest-row {
   display: flex;
@@ -1823,6 +1827,22 @@
   font-size: 0.7rem;
   color: var(--text-muted);
 }
+/* Under the impact bars: all of them added up, aligned with the bars. */
+.econ-impact-sum {
+  margin: 0.25rem 0 0.4rem 230px;
+  font-size: 0.85rem;
+}
+.econ-impact-sum span {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+@media (max-width: 768px) {
+  .econ-impact-sum {
+    margin-left: 0;
+  }
+}
+
 .econ-impact-legend {
   display: flex;
   justify-content: center;

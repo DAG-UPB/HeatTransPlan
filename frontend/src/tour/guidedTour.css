@@ -101,3 +101,13 @@
   text-align: center;
   color: var(--text-muted);
 }
+
+/* The link to the documentation under a step's text. */
+.htp-tour .htp-tour-doc {
+  margin: 0.5rem 0 0;
+  font-size: 0.85em;
+}
+.htp-tour .htp-tour-doc a {
+  color: var(--primary, #2b4c9b);
+  text-decoration: underline;
+}

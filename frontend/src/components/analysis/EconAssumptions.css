@@ -1,0 +1,92 @@
+/* "All assumptions": the button above the key inputs and its table. */
+.econ-assume-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: auto;
+}
+.econ-assume-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.econ-assume-modal {
+  width: 96vw;
+  max-width: 1400px;
+  height: 88vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface, #fff);
+  color: var(--text-main);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+.econ-assume-modal header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.8rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.econ-assume-modal header strong {
+  margin-right: auto;
+  font-size: 1.05rem;
+}
+.econ-assume-modal header .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.econ-assume-close {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+.econ-assume-note {
+  margin: 0;
+  padding: 0.5rem 1rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.econ-assume-scroll {
+  overflow: auto;
+  flex: 1;
+  padding: 0 1rem 1rem;
+}
+.econ-assume-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+.econ-assume-scroll th {
+  position: sticky;
+  top: 0;
+  background: var(--bg, #f8fafc);
+  text-align: left;
+  padding: 0.45rem 0.5rem;
+  border-bottom: 2px solid var(--border);
+}
+.econ-assume-scroll td {
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.econ-assume-group {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.econ-assume-num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.econ-assume-src {
+  color: var(--text-muted);
+  min-width: 260px;
+}

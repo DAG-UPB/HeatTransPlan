@@ -97,7 +97,7 @@ Options that are off by default have a checkbox. Switching one on fills in the t
 | Heat pump price per kW (machine only) | $c_{spec}$ | **1.000 €/kW** | manufacturer offers, see *Investment* below |
 | Planning & installation factor | $F_{PI}$ | 1,25 | [4646:2026] Tabelle 6, p. 59 |
 | Integration factor (periphery) | $F_{Per}$ | **1,35** | **deviation** from [4646:2026] Tabelle 6, p. 59 (1,8), see below |
-| Maintenance | $f_M$ | 2,5 % of $I$ per a | [2067-1:2012] Tabelle A2, p. 22 (1 + 1,5 %) |
+| Maintenance | $f_M$ | 5 % of $I$ per a | project decision 2026-12-07 for industrial high-temperature heat pumps; [2067-1:2012] Tabelle A2, p. 22 gives 2,5 % (1 + 1,5 %) |
 | Operation effort × hourly rate | $t_{AB} \cdot w$ | 5 h/a × 100 €/h | [2067-1:2012] Tabelle A2, p. 22 (hours); rate assumed |
 | Reinvestment (share of $I$) in year … | | off; on: 20 % in year 10 | app extension (e.g. a compressor overhaul) |
 | Service life | $L$ | 20 a | [2067-1:2012] Tabelle A2, p. 22 |

@@ -25,6 +25,8 @@ const SAME_IN_BOTH = new Set([
   'stream_selector.col_CP', // symbol and unit
   'stream_selector.col_Q', // symbol and unit
   'optimization.panel.sub.q', // symbol and unit
+  'economics.assume.download_xlsx', // file type, same in both
+  'economics.assume.download', // "CSV", same in both
   'optimization.desc_opt_panel_c5', // unit only
   'optimization.desc_opt_panel_c6', // formula only
   'optimization.carnot_50', // proper noun
@@ -66,8 +68,11 @@ describe('locales', () => {
   it('has no untranslated German strings', () => {
     // Short strings are skipped: numbers, single symbols and abbreviations are
     // identical across languages often enough that listing each one is noise.
+    // "HeatTransPlan" alone (the source of a value set in the project) is a
+    // name, the same in both.
     const untranslated = [...flatEn].filter(
-      ([k, v]) => v.length > 3 && flatDe.get(k) === v && !SAME_IN_BOTH.has(k)
+      ([k, v]) =>
+        v.length > 3 && v !== 'HeatTransPlan' && flatDe.get(k) === v && !SAME_IN_BOTH.has(k)
     );
     expect(untranslated).toEqual([]);
   });

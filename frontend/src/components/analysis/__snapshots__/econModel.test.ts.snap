@@ -34,7 +34,7 @@ exports[`economic model > German report data 1`] = `
   },
   {
    "key": "lcoh_hp",
-   "label": "Wärmegestehungskosten Wärmepumpe (LCOH)",
+   "label": "Wärmegestehungskosten Wärmepumpe",
    "color": "#B45309",
    "valueColor": "#B45309",
    "value": "6,38",
@@ -180,7 +180,7 @@ exports[`economic model > German report data 1`] = `
      "€/kW/Jahr"
     ],
     [
-     "Preis Wärmepumpe je kW",
+     "Preis Wärmepumpe je kW thermisch",
      "1.000",
      "€/kW"
     ],
@@ -196,7 +196,7 @@ exports[`economic model > German report data 1`] = `
     ],
     [
      "Instandhaltung & Wartung",
-     "2,5",
+     "5",
      "%/Jahr"
     ],
     [
@@ -456,7 +456,7 @@ exports[`economic model > German report data 1`] = `
     },
     {
      "cells": [
-      "Wärmegestehungskosten Wärmepumpe (LCOH)",
+      "Wärmegestehungskosten Wärmepumpe",
       "ct/kWh",
       "–",
       "6,38"
@@ -465,7 +465,7 @@ exports[`economic model > German report data 1`] = `
     },
     {
      "cells": [
-      "Wärmegestehungskosten Erdgaskessel (LCOH)",
+      "Wärmegestehungskosten Erdgaskessel",
       "ct/kWh",
       "9,73",
       "–"
@@ -2397,7 +2397,7 @@ exports[`economic model > buildEconomics eboiler none 1`] = `
   ],
   [
    "lcoh_hp",
-   "Heat cost of the heat pump (LCOH)",
+   "Heat cost of the heat pump",
    "ct/kWh",
    "–",
    [
@@ -2406,7 +2406,7 @@ exports[`economic model > buildEconomics eboiler none 1`] = `
   ],
   [
    "lcoh_ref",
-   "Heat cost of the Electric boiler (LCOH)",
+   "Heat cost of the Electric boiler",
    "ct/kWh",
    "8,59",
    [
@@ -2462,7 +2462,7 @@ exports[`economic model > buildEconomics eboiler none 1`] = `
   },
   {
    "key": "lcoh_hp",
-   "label": "Heat cost of the heat pump (LCOH)",
+   "label": "Heat cost of the heat pump",
    "color": "#B45309",
    "valueColor": "#B45309",
    "value": "7,56",
@@ -4078,7 +4078,8 @@ exports[`economic model > buildEconomics eboiler none 1`] = `
    }
   },
   "impact": null
- }
+ },
+ "impactTotal": null
 }"
 `;
 
@@ -4380,7 +4381,7 @@ exports[`economic model > buildEconomics eboiler one 1`] = `
   ],
   [
    "lcoh_hp",
-   "Heat cost of the heat pump (LCOH)",
+   "Heat cost of the heat pump",
    "ct/kWh",
    "–",
    [
@@ -4389,7 +4390,7 @@ exports[`economic model > buildEconomics eboiler one 1`] = `
   ],
   [
    "lcoh_ref",
-   "Heat cost of the Electric boiler (LCOH)",
+   "Heat cost of the Electric boiler",
    "ct/kWh",
    "8,59",
    [
@@ -4445,7 +4446,7 @@ exports[`economic model > buildEconomics eboiler one 1`] = `
   },
   {
    "key": "lcoh_hp",
-   "label": "Heat cost of the heat pump (LCOH)",
+   "label": "Heat cost of the heat pump",
    "color": "#B45309",
    "valueColor": "#B45309",
    "value": "7,03",
@@ -6061,7 +6062,8 @@ exports[`economic model > buildEconomics eboiler one 1`] = `
    }
   },
   "impact": null
- }
+ },
+ "impactTotal": null
 }"
 `;
 
@@ -6363,7 +6365,7 @@ exports[`economic model > buildEconomics eboiler several 1`] = `
   ],
   [
    "lcoh_hp",
-   "Heat cost of the heat pump (LCOH)",
+   "Heat cost of the heat pump",
    "ct/kWh",
    "–",
    [
@@ -6372,7 +6374,7 @@ exports[`economic model > buildEconomics eboiler several 1`] = `
   ],
   [
    "lcoh_ref",
-   "Heat cost of the Electric boiler (LCOH)",
+   "Heat cost of the Electric boiler",
    "ct/kWh",
    "8,59",
    [
@@ -6428,7 +6430,7 @@ exports[`economic model > buildEconomics eboiler several 1`] = `
   },
   {
    "key": "lcoh_hp",
-   "label": "Heat cost of the heat pump (LCOH)",
+   "label": "Heat cost of the heat pump",
    "color": "#B45309",
    "valueColor": "#B45309",
    "value": "6,38",
@@ -8044,7 +8046,8 @@ exports[`economic model > buildEconomics eboiler several 1`] = `
    }
   },
   "impact": null
- }
+ },
+ "impactTotal": null
 }"
 `;
 
@@ -8346,7 +8349,7 @@ exports[`economic model > buildEconomics gas none 1`] = `
   ],
   [
    "lcoh_hp",
-   "Heat cost of the heat pump (LCOH)",
+   "Heat cost of the heat pump",
    "ct/kWh",
    "–",
    [
@@ -8355,7 +8358,7 @@ exports[`economic model > buildEconomics gas none 1`] = `
   ],
   [
    "lcoh_ref",
-   "Heat cost of the Gas boiler (LCOH)",
+   "Heat cost of the Gas boiler",
    "ct/kWh",
    "9,73",
    [
@@ -8411,7 +8414,7 @@ exports[`economic model > buildEconomics gas none 1`] = `
   },
   {
    "key": "lcoh_hp",
-   "label": "Heat cost of the heat pump (LCOH)",
+   "label": "Heat cost of the heat pump",
    "color": "#B45309",
    "valueColor": "#B45309",
    "value": "7,56",
@@ -10027,7 +10030,8 @@ exports[`economic model > buildEconomics gas none 1`] = `
    }
   },
   "impact": null
- }
+ },
+ "impactTotal": null
 }"
 `;
 
@@ -10329,7 +10333,7 @@ exports[`economic model > buildEconomics gas one 1`] = `
   ],
   [
    "lcoh_hp",
-   "Heat cost of the heat pump (LCOH)",
+   "Heat cost of the heat pump",
    "ct/kWh",
    "–",
    [
@@ -10338,7 +10342,7 @@ exports[`economic model > buildEconomics gas one 1`] = `
   ],
   [
    "lcoh_ref",
-   "Heat cost of the Gas boiler (LCOH)",
+   "Heat cost of the Gas boiler",
    "ct/kWh",
    "9,73",
    [
@@ -10394,7 +10398,7 @@ exports[`economic model > buildEconomics gas one 1`] = `
   },
   {
    "key": "lcoh_hp",
-   "label": "Heat cost of the heat pump (LCOH)",
+   "label": "Heat cost of the heat pump",
    "color": "#B45309",
    "valueColor": "#B45309",
    "value": "7,03",
@@ -12010,7 +12014,8 @@ exports[`economic model > buildEconomics gas one 1`] = `
    }
   },
   "impact": null
- }
+ },
+ "impactTotal": null
 }"
 `;
 
@@ -12312,7 +12317,7 @@ exports[`economic model > buildEconomics gas several 1`] = `
   ],
   [
    "lcoh_hp",
-   "Heat cost of the heat pump (LCOH)",
+   "Heat cost of the heat pump",
    "ct/kWh",
    "–",
    [
@@ -12321,7 +12326,7 @@ exports[`economic model > buildEconomics gas several 1`] = `
   ],
   [
    "lcoh_ref",
-   "Heat cost of the Gas boiler (LCOH)",
+   "Heat cost of the Gas boiler",
    "ct/kWh",
    "9,73",
    [
@@ -12377,7 +12382,7 @@ exports[`economic model > buildEconomics gas several 1`] = `
   },
   {
    "key": "lcoh_hp",
-   "label": "Heat cost of the heat pump (LCOH)",
+   "label": "Heat cost of the heat pump",
    "color": "#B45309",
    "valueColor": "#B45309",
    "value": "6,38",
@@ -13993,7 +13998,8 @@ exports[`economic model > buildEconomics gas several 1`] = `
    }
   },
   "impact": null
- }
+ },
+ "impactTotal": null
 }"
 `;
 
@@ -14295,7 +14301,7 @@ exports[`economic model > buildEconomics oil none 1`] = `
   ],
   [
    "lcoh_hp",
-   "Heat cost of the heat pump (LCOH)",
+   "Heat cost of the heat pump",
    "ct/kWh",
    "–",
    [
@@ -14304,7 +14310,7 @@ exports[`economic model > buildEconomics oil none 1`] = `
   ],
   [
    "lcoh_ref",
-   "Heat cost of the Oil boiler (LCOH)",
+   "Heat cost of the Oil boiler",
    "ct/kWh",
    "9,73",
    [
@@ -14360,7 +14366,7 @@ exports[`economic model > buildEconomics oil none 1`] = `
   },
   {
    "key": "lcoh_hp",
-   "label": "Heat cost of the heat pump (LCOH)",
+   "label": "Heat cost of the heat pump",
    "color": "#B45309",
    "valueColor": "#B45309",
    "value": "7,56",
@@ -15976,7 +15982,8 @@ exports[`economic model > buildEconomics oil none 1`] = `
    }
   },
   "impact": null
- }
+ },
+ "impactTotal": null
 }"
 `;
 
@@ -16278,7 +16285,7 @@ exports[`economic model > buildEconomics oil one 1`] = `
   ],
   [
    "lcoh_hp",
-   "Heat cost of the heat pump (LCOH)",
+   "Heat cost of the heat pump",
    "ct/kWh",
    "–",
    [
@@ -16287,7 +16294,7 @@ exports[`economic model > buildEconomics oil one 1`] = `
   ],
   [
    "lcoh_ref",
-   "Heat cost of the Oil boiler (LCOH)",
+   "Heat cost of the Oil boiler",
    "ct/kWh",
    "9,73",
    [
@@ -16343,7 +16350,7 @@ exports[`economic model > buildEconomics oil one 1`] = `
   },
   {
    "key": "lcoh_hp",
-   "label": "Heat cost of the heat pump (LCOH)",
+   "label": "Heat cost of the heat pump",
    "color": "#B45309",
    "valueColor": "#B45309",
    "value": "7,03",
@@ -17959,7 +17966,8 @@ exports[`economic model > buildEconomics oil one 1`] = `
    }
   },
   "impact": null
- }
+ },
+ "impactTotal": null
 }"
 `;
 
@@ -18261,7 +18269,7 @@ exports[`economic model > buildEconomics oil several 1`] = `
   ],
   [
    "lcoh_hp",
-   "Heat cost of the heat pump (LCOH)",
+   "Heat cost of the heat pump",
    "ct/kWh",
    "–",
    [
@@ -18270,7 +18278,7 @@ exports[`economic model > buildEconomics oil several 1`] = `
   ],
   [
    "lcoh_ref",
-   "Heat cost of the Oil boiler (LCOH)",
+   "Heat cost of the Oil boiler",
    "ct/kWh",
    "9,73",
    [
@@ -18326,7 +18334,7 @@ exports[`economic model > buildEconomics oil several 1`] = `
   },
   {
    "key": "lcoh_hp",
-   "label": "Heat cost of the heat pump (LCOH)",
+   "label": "Heat cost of the heat pump",
    "color": "#B45309",
    "valueColor": "#B45309",
    "value": "6,38",
@@ -19942,7 +19950,8 @@ exports[`economic model > buildEconomics oil several 1`] = `
    }
   },
   "impact": null
- }
+ },
+ "impactTotal": null
 }"
 `;
 
@@ -20239,7 +20248,7 @@ exports[`economic model > changed inputs 1`] = `
   ],
   [
    "lcoh_hp",
-   "Heat cost of the heat pump (LCOH)",
+   "Heat cost of the heat pump",
    "ct/kWh",
    "–",
    [
@@ -20248,7 +20257,7 @@ exports[`economic model > changed inputs 1`] = `
   ],
   [
    "lcoh_ref",
-   "Heat cost of the Oil boiler (LCOH)",
+   "Heat cost of the Oil boiler",
    "ct/kWh",
    "9,43",
    [
@@ -20304,7 +20313,7 @@ exports[`economic model > changed inputs 1`] = `
   },
   {
    "key": "lcoh_hp",
-   "label": "Heat cost of the heat pump (LCOH)",
+   "label": "Heat cost of the heat pump",
    "color": "#B45309",
    "valueColor": "#B45309",
    "value": "6,58",
@@ -21885,7 +21894,8 @@ exports[`economic model > changed inputs 1`] = `
    }
   },
   "impact": null
- }
+ },
+ "impactTotal": null
 }"
 `;
 
@@ -22187,7 +22197,7 @@ exports[`economic model > dark theme and a fixed sensitivity window 1`] = `
   ],
   [
    "lcoh_hp",
-   "Heat cost of the heat pump (LCOH)",
+   "Heat cost of the heat pump",
    "ct/kWh",
    "–",
    [
@@ -22196,7 +22206,7 @@ exports[`economic model > dark theme and a fixed sensitivity window 1`] = `
   ],
   [
    "lcoh_ref",
-   "Heat cost of the Gas boiler (LCOH)",
+   "Heat cost of the Gas boiler",
    "ct/kWh",
    "9,73",
    [
@@ -22252,7 +22262,7 @@ exports[`economic model > dark theme and a fixed sensitivity window 1`] = `
   },
   {
    "key": "lcoh_hp",
-   "label": "Heat cost of the heat pump (LCOH)",
+   "label": "Heat cost of the heat pump",
    "color": "#B45309",
    "valueColor": "#B45309",
    "value": "7,03",
@@ -23628,7 +23638,8 @@ exports[`economic model > dark theme and a fixed sensitivity window 1`] = `
    }
   },
   "impact": null
- }
+ },
+ "impactTotal": null
 }"
 `;
 
@@ -25490,7 +25501,7 @@ exports[`economic model > report data, core and pump choice 1`] = `
   },
   {
    "key": "lcoh_hp",
-   "label": "Heat cost of the heat pump (LCOH)",
+   "label": "Heat cost of the heat pump",
    "color": "#B45309",
    "valueColor": "#B45309",
    "value": "7,03",
@@ -25636,7 +25647,7 @@ exports[`economic model > report data, core and pump choice 1`] = `
      "€/kW/year"
     ],
     [
-     "Heat pump price per kW",
+     "Heat pump price per kW thermal",
      "1.000",
      "€/kW"
     ],
@@ -25652,7 +25663,7 @@ exports[`economic model > report data, core and pump choice 1`] = `
     ],
     [
      "Maintenance",
-     "2,5",
+     "5",
      "%/year"
     ],
     [
@@ -25912,7 +25923,7 @@ exports[`economic model > report data, core and pump choice 1`] = `
     },
     {
      "cells": [
-      "Heat cost of the heat pump (LCOH)",
+      "Heat cost of the heat pump",
       "ct/kWh",
       "–",
       "7,03"
@@ -25921,7 +25932,7 @@ exports[`economic model > report data, core and pump choice 1`] = `
     },
     {
      "cells": [
-      "Heat cost of the Electric boiler (LCOH)",
+      "Heat cost of the Electric boiler",
       "ct/kWh",
       "8,59",
       "–"

@@ -69,7 +69,10 @@ DEFAULTS: Dict[str, float] = {
     # machines; 1,35 (user decision 2026-11-09): with a 1.000 €/kW machine
     # ≈ 1.690 €/kW installed.
     "fPer": 1.35,
-    "fMaint": 2.5,  # VDI 2067 Tabelle A2: f_Inst 1 % + f_W+Insp 1,5 %
+    # User decision 2026-12-07: 5 % per year as the standard. VDI 2067
+    # Tabelle A2 gives f_Inst 1 % + f_W+Insp 1,5 % = 2,5 % for an electric
+    # heat pump; industrial high-temperature pumps need more upkeep.
+    "fMaint": 5,
     "opHours": 5,  # VDI 2067 Tabelle A2: 5 h/a operation
     "wage": 100,  # €/h; VDI 4646 and VDI 2067 give no value
     "reinvestShare": 0,

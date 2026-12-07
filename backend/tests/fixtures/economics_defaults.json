@@ -24,7 +24,7 @@
   "specCost": 1000,
   "fPI": 1.25,
   "fPer": 1.35,
-  "fMaint": 2.5,
+  "fMaint": 5,
   "opHours": 5,
   "wage": 100,
   "reinvestShare": 0,
