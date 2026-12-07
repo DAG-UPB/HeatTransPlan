@@ -96,6 +96,27 @@ def last(rows: int = 50, actor: Optional[str] = None) -> list:
         return _db().execute(sql + " ORDER BY id DESC LIMIT ?", (*args, rows)).fetchall()[::-1]
 
 
+def failures(since: str) -> list:
+    """Server errors (status 500) since a day (YYYY-MM-DD), grouped by what
+    failed and where: the request (method and route) and the error type with
+    the app's code location. Never values: the log holds none."""
+    with _lock:
+        rows = _db().execute(
+            "SELECT action, detail, time FROM log WHERE status >= 500 AND time >= ? ORDER BY id",
+            (since,)).fetchall()
+    groups: dict = {}
+    for action, detail, time in rows:
+        # "...request failed: KeyError\n  at app/x.py:12 f": the type and the
+        # innermost app frame tell one failure from another.
+        where = (detail or "").split("failed: ", 1)[-1].splitlines()
+        key = (action, where[0] if where else "", where[-1].strip() if len(where) > 1 else "")
+        g = groups.setdefault(key, {"request": key[0], "error": key[1], "at": key[2],
+                                     "times": 0, "first": time, "last": time})
+        g["times"] += 1
+        g["last"] = time
+    return sorted(groups.values(), key=lambda g: -g["times"])
+
+
 if __name__ == "__main__":
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 50
     for t, who, action, status, ms, detail in last(n, sys.argv[2] if len(sys.argv) > 2 else None):

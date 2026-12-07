@@ -34,6 +34,11 @@ PROFILE_MODES = ("net_load", "composite")
 Curve = Dict[str, List[float]]
 
 
+
+class OneSidedStreams(ValueError):
+    """Only hot or only cold streams: no source or no sink for a heat pump.
+    The optimization answers with an empty result and a message, not an error."""
+
 def _curve(T: Sequence[float], H: Sequence[float]) -> Curve:
     """Package a T/H pair the way split_hot_and_cold() returns it."""
     T = [float(t) for t in T]
@@ -165,7 +170,7 @@ def _composite_profiles(pinch: Any) -> Tuple[Curve, Curve]:
     cold_T, cold_H = _composite_curve(streams_data, "COLD", tmin=tmin)
 
     if not hot_T or not cold_T:
-        raise ValueError(
+        raise OneSidedStreams(
             "Composite profiles need at least one hot and one cold stream."
         )
 

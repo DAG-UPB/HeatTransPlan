@@ -148,6 +148,14 @@ There is no login: the app is public, so each layer has to hold on its own. API 
 
 ---
 
+## When something fails
+
+Three layers, so a failure is a clear message for the user and a line in the report for us, never a bare "Internal Server Error", and the server still keeps no inputs:
+
+- **Clear answers for known cases.** A selection the analysis cannot work with answers with a reason the page shows: fewer than two usable streams → 422 from the pinch analysis; only hot or only cold streams → an empty optimization result with a message (German or English, `services/optimization/diagnostics.py`).
+- **Tests that look for new cases** (`backend/tests/test_optimization_robust.py`): the pinch analysis and the heat pump search run on 40 made-up selections (only hot, only cold, one stream, mixed; ΔTmin 2–20 K; heat recovery 0/50/100 %; every connection case), fixed by a seed so a failure can be repeated. Every answer must be a result or a 4xx, never a 500. They run on every push (GitHub Actions). They found both errors seen on the live site on 2026-12-07 and a third one (a single stream).
+- **A safety net and a count.** Anything still failing answers with JSON the page can show ("These inputs could not be calculated …", the error type, never its message, which can carry values). The activity log keeps which request failed, with the error type and the code location (`activity_log.where_it_failed`); the usage report (`scripts/usage_report.py`) lists these under "Serverfehler", grouped and counted.
+
 ## Settings per machine
 
 The same repository runs on a laptop and on a server; what differs is in a `.env` file next to `docker-compose.yml`, which stays out of git (`.env.example` lists it). Without one, everything runs on `http://localhost`.

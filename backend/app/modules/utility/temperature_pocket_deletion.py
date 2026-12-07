@@ -78,7 +78,11 @@ class TemperaturePocketDeletion:
                                     break
                             j=i
                         else:
-                            self.heatCascadedeltaH = 0.0
+                            # The pocket closes exactly: this segment is zero.
+                            # (It said `self.heatCascadedeltaH = 0.0`, which
+                            # replaced the whole list and failed on .pop; prod
+                            # 2026-12-07.)
+                            self.heatCascadedeltaH[j] = 0.0
                             self.heatCascadedeltaH.pop(j+1)
                             self.heatCascadeexitH.pop(j+1)
                             self._temperatures.pop(j+1)

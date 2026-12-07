@@ -21,6 +21,9 @@ _DIAG_TEXT = {
         "source_limited_more": " A further {n} were dropped for covering less than {pct:.0f} % of that demand.",
         "demand_limited": "{n} of {total} operating points are demand-limited: they cover the full demand above T_sink but leave waste heat unused at T_source, so they sit off the source profile. They are hidden from the chart unless switched on.",
         "sink_range": "Every candidate was rejected on the sink temperature range ({lo:.0f}–{hi:.0f} °C available, model needs at least {model:.0f} °C).",
+        "one_sided": "A heat pump needs at least one hot stream (waste heat) and one cold stream (heat demand). Only one kind is selected.",
+        "empty_source": "The source profile is empty: there is no waste heat to integrate a heat pump with.",
+        "empty_sink": "The sink profile is empty: there is no heat demand to integrate a heat pump with.",
     },
     "de": {
         "source_cold": "Quelle zu kalt: Das Abwärmeprofil erreicht nur {src:.1f} °C, die kälteste Quelle, die ein Kältemittel im COP-Modell unterstützt, liegt bei {model:.1f} °C. Prüfen Sie, ob heiße Ströme abgewählt sind, oder senken Sie die bereits umgesetzte Wärmerückgewinnung, damit wärmere Abwärme verfügbar bleibt.",
@@ -33,8 +36,16 @@ _DIAG_TEXT = {
         "source_limited_more": " Weitere {n} wurden verworfen, weil sie weniger als {pct:.0f} % dieses Bedarfs decken.",
         "demand_limited": "{n} von {total} Betriebspunkten sind bedarfsbegrenzt: Sie decken den vollen Bedarf oberhalb von T_sink, lassen aber Abwärme bei T_source ungenutzt und liegen daher neben dem Quellenprofil. Sie sind im Diagramm ausgeblendet, solange sie nicht eingeschaltet werden.",
         "sink_range": "Alle Kandidaten wurden wegen des Senkentemperaturbereichs verworfen ({lo:.0f}–{hi:.0f} °C verfügbar, das Modell braucht mindestens {model:.0f} °C).",
+        "one_sided": "Eine Wärmepumpe braucht mindestens einen heißen Prozessstrom (Abwärme) und einen kalten (Wärmebedarf). Ausgewählt ist nur eine Art.",
+        "empty_source": "Das Quellenprofil ist leer: Es gibt keine Abwärme, mit der eine Wärmepumpe arbeiten könnte.",
+        "empty_sink": "Das Senkenprofil ist leer: Es gibt keinen Wärmebedarf, den eine Wärmepumpe decken könnte.",
     },
 }
+
+
+def diag_text(lang: str, key: str) -> str:
+    """One message in the app's language."""
+    return _DIAG_TEXT["de" if (lang or "").startswith("de") else "en"][key]
 
 
 def _diagnostic_messages(diag: HPIOptimizationDiagnostics, n_points: int, lang: str = "en") -> list[str]:

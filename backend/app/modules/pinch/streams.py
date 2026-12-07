@@ -1,6 +1,11 @@
 import csv
 
 
+
+class TooFewStreams(ValueError):
+    """Fewer than two usable streams: the API answers 422 with this text
+    (it was a bare Exception, a server error; found 2026-12-07)."""
+
 class StreamsInput(str):
     """Streams handed to Pinch in memory, in place of a streams file.
 
@@ -101,7 +106,7 @@ class Streams:
         self._length = len(self.streamsData)
         self.numberOf = len(self.streamsData)
         if (self._length < 2):
-            raise Exception("\n[ERROR] Need to supply at least 2 streams in the streams data file.\n")
+            raise TooFewStreams("A pinch analysis needs at least 2 streams (with a temperature change).")
 
 
     def __iter__(self):

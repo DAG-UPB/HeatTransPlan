@@ -76,6 +76,18 @@ def main() -> None:
         lines.append("| – | 0 | 0 |")
     lines.append("")
 
+    # Server errors: which request failed, with which error, where in the code.
+    # No inputs: the log keeps none (the server stores no project data).
+    fails = s.get("failures") or []
+    lines += ["## Serverfehler", ""]
+    if fails:
+        lines += ["| Anfrage | Fehler | Stelle im Code | mal | zuletzt |", "|---|---|---|---:|---|"]
+        lines += [f"| `{f['request']}` | {f['error']} | `{f['at'].removeprefix('at ')}` | {f['times']} | {f['last'][:16]} |"
+                  for f in fails]
+    else:
+        lines.append("Keine.")
+    lines.append("")
+
     report = OUT / f"report_{today}.md"
     report.write_text("\n".join(lines), encoding="utf-8")
     print(f"{report}  ({others} Besuche andere, {mine} du)")

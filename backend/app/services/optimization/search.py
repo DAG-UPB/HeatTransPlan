@@ -30,7 +30,7 @@ from app.services.optimization.alternatives import (
     grid_offset,
     model_inputs,
 )
-from app.services.optimization.diagnostics import MIN_COVERAGE, _diagnostic_messages
+from app.services.optimization.diagnostics import MIN_COVERAGE, _diagnostic_messages, diag_text
 from app.services.optimization.profiles import (
     _make_temperature_grid,
     _prepare_xy_curve,
@@ -156,7 +156,7 @@ def run_hpi_optimization(request: HPIOptimizationRequest | PinchResult) -> HPIOp
     streams = streams_input(pinch.T_min, ((sd["cp"], sd["ts"], sd["tt"]) for sd in pinch.streams_data))
     from app.modules.pinch_main import PinchMain
     from app.modules.heat_pump_integration.heat_pump_integration import HeatPumpIntegration
-    from app.modules.utility.heat_profiles import resolve_profiles
+    from app.modules.utility.heat_profiles import OneSidedStreams, resolve_profiles
 
     # Pinch draws its matplotlib charts whenever a "draw" key is present,
     # whatever its value, so pass none: nothing here shows them.
@@ -165,9 +165,18 @@ def run_hpi_optimization(request: HPIOptimizationRequest | PinchResult) -> HPIOp
 
     hpi = HeatPumpIntegration(streams, None, pm)
     hpi.gcc_draw = pm.pinch_analyse.grand_composite_curve
-    hpi.gcc_source, hpi.gcc_sink = resolve_profiles(
-        pm.pinch_analyse, hpi, profile_mode
-    )
+    try:
+        hpi.gcc_source, hpi.gcc_sink = resolve_profiles(
+            pm.pinch_analyse, hpi, profile_mode
+        )
+    except OneSidedStreams:
+        # Only hot or only cold streams (heat recovery off): no source or no
+        # sink, so no heat pump. A clear answer, not a server error.
+        return HPIOptimizationResult(
+            feasible_points=[], max_q_point=None, original_gcc=original_gcc,
+            profile_mode=profile_mode,
+            diagnostics=HPIOptimizationDiagnostics(messages=[diag_text(lang, "one_sided")]),
+        )
     if d:
         hpi.gcc_source, hpi.gcc_sink = _shift(hpi.gcc_source, d), _shift(hpi.gcc_sink, d)
 
@@ -187,10 +196,7 @@ def run_hpi_optimization(request: HPIOptimizationRequest | PinchResult) -> HPIOp
             max_q_point=None,
             original_gcc=original_gcc,
             profile_mode=profile_mode,
-            diagnostics=HPIOptimizationDiagnostics(messages=[
-                f"The {missing} profile is empty — there is no "
-                f"{'waste heat' if missing == 'source' else 'heat demand'} to integrate a heat pump with."
-            ]),
+            diagnostics=HPIOptimizationDiagnostics(messages=[diag_text(lang, f"empty_{missing}")]),
         )
 
     step = OPTIMIZATION_CONFIG["step_size"]

@@ -199,6 +199,8 @@ def summary(days: int = 30, today: Optional[str] = None) -> dict:
         "funnel": [{"stage": name, "reached": reached[i], "stopped_here": stopped[i]}
                    for i, (name, _) in enumerate(STAGES)],
         "used": [{"event": e, "times": n, "visits": len(used_by[e])} for e, n in used.most_common()],
+        # Server errors in the same days (activity log): what failed and where.
+        "failures": activity_log.failures(since),
     }
 
 

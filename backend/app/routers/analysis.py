@@ -44,7 +44,12 @@ router = APIRouter()
 @router.post("/pinch", response_model=PinchResult)
 def pinch_analysis(request: PinchRequest):
     """Run pinch analysis on provided streams."""
-    return run_pinch(request)
+    from app.modules.pinch.streams import TooFewStreams
+    try:
+        return run_pinch(request)
+    except TooFewStreams as exc:
+        # The caller's selection, not a server fault.
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.post("/hpi", response_model=HPIResult)

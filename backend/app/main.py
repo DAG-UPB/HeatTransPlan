@@ -79,6 +79,21 @@ async def activity(request: Request, call_next):
     return response
 
 
+@app.exception_handler(Exception)
+async def unexpected_error(request: Request, exc: Exception):
+    """The safety net: an error nothing else caught answers with a message the
+    page can show (in both languages, the request does not say which), not a
+    bare "Internal Server Error". Where it failed is already in the activity
+    log (the middleware above); the inputs are not kept."""
+    from fastapi.responses import JSONResponse
+    logging.getLogger("app").exception("unexpected error in %s %s", request.method, request.url.path)
+    return JSONResponse(status_code=500, content={
+        "detail": "Diese Eingaben konnten nicht berechnet werden; bitte die Auswahl prüfen. "
+                  "/ These inputs could not be calculated; please check the selection.",
+        "error": type(exc).__name__,
+    })
+
+
 # Requests per visitor (app/rate_limit.py); added first so CORS wraps its answers.
 app.add_middleware(RateLimit)
 # The key check (app/api_keys.py) for every /api route and /mcp, before the

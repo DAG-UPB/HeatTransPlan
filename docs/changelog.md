@@ -5,8 +5,20 @@ What changed in the app, when, and where the idea came from. Newest first. Branc
 **Sources:**
 - **User**: the project lead, while working in the app.
 - **Review**: a colleague's written review of the texts (Word documents with screenshots).
+- **Prod log / Tests**: errors seen in the live backend's log, or found by the automated tests.
 - **Site visit**: notes from the on-site meeting with the industry partners (incl. the EUS wish list and Reinhard's points).
 - **SPH**: comparison with the heat pump producer's data and project decks.
+
+## 2026-12-07 (night) — failures: fixed, tested, counted (branch general_dev)
+
+| Change | Request / why | Source |
+|---|---|---|
+| Fixed: the heat pump search failed (500) when only hot or only cold streams were selected with heat recovery off; now an empty result with the message "Eine Wärmepumpe braucht mindestens einen heißen und einen kalten Prozessstrom". | Seen in the live log on 2026-12-07 (14:15); "how could we deal with this in the future?". | Prod log |
+| Fixed: removing temperature pockets failed (`'float' object has no attribute 'pop'`) when a pocket closed exactly: a typo set the whole list to 0.0 instead of one entry. | Seen in the live log on 2026-12-07 (14:39). | Prod log |
+| Fixed: a pinch analysis with fewer than two usable streams answered 500; now 422 with the reason. | Found by the new tests. | Tests |
+| Tests: the pinch analysis and the heat pump search on 40 made-up selections and settings, plus the two live cases; every answer must be a result or a clear 4xx. They fail on the old code exactly at the two live errors. | "how could we deal with this in the future": find such cases before users do. | User |
+| Safety net: anything else failing answers with a message the page can show (no values in it); the usage report lists server errors by request, error type and code location ("Serverfehler"). | Notice it when it still happens, without storing any inputs. | User |
+| Dev only: the test app's backend waits at most 3 s for open connections when it restarts after a code change (an open AI session made it hang). | The test app stopped answering twice today. | User |
 
 ## 2026-12-07 (evening) — texts from the review documents (branch general_dev)
 
