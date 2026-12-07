@@ -342,7 +342,8 @@ async def replace_project(project_id: str, state: Optional[Dict[str, Any]] = Non
     project JSON (state), an example (see list_examples), a saved project file
     (file_path, or its content), or empty=True to start fresh. Only for a
     new case; single changes have their own tools. Ask the user first: the
-    page asks them too, and the old case's scenarios go with it."""
+    page asks them too, and the old case's scenarios go with it (a saved
+    project file brings its own scenarios)."""
     given = [x for x in (state, example, file_path or content) if x is not None]
     if len(given) + bool(empty) != 1:
         raise ApiError("Give one of state, example, a file (file_path or content) or empty=True.")
@@ -1052,7 +1053,9 @@ async def live_use_cop_model(session_id: str, name: Optional[str] = None, enable
 
 @tool
 async def live_save_scenario(session_id: str, name: Optional[str] = None) -> Any:
-    """Save the current selection and results as a scenario for comparison."""
+    """Save the current state as a new scenario for comparison: stream
+    selection, analysis settings, economic inputs and results. It becomes the
+    scenario in use and follows every later change; load another to leave it."""
     return await _live(session_id, "save_scenario", {"name": name} if name else {})
 
 

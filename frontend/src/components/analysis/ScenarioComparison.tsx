@@ -1,8 +1,7 @@
 /** The saved scenarios side by side, as one table: a click on a column
  *  heading sorts by it (again: the other way, a third time: back to the
  *  saved order), a click on a row loads that scenario (the loaded one is
- *  marked). The economics: each scenario's pump under the same inputs from
- *  the economic analysis section. */
+ *  marked). The economics: each scenario's pump with its own inputs. */
 
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -26,7 +25,10 @@ type SortKey =
   | 'capex'
   | 'npv'
   | 'payback'
-  | 'saving1';
+  | 'saving1'
+  | 'pEl'
+  | 'pFuel'
+  | 'years';
 
 const ScenarioComparison: React.FC = () => {
   const { t } = useTranslation();
@@ -37,13 +39,15 @@ const ScenarioComparison: React.FC = () => {
   const econRefType = useAnalysisStore((s) => s.econRefType);
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 } | null>(null);
 
-  // Economics of each scenario's pump, all under the same inputs (prices,
-  // investment per kW, …) from the Economic analysis section.
+  // Economics of each scenario's pump with its own inputs (prices, funding,
+  // …); scenarios saved before they had their own use the current ones.
   const jobs = useMemo(
     () =>
       scenarios.map((sc) => ({
         selected: sc.selectedHPPoints ?? [],
         opt: sc.hpiOptimizationResult,
+        form: sc.econForm ?? null,
+        refType: sc.econRefType,
       })),
     [scenarios]
   );
@@ -82,10 +86,14 @@ const ScenarioComparison: React.FC = () => {
             npv: ec ? ec.results[0].npv : null,
             payback: ec ? (ec.results[0].payback ?? null) : null,
             saving1: ec ? ec.results[0].saving1 : null,
+            // The inputs it was computed with (its own, or the current ones).
+            pEl: (sc.econForm ?? econForm)?.pEl ?? null,
+            pFuel: (sc.econForm ?? econForm)?.pFuel ?? null,
+            years: (sc.econForm ?? econForm)?.T ?? null,
           } as Record<SortKey, string | number | null>,
         };
       }),
-    [scenarios, econ]
+    [scenarios, econ, econForm]
   );
   const sorted = useMemo(() => {
     if (!sort) return rows;
@@ -135,8 +143,7 @@ const ScenarioComparison: React.FC = () => {
       <div className="sc-header">
         <h2>{t('scenario_cmp.title')}</h2>
         <p className="sc-subtitle">
-          {t('scenario_cmp.table_note')}{' '}
-          {t('economics.compare_note', { T: econForm ? Math.round(econForm.T) : '–' })}
+          {t('scenario_cmp.table_note')} {t('economics.compare_note')}
         </p>
       </div>
       <div className="scroll-x">
@@ -175,7 +182,7 @@ const ScenarioComparison: React.FC = () => {
                 {t('scenario_cmp.hpi')}
               </th>
               <th
-                colSpan={4}
+                colSpan={7}
                 style={{ textAlign: 'center', background: '#fde68a', color: '#78350f' }}
               >
                 {t('economics.title')}
@@ -200,6 +207,9 @@ const ScenarioComparison: React.FC = () => {
                 </>,
                 AMBER_HEAD
               )}
+              {head('pEl', t('scenario_cmp.p_el'), AMBER_HEAD)}
+              {head('pFuel', t('scenario_cmp.p_fuel'), AMBER_HEAD)}
+              {head('years', t('scenario_cmp.years'), AMBER_HEAD)}
             </tr>
           </thead>
           <tbody>
@@ -278,6 +288,15 @@ const ScenarioComparison: React.FC = () => {
                   </td>
                   <td style={{ textAlign: 'right' }}>
                     {ec ? formatDe(ec.results[0].saving1) : '—'}
+                  </td>
+                  <td style={{ textAlign: 'right' }}>
+                    {v.pEl == null ? '—' : formatDe(v.pEl as number, 1, true, 1)}
+                  </td>
+                  <td style={{ textAlign: 'right' }}>
+                    {v.pFuel == null ? '—' : formatDe(v.pFuel as number, 1, true, 1)}
+                  </td>
+                  <td style={{ textAlign: 'right' }}>
+                    {v.years == null ? '—' : formatDe(v.years as number)}
                   </td>
                 </tr>
               );

@@ -142,7 +142,7 @@ Editing the investment sets the price per kW back through the same factors. The 
 | [Energy (2024): VHTHPs in European markets](https://www.sciencedirect.com/science/article/pii/S0360544224029220) | ~200–1.500 €/kW, ≥ 600 €/kW for lifts > 100 K |
 | [TNO / energy.nl factsheet](https://energy.nl/wp-content/uploads/industrial-high-temperature-heat-pump-2-7.pdf) | 300–900 €/kW up to 160 °C |
 
-The full-load hours default to 6.000 h as in [4646:2026]; with a load profile, set $h$ to the real full-load hours. All inputs are kept for the whole project: every saved scenario is evaluated with the same prices and assumptions, so scenarios differ only in their heat pump.
+The full-load hours default to 6.000 h as in [4646:2026]; with a load profile, set $h$ to the real full-load hours. The inputs belong to the scenario in use: each saved scenario keeps its own (prices, funding, period …), so scenarios can differ in their economics too, e.g. the same heat pump at 13 and at 18 ct/kWh electricity.
 
 ---
 
@@ -347,8 +347,8 @@ A plain-language **summary** closes the section: coverage, energy and CO₂ save
 
 ### Scenario comparison and report
 
-- **Scenario comparison**: one table of all saved scenarios, each with its investment, NPV, dynamic payback and cost saving in year 1 next to its heating, cooling, recovery and heat pump figures. A click on a column heading sorts by it, a click on a row loads that scenario. All scenarios use the same inputs.
-- **Report**: every scenario page ends with the full economic assessment — key results, all inputs, both result tables, the charts and the summary. The comparison page carries the same economic columns and the NPV-per-scenario chart.
+- **Scenario comparison**: one table of all saved scenarios, each with its investment, NPV, dynamic payback and cost saving in year 1 next to its heating, cooling, recovery and heat pump figures. A click on a column heading sorts by it, a click on a row loads that scenario. Each scenario is computed with its own inputs (electricity and fuel price and the period are shown as columns); scenarios saved before scenarios had their own inputs use the current ones.
+- **Report**: every scenario page ends with the full economic assessment with that scenario's own inputs — key results, all inputs, both result tables, the charts and the summary. The comparison page carries the same economic columns and the NPV-per-scenario chart.
 
 <details>
 <summary><b>Source code:</b> <code>frontend/src/components/analysis/econModel.ts</code> (<code>econReportData</code>)</summary>

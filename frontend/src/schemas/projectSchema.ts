@@ -136,4 +136,8 @@ export const projectStateSchema = z.object({
   selected_streams: z.record(z.string(), z.boolean()).optional(),
   energy_demands: z.array(z.any()).optional(),
   t_min: z.number().optional(),
+  // The saved scenarios with their results; each one is checked when the
+  // file is loaded (store/projectFile.ts scenariosFromFile).
+  scenarios: z.array(z.unknown()).optional(),
+  active_scenario: z.number().int().nonnegative().optional(),
 });

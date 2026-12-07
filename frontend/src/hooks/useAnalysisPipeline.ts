@@ -10,14 +10,7 @@ import { useProjectStore } from '../store/projectStore';
 import { useIntegration } from './useIntegration';
 import type { PinchStream } from '../types/analysis';
 import { selectedStreams as streamsOfSelection } from '../utils/streamUtils';
-
-const DEFAULT_HP_TYPES = [
-  'Prototypical Stirling',
-  'VHTHP (HFC/HFO)',
-  'SHP and HTHPs (HFC/HFO)',
-  'SHP and HTHPs (R717)',
-  'Carnot',
-];
+import { DEFAULT_HP_TYPES } from '../store/scenarioResults';
 
 export function useAnalysisPipeline() {
   const { i18n } = useTranslation();

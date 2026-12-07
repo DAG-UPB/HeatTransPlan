@@ -95,6 +95,8 @@ export function buildView() {
       index,
       name: s.name,
       active: s.id === a.activeScenarioId,
+      // Its own economic inputs (null: saved before scenarios had them).
+      economics: s.econForm ? { form: s.econForm, ref_type: s.econRefType } : null,
     })),
   };
 }

@@ -89,7 +89,7 @@ STEPS (always on the page the user has open)
    tool takes the code as project_id; live_view shows what the page shows.
    replace_project is only for a whole case: an example (list_examples),
    a saved file, or empty. Ask first; the page asks too, and the old case's
-   scenarios go with it.
+   scenarios go with it (a saved file brings its own).
 2. Data, one step at a time: add_process (a plant area: a box on the map,
    lat/lon) -> add_subprocess (a machine or step; streams live here) ->
    add_stream (t_in, t_out and mass_flow + cp, or CP). update_* sets

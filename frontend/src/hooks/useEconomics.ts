@@ -13,9 +13,13 @@ const DEBOUNCE_MS = 250;
 export interface EconJob {
   selected: OptimizedIntegrationPoint[];
   opt: HPIOptimizationResult | null | undefined;
+  /** This job's own inputs (a scenario's); without them the common ones. */
+  form?: Record<string, number> | null;
+  refType?: string;
 }
 
-/** One analysis per job (e.g. per saved scenario), all with the same inputs. */
+/** One analysis per job (e.g. per saved scenario), each with its own inputs
+ *  or the common ones. */
 export function useEconomicsList(
   jobs: EconJob[],
   form: Record<string, number> | null,
@@ -37,8 +41,8 @@ export function useEconomicsList(
       Promise.all(
         jobs.map((j) =>
           runEconomics(
-            form,
-            refType,
+            j.form ?? form,
+            j.refType ?? refType,
             j.selected,
             j.opt,
             sensBase,

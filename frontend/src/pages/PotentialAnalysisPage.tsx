@@ -46,6 +46,7 @@ import { useAnalysisPipeline } from '../hooks/useAnalysisPipeline';
 import './PotentialAnalysisPage.css';
 
 import ChartHelpButton from '../components/ui/ChartHelpButton';
+import { downloadProjectFile } from '../store/projectFile';
 
 export default function PotentialAnalysisPage() {
   const { t, i18n } = useTranslation();
@@ -149,17 +150,8 @@ export default function PotentialAnalysisPage() {
     setAnalysisTMin,
   ]);
 
-  const handleSaveProject = useCallback(() => {
-    const blob = new Blob([JSON.stringify(projectState, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `heattransplan_state_${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }, [projectState]);
+  // The project with its scenarios.
+  const handleSaveProject = downloadProjectFile;
 
   const handleLoadProject = useCallback(
     (e: ChangeEvent<HTMLInputElement>) => {
@@ -189,13 +181,17 @@ export default function PotentialAnalysisPage() {
     const defaults = await loadEconDefaults().catch(() => null);
     const { econRefType, scenarios } = useAnalysisStore.getState();
     const econForm = useAnalysisStore.getState().econForm ?? defaults?.form ?? null;
-    // The economics of each scenario's pump, computed by the backend.
+    // The economics of each scenario's pump, computed by the backend with
+    // the scenario's own inputs (older scenarios without them: the current).
+    const formOf = (sc: (typeof scenarios)[number]) => sc.econForm ?? econForm;
+    const refOf = (sc: (typeof scenarios)[number]) => sc.econRefType ?? econRefType;
     const econNumbers = await Promise.all(
-      (scenarios || []).map((sc) =>
-        econForm
-          ? runEconomics(econForm, econRefType, sc.selectedHPPoints || [], sc.hpiOptimizationResult)
-          : null
-      )
+      (scenarios || []).map((sc) => {
+        const form = formOf(sc);
+        return form
+          ? runEconomics(form, refOf(sc), sc.selectedHPPoints || [], sc.hpiOptimizationResult)
+          : null;
+      })
     );
     return {
       language: i18n.language || 'en',
@@ -237,7 +233,7 @@ export default function PotentialAnalysisPage() {
         recovery_pct: sc.recoveryPct ?? 100,
         // The economic analysis of this scenario's pump, with the inputs from
         // the Economic analysis section, translated and formatted here.
-        economics: econForm ? econReportData(t, econForm, econRefType, econNumbers[k]) : null,
+        economics: formOf(sc) ? econReportData(t, formOf(sc)!, refOf(sc), econNumbers[k]) : null,
       })),
     };
   }, [

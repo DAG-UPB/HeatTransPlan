@@ -1030,8 +1030,7 @@
     "year": "year",
     "in_years": "in {{T}} years",
     "payback_never_short": "not within 40 years",
-    "compare_note": "Economics: the pump analysed in each scenario, all with the same inputs from the Economic analysis section, over {{T}} years.",
-    "compare_npv_title": "Net present value per scenario ({{T}} years)",
+    "compare_note": "Economics: the pump analysed in each scenario, each with its own inputs from the Economic analysis section (prices, funding, period …); older scenarios without their own inputs use the current ones.",
     "report_inputs": "Inputs",
     "report_results": "Results",
     "yes": "yes",
@@ -1125,7 +1124,10 @@
     "coverage": "Coverage (%)",
     "active": "(active)",
     "table_note": "All saved scenarios. Click a column heading to sort, click a row to load that scenario.",
-    "sort_hint": "Sort (again: reversed, a third time: saved order)"
+    "sort_hint": "Sort (again: reversed, a third time: saved order)",
+    "p_el": "Electricity price (ct/kWh)",
+    "p_fuel": "Fuel price (ct/kWh)",
+    "years": "Period (years)"
   },
   "map": {
     "rotate": "Face north. Shift + mouse wheel turns the map (two fingers on a touch screen).",

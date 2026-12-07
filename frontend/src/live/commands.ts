@@ -203,7 +203,8 @@ const BUILT_IN: Record<string, Handler> = {
   // The selection as the analysis uses it, which the page may hold ahead of the project.
   get_project: () => ({ ...project().state, selected_streams: analysis().selectedStreams }),
   /** Load a whole case ({state}, or none for an empty one): scenarios and
-   *  the undo steps of the old case go. Single changes use edit_project. */
+   *  the undo steps of the old case go; a project file's own scenarios come
+   *  with it. Single changes use edit_project. */
   set_project: (args) => {
     loadProject((args.state as ProjectState | null | undefined) ?? null);
     useAiHistory.setState({ steps: [] });

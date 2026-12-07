@@ -7,6 +7,13 @@ What changed in the app, when, and where the idea came from. Newest first. Branc
 - **Site visit**: notes from the on-site meeting with the industry partners (incl. the EUS wish list and Reinhard's points).
 - **SPH**: comparison with the heat pump producer's data and project decks.
 
+## 2026-12-07 — scenarios kept, each with its own economics (branch general_dev)
+
+| Change | Source |
+|---|---|
+| **Scenarios are kept**: over a page reload (in the user's browser, IndexedDB; never on the server) and in the project file (Save writes them with the one in use, Open brings them back; older files without scenarios load as before). The file holds each scenario's inputs and selected heat pumps, not its results (3 scenarios: 4 kB instead of 2.6 MB); Open works the results out again. "Reset all data" clears them. | User |
+| **Each scenario has its own economic inputs** (prices, funding, period, reference heater) and its own analysis settings (connection case, water circuit ΔT, COP model or formula, filters, heat recovery); loading a scenario restores them. Comparison table (new columns: electricity price, fuel price, period) and report use each scenario's own inputs. Fixed: loading a scenario did not restore its heat recovery share. | User |
+
 ## 2026-12-07 — analysis map, heat pump drawing (branch process_models_app)
 
 | Change | Source |

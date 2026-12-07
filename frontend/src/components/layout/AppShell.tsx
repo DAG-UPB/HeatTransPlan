@@ -12,12 +12,13 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { NavLink, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useUIStore } from '../../store/uiStore';
-import { useProjectStore } from '../../store/projectStore';
 import LanguagePicker from './LanguagePicker';
 import PageTourButton from '../ui/PageTourButton';
 import LiveButton from '../../live/LiveButton';
 import { useFeatures } from '../../hooks/useFeatures';
 import './AppShell.css';
+import { downloadProjectFile } from '../../store/projectFile';
+import { loadProject } from '../../store/loadProject';
 
 interface Props {
   children: ReactNode;
@@ -50,21 +51,10 @@ export default function AppShell({ children }: Props) {
   // Burger menu — only rendered/visible below 768px, see AppShell.css
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const state = useProjectStore((s) => s.state);
-  const resetState = useProjectStore((s) => s.resetState);
   const [showResetModal, setShowResetModal] = useState(false);
 
-  const handleSave = () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `heattransplan_state_${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+  // The project with its scenarios.
+  const handleSave = downloadProjectFile;
 
   // Sync dark mode class to HTML element
   useEffect(() => {
@@ -239,7 +229,8 @@ export default function AppShell({ children }: Props) {
                 className="btn"
                 style={{ background: '#d32f2f', color: '#fff', border: 'none' }}
                 onClick={() => {
-                  resetState();
+                  // The project and its scenarios (also those kept in the browser).
+                  loadProject(null);
                   setShowResetModal(false);
                 }}
               >

@@ -1030,8 +1030,7 @@
     "year": "Jahr",
     "in_years": "in {{T}} Jahren",
     "payback_never_short": "nicht innerhalb von 40 Jahren",
-    "compare_note": "Wirtschaftlichkeit: die analysierte Wärmepumpe jedes Szenarios, alle mit denselben Eingaben aus dem Abschnitt Wirtschaftlichkeitsbetrachtung, über {{T}} Jahre.",
-    "compare_npv_title": "Kapitalwert je Szenario ({{T}} Jahre)",
+    "compare_note": "Wirtschaftlichkeit: die analysierte Wärmepumpe jedes Szenarios, jeweils mit den eigenen Eingaben des Szenarios aus der Wirtschaftlichkeitsbetrachtung (Preise, Förderung, Zeitraum …); ältere Szenarien ohne eigene Eingaben rechnen mit den aktuellen.",
     "report_inputs": "Eingaben",
     "report_results": "Ergebnisse",
     "yes": "ja",
@@ -1125,7 +1124,10 @@
     "coverage": "Abdeckung (%)",
     "active": "(aktiv)",
     "table_note": "Alle gespeicherten Szenarien. Klick auf eine Spaltenüberschrift sortiert, Klick auf eine Zeile lädt das Szenario.",
-    "sort_hint": "Sortieren (nochmal: umgekehrt, ein drittes Mal: gespeicherte Reihenfolge)"
+    "sort_hint": "Sortieren (nochmal: umgekehrt, ein drittes Mal: gespeicherte Reihenfolge)",
+    "p_el": "Strompreis (ct/kWh)",
+    "p_fuel": "Brennstoffpreis (ct/kWh)",
+    "years": "Zeitraum (Jahre)"
   },
   "map": {
     "rotate": "Nach Norden ausrichten. Umschalt + Mausrad dreht die Karte (auf dem Touchscreen mit zwei Fingern).",

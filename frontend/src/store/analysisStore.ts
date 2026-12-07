@@ -1,6 +1,8 @@
 /** Zustand store for Potential Analysis page state. */
 
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { scenarioStorage } from './scenarioStorage';
 import type {
   CopFormulaSpec,
   CopModel,
@@ -31,9 +33,9 @@ interface AnalysisStore {
   // chose instead of the default one.
   selectedHPPoints: OptimizedIntegrationPoint[];
 
-  // Economic analysis inputs. One set for the project, so scenarios are
-  // compared under the same prices; kept here so the report can use them.
-  // null until the backend's defaults arrived (loadEconDefaults).
+  // Economic analysis inputs of the scenario in use; each scenario keeps its
+  // own (saved with it, restored when it is loaded). Kept here so the report
+  // can use them. null until the backend's defaults arrived (loadEconDefaults).
   econForm: EconForm | null;
   econRefType: RefType;
   /** The backend's default inputs and reference heater presets. */
@@ -79,23 +81,10 @@ interface AnalysisStore {
   hpiLoading: boolean;
   hpiOptimizationLoading: boolean;
 
-  // Scenarios: Array of saved states
-  scenarios: Array<{
-    id: string;
-    name: string;
-    selectedStreams: Record<string, boolean>;
-    energyDemands: EnergyDemandLocal[];
-    selectedHPPoints: OptimizedIntegrationPoint[];
-    tMin: number;
-    /** The heat recovery share its results were computed at (the report shows
-     *  the pinch cards at it). Missing in scenarios saved before: 100. */
-    recoveryPct?: number;
-    // Results for comparison
-    pinchResult?: PinchResult | null;
-    hpiResult?: HPIResult | null;
-    hpiOptimizationResult?: HPIOptimizationResult | null;
-    statusQuoResult?: StatusQuoResult | null;
-  }>;
+  // Scenarios: the one in use follows every change (a live copy). Kept in
+  // the user's browser over a reload (never on the server) and written into
+  // the project file (Save / Open).
+  scenarios: Scenario[];
   activeScenarioId: string | null;
 
   // Actions
@@ -138,271 +127,374 @@ interface AnalysisStore {
   clearActiveScenario: () => void;
   /** A new case is loaded: its scenarios describe streams that are gone. */
   resetScenarios: () => void;
+  /** The scenarios of a project file (already checked), the given one in use. */
+  importScenarios: (scenarios: Scenario[], active: number) => void;
 }
 
-// Helper to update the scenario list if an active scenario is set
+/** A saved scenario: what it was analysed with and its results. Fields
+ *  marked optional are missing in scenarios saved by older versions; loading
+ *  one of those keeps the current value. */
+export interface Scenario {
+  id: string;
+  name: string;
+  selectedStreams: Record<string, boolean>;
+  energyDemands: EnergyDemandLocal[];
+  selectedHPPoints: OptimizedIntegrationPoint[];
+  tMin: number;
+  /** The heat recovery share its results were computed at (the report shows
+   *  the pinch cards at it). Missing in scenarios saved before: 100. */
+  recoveryPct?: number;
+  profileMode?: ProfileMode;
+  /** Its own economic inputs: scenarios can differ in prices, funding, … */
+  econForm?: EconForm | null;
+  econRefType?: RefType;
+  // The settings its heat pumps were found with.
+  integration?: Integration | null;
+  circuitDt?: number | null;
+  copModel?: CopModel;
+  copFormula?: CopFormulaSpec | null;
+  customCopModel?: CustomCopModelSpec | null;
+  searchTemps?: SearchTemp[];
+  selectedHPTypes?: string[];
+  // Results for comparison
+  pinchResult?: PinchResult | null;
+  hpiResult?: HPIResult | null;
+  hpiOptimizationResult?: HPIOptimizationResult | null;
+  statusQuoResult?: StatusQuoResult | null;
+}
+
+const clone = <T>(v: T): T => (v == null ? v : JSON.parse(JSON.stringify(v)));
+
+/** The page's current inputs, settings and results, as a scenario holds them. */
+function snapshot(s: AnalysisStore): Omit<Scenario, 'id' | 'name'> {
+  return {
+    selectedStreams: { ...s.selectedStreams },
+    energyDemands: clone(s.energyDemands),
+    selectedHPPoints: clone(s.selectedHPPoints),
+    tMin: s.tMin,
+    recoveryPct: s.recoveryPct,
+    profileMode: s.profileMode,
+    econForm: s.econForm ? { ...s.econForm } : null,
+    econRefType: s.econRefType,
+    integration: s.integration,
+    circuitDt: s.circuitDt,
+    copModel: s.copModel,
+    copFormula: clone(s.copFormula),
+    customCopModel: clone(s.customCopModel),
+    searchTemps: [...s.searchTemps],
+    selectedHPTypes: [...s.selectedHPTypes],
+    pinchResult: clone(s.pinchResult),
+    hpiResult: clone(s.hpiResult),
+    hpiOptimizationResult: clone(s.hpiOptimizationResult),
+    statusQuoResult: clone(s.statusQuoResult),
+  };
+}
+
+/** The scenario in use follows every change of the page. */
 const syncScenario = (state: AnalysisStore) => {
   if (!state.activeScenarioId) return {};
   return {
     scenarios: state.scenarios.map((sc) =>
-      sc.id === state.activeScenarioId
-        ? {
-            ...sc,
-            selectedStreams: { ...state.selectedStreams },
-            energyDemands: JSON.parse(JSON.stringify(state.energyDemands)),
-            selectedHPPoints: JSON.parse(JSON.stringify(state.selectedHPPoints)),
-            tMin: state.tMin,
-            recoveryPct: state.recoveryPct,
-            pinchResult: state.pinchResult ? JSON.parse(JSON.stringify(state.pinchResult)) : null,
-            hpiResult: state.hpiResult ? JSON.parse(JSON.stringify(state.hpiResult)) : null,
-            hpiOptimizationResult: state.hpiOptimizationResult
-              ? JSON.parse(JSON.stringify(state.hpiOptimizationResult))
-              : null,
-            statusQuoResult: state.statusQuoResult
-              ? JSON.parse(JSON.stringify(state.statusQuoResult))
-              : null,
-          }
-        : sc
+      sc.id === state.activeScenarioId ? { ...sc, ...snapshot(state) } : sc
     ),
   };
 };
 
-export const useAnalysisStore = create<AnalysisStore>((set) => ({
-  selectedStreams: {},
-  selectedHPPoints: [],
-  energyDemands: [
-    {
-      heat_demand: 0,
-      cooling_demand: 0,
-      selected_heat_streams: [],
-      selected_cooling_streams: [],
-    },
-  ],
-  econForm: null,
-  econRefType: 'gas',
-  econDefaults: null,
-  tMin: 10,
-  // The GCC is on shifted temperatures, so the composite curves start there
-  // too and the two share one scale.
-  showShifted: true,
-  profileMode: 'net_load',
-  recoveryPct: 100,
-  copFormula: null,
-  customCopModel: null,
-  // The 4-temperature model is the standard (more accurate: MAE 0.06 against
-  // 0.22); the 2-temperature one can be picked for comparison. Source out and
-  // sink out follow the search; the inlets go toward the pinch, capped at the
-  // training data's spread.
-  copModel: '4t',
-  searchTemps: ['source_out', 'sink_out'],
-  integration: null,
-  circuitDt: null,
-  // Shifted once, the literature's convention for utilities on the GCC.
-  pinchResult: null,
-  hpiResult: null,
-  hpiOptimizationResult: null,
-  statusQuoResult: null,
-  selectedHPTypes: [],
-  pinchLoading: false,
-  hpiLoading: false,
-  hpiOptimizationLoading: false,
-  scenarios: [],
-  activeScenarioId: null,
+/** What loading a scenario puts back on the page; a setting an older
+ *  scenario does not have stays as it is. */
+function restore(sc: Scenario, s: AnalysisStore): Partial<AnalysisStore> {
+  const has = <K extends keyof Scenario>(k: K) => sc[k] !== undefined;
+  return {
+    activeScenarioId: sc.id,
+    selectedStreams: { ...sc.selectedStreams },
+    energyDemands: clone(sc.energyDemands),
+    selectedHPPoints: clone(sc.selectedHPPoints ?? []),
+    tMin: sc.tMin,
+    recoveryPct: sc.recoveryPct ?? 100,
+    profileMode: sc.profileMode ?? ((sc.recoveryPct ?? 100) === 0 ? 'composite' : 'net_load'),
+    econForm: sc.econForm ? { ...sc.econForm } : s.econForm,
+    econRefType: sc.econRefType ?? s.econRefType,
+    integration: has('integration') ? (sc.integration ?? null) : s.integration,
+    circuitDt: has('circuitDt') ? (sc.circuitDt ?? null) : s.circuitDt,
+    copModel: sc.copModel ?? s.copModel,
+    copFormula: has('copFormula') ? clone(sc.copFormula ?? null) : s.copFormula,
+    customCopModel: has('customCopModel') ? clone(sc.customCopModel ?? null) : s.customCopModel,
+    searchTemps: sc.searchTemps ? [...sc.searchTemps] : s.searchTemps,
+    selectedHPTypes: sc.selectedHPTypes ? [...sc.selectedHPTypes] : s.selectedHPTypes,
+    pinchResult: clone(sc.pinchResult ?? null),
+    hpiResult: clone(sc.hpiResult ?? null),
+    hpiOptimizationResult: clone(sc.hpiOptimizationResult ?? null),
+    statusQuoResult: clone(sc.statusQuoResult ?? null),
+  };
+}
 
-  setSelectedStream: (key, val) => {
-    set((s) => ({ selectedStreams: { ...s.selectedStreams, [key]: val } }));
-    set((s) => syncScenario(s));
-  },
+export const useAnalysisStore = create<AnalysisStore>()(
+  persist(
+    (set) => ({
+      selectedStreams: {},
+      selectedHPPoints: [],
+      energyDemands: [
+        {
+          heat_demand: 0,
+          cooling_demand: 0,
+          selected_heat_streams: [],
+          selected_cooling_streams: [],
+        },
+      ],
+      econForm: null,
+      econRefType: 'gas',
+      econDefaults: null,
+      tMin: 10,
+      // The GCC is on shifted temperatures, so the composite curves start there
+      // too and the two share one scale.
+      showShifted: true,
+      profileMode: 'net_load',
+      recoveryPct: 100,
+      copFormula: null,
+      customCopModel: null,
+      // The 4-temperature model is the standard (more accurate: MAE 0.06 against
+      // 0.22); the 2-temperature one can be picked for comparison. Source out and
+      // sink out follow the search; the inlets go toward the pinch, capped at the
+      // training data's spread.
+      copModel: '4t',
+      searchTemps: ['source_out', 'sink_out'],
+      integration: null,
+      circuitDt: null,
+      // Shifted once, the literature's convention for utilities on the GCC.
+      pinchResult: null,
+      hpiResult: null,
+      hpiOptimizationResult: null,
+      statusQuoResult: null,
+      selectedHPTypes: [],
+      pinchLoading: false,
+      hpiLoading: false,
+      hpiOptimizationLoading: false,
+      scenarios: [],
+      activeScenarioId: null,
 
-  setSelectedStreams: (streams) => {
-    set({ selectedStreams: streams });
-    set((s) => syncScenario(s));
-  },
+      setSelectedStream: (key, val) => {
+        set((s) => ({ selectedStreams: { ...s.selectedStreams, [key]: val } }));
+        set((s) => syncScenario(s));
+      },
 
-  setStreamsForProcess: (pIdx, val, processes) => {
-    set((s) => {
-      const next = { ...s.selectedStreams };
-      const proc = processes[pIdx];
-      if (proc) {
-        (proc.streams || []).forEach((_: any, si: number) => {
-          next[`stream_${pIdx}_${si}`] = val;
+      setSelectedStreams: (streams) => {
+        set({ selectedStreams: streams });
+        set((s) => syncScenario(s));
+      },
+
+      setStreamsForProcess: (pIdx, val, processes) => {
+        set((s) => {
+          const next = { ...s.selectedStreams };
+          const proc = processes[pIdx];
+          if (proc) {
+            (proc.streams || []).forEach((_: any, si: number) => {
+              next[`stream_${pIdx}_${si}`] = val;
+            });
+          }
+          return { selectedStreams: next };
         });
-      }
-      return { selectedStreams: next };
-    });
-    set((s) => syncScenario(s));
-  },
+        set((s) => syncScenario(s));
+      },
 
-  toggleStreamSelection: (pIdx, sIdx) => {
-    set((s) => {
-      const key = `stream_${pIdx}_${sIdx}`;
-      const current = s.selectedStreams[key] !== false;
-      return { selectedStreams: { ...s.selectedStreams, [key]: !current } };
-    });
-    set((s) => syncScenario(s));
-  },
+      toggleStreamSelection: (pIdx, sIdx) => {
+        set((s) => {
+          const key = `stream_${pIdx}_${sIdx}`;
+          const current = s.selectedStreams[key] !== false;
+          return { selectedStreams: { ...s.selectedStreams, [key]: !current } };
+        });
+        set((s) => syncScenario(s));
+      },
 
-  initSelectedStreams: (keys) =>
-    set(() => {
-      const streams: Record<string, boolean> = {};
-      keys.forEach((k) => (streams[k] = true));
-      return { selectedStreams: streams };
+      initSelectedStreams: (keys) =>
+        set(() => {
+          const streams: Record<string, boolean> = {};
+          keys.forEach((k) => (streams[k] = true));
+          return { selectedStreams: streams };
+        }),
+
+      setEnergyDemands: (demands) => {
+        set({ energyDemands: demands });
+        set((s) => syncScenario(s));
+      },
+
+      setSelectedHPPoints: (points) => {
+        set({ selectedHPPoints: points });
+        set((s) => syncScenario(s));
+      },
+
+      addEnergyDemand: (demand) => {
+        set((s) => ({ energyDemands: [...s.energyDemands, demand] }));
+        set((s) => syncScenario(s));
+      },
+
+      removeEnergyDemand: (index) => {
+        set((s) => ({
+          energyDemands: s.energyDemands.filter((_, i) => i !== index),
+        }));
+        set((s) => syncScenario(s));
+      },
+
+      updateEnergyDemand: (index, demand) => {
+        set((s) => ({
+          energyDemands: s.energyDemands.map((d, i) => (i === index ? { ...d, ...demand } : d)),
+        }));
+        set((s) => syncScenario(s));
+      },
+
+      setEcon: (form, refType) => {
+        set({ econForm: form, econRefType: refType });
+        set((s) => syncScenario(s));
+      },
+      setEconDefaults: (defaults) =>
+        set((s) => ({ econDefaults: defaults, econForm: s.econForm ?? { ...defaults.form } })),
+
+      setTMin: (val) => {
+        set({ tMin: val });
+        set((s) => syncScenario(s));
+      },
+
+      setShowShifted: (val) => set({ showShifted: val }),
+      setProfileMode: (mode) => {
+        set({ profileMode: mode, recoveryPct: mode === 'net_load' ? 100 : 0 });
+        set((s) => syncScenario(s));
+      },
+      setRecoveryPct: (pct) => {
+        set({ recoveryPct: pct, profileMode: pct === 0 ? 'composite' : 'net_load' });
+        set((s) => syncScenario(s));
+      },
+      setCopFormula: (formula) => {
+        set({ copFormula: formula });
+        set((s) => syncScenario(s));
+      },
+      setCustomCopModel: (model) => {
+        set({ customCopModel: model });
+        set((s) => syncScenario(s));
+      },
+      setCopModel: (copModel) => {
+        set({ copModel });
+        set((s) => syncScenario(s));
+      },
+      setSearchTemps: (temps) => {
+        set({ searchTemps: temps });
+        set((s) => syncScenario(s));
+      },
+      setIntegration: (integration) => {
+        set({ integration });
+        set((s) => syncScenario(s));
+      },
+      setCircuitDt: (circuitDt) => {
+        set({ circuitDt });
+        set((s) => syncScenario(s));
+      },
+
+      setPinchResult: (result) => {
+        set((s) => {
+          const newState: any = { pinchResult: result };
+
+          // The first result starts "Szenario 1" (no scenarios yet)
+          if (result && s.scenarios.length === 0 && !s.activeScenarioId) {
+            const newScen: Scenario = {
+              ...snapshot({ ...s, pinchResult: result }),
+              id: newId(),
+              name: i18n.t('ui.scenario_default', { n: 1 }),
+            };
+            newState.scenarios = [newScen];
+            newState.activeScenarioId = newScen.id;
+          }
+
+          return newState;
+        });
+        set((s) => syncScenario(s));
+      },
+
+      setHPIResult: (result) => {
+        set({ hpiResult: result });
+        set((s) => syncScenario(s));
+      },
+
+      setHPIOptimizationResult: (result) => {
+        set({ hpiOptimizationResult: result });
+        set((s) => syncScenario(s));
+      },
+
+      setStatusQuoResult: (result) => {
+        set({ statusQuoResult: result });
+        set((s) => syncScenario(s));
+      },
+
+      setSelectedHPTypes: (types) => {
+        set({ selectedHPTypes: types });
+        set((s) => syncScenario(s));
+      },
+      setPinchLoading: (val) => set({ pinchLoading: val }),
+      setHPILoading: (val) => set({ hpiLoading: val }),
+      setHPIOptimizationLoading: (val) => set({ hpiOptimizationLoading: val }),
+
+      saveScenario: (name) =>
+        set((s) => {
+          const nextIndex = s.scenarios.length + 1;
+          const finalName = name?.trim() || `Scenario ${nextIndex}`;
+          const newScen: Scenario = { ...snapshot(s), id: newId(), name: finalName };
+          return {
+            scenarios: [...s.scenarios, newScen],
+            activeScenarioId: newScen.id,
+          };
+        }),
+
+      loadScenario: (index) =>
+        set((s) => {
+          const sc = s.scenarios[index];
+          return sc ? restore(sc, s) : {};
+        }),
+
+      deleteScenario: (index) =>
+        set((s) => {
+          const sc = s.scenarios[index];
+          const isActive = sc && sc.id === s.activeScenarioId;
+          return {
+            scenarios: s.scenarios.filter((_, i) => i !== index),
+            activeScenarioId: isActive ? null : s.activeScenarioId,
+          };
+        }),
+
+      renameScenario: (index, newName) =>
+        set((s) => ({
+          scenarios: s.scenarios.map((sc, i) => (i === index ? { ...sc, name: newName } : sc)),
+        })),
+
+      clearActiveScenario: () => set({ activeScenarioId: null }),
+      resetScenarios: () => set({ scenarios: [], activeScenarioId: null, selectedHPPoints: [] }),
+      importScenarios: (scenarios, active) =>
+        set((s) => {
+          if (!scenarios.length) return {};
+          const sc = scenarios[active] ?? scenarios[0];
+          return { scenarios, ...restore(sc, { ...s, scenarios }) };
+        }),
     }),
-
-  setEnergyDemands: (demands) => {
-    set({ energyDemands: demands });
-    set((s) => syncScenario(s));
-  },
-
-  setSelectedHPPoints: (points) => {
-    set({ selectedHPPoints: points });
-    set((s) => syncScenario(s));
-  },
-
-  addEnergyDemand: (demand) => {
-    set((s) => ({ energyDemands: [...s.energyDemands, demand] }));
-    set((s) => syncScenario(s));
-  },
-
-  removeEnergyDemand: (index) => {
-    set((s) => ({
-      energyDemands: s.energyDemands.filter((_, i) => i !== index),
-    }));
-    set((s) => syncScenario(s));
-  },
-
-  updateEnergyDemand: (index, demand) => {
-    set((s) => ({
-      energyDemands: s.energyDemands.map((d, i) => (i === index ? { ...d, ...demand } : d)),
-    }));
-    set((s) => syncScenario(s));
-  },
-
-  setEcon: (form, refType) => set({ econForm: form, econRefType: refType }),
-  setEconDefaults: (defaults) =>
-    set((s) => ({ econDefaults: defaults, econForm: s.econForm ?? { ...defaults.form } })),
-
-  setTMin: (val) => {
-    set({ tMin: val });
-    set((s) => syncScenario(s));
-  },
-
-  setShowShifted: (val) => set({ showShifted: val }),
-  setProfileMode: (mode) => set({ profileMode: mode, recoveryPct: mode === 'net_load' ? 100 : 0 }),
-  setRecoveryPct: (pct) =>
-    set({ recoveryPct: pct, profileMode: pct === 0 ? 'composite' : 'net_load' }),
-  setCopFormula: (formula) => set({ copFormula: formula }),
-  setCustomCopModel: (model) => set({ customCopModel: model }),
-  setCopModel: (copModel) => set({ copModel }),
-  setSearchTemps: (temps) => set({ searchTemps: temps }),
-  setIntegration: (integration) => set({ integration }),
-  setCircuitDt: (circuitDt) => set({ circuitDt }),
-
-  setPinchResult: (result) => {
-    set((s) => {
-      const newState: any = { pinchResult: result };
-
-      // The first result starts "Szenario 1" (no scenarios yet)
-      if (result && s.scenarios.length === 0 && !s.activeScenarioId) {
-        const newScen = {
-          id: newId(),
-          name: i18n.t('ui.scenario_default', { n: 1 }),
-          selectedStreams: { ...s.selectedStreams },
-          energyDemands: JSON.parse(JSON.stringify(s.energyDemands)),
-          tMin: s.tMin,
-          pinchResult: JSON.parse(JSON.stringify(result)),
-          hpiResult: null,
-          hpiOptimizationResult: null,
-          statusQuoResult: null,
-        };
-        newState.scenarios = [newScen];
-        newState.activeScenarioId = newScen.id;
-      }
-
-      return newState;
-    });
-    set((s) => syncScenario(s));
-  },
-
-  setHPIResult: (result) => {
-    set({ hpiResult: result });
-    set((s) => syncScenario(s));
-  },
-
-  setHPIOptimizationResult: (result) => {
-    set({ hpiOptimizationResult: result });
-    set((s) => syncScenario(s));
-  },
-
-  setStatusQuoResult: (result) => {
-    set({ statusQuoResult: result });
-    set((s) => syncScenario(s));
-  },
-
-  setSelectedHPTypes: (types) => set({ selectedHPTypes: types }),
-  setPinchLoading: (val) => set({ pinchLoading: val }),
-  setHPILoading: (val) => set({ hpiLoading: val }),
-  setHPIOptimizationLoading: (val) => set({ hpiOptimizationLoading: val }),
-
-  saveScenario: (name) =>
-    set((s) => {
-      const nextIndex = s.scenarios.length + 1;
-      const finalName = name?.trim() || `Scenario ${nextIndex}`;
-      const newScen = {
-        id: newId(),
-        name: finalName,
-        selectedStreams: { ...s.selectedStreams },
-        energyDemands: JSON.parse(JSON.stringify(s.energyDemands)),
-        selectedHPPoints: JSON.parse(JSON.stringify(s.selectedHPPoints)),
-        tMin: s.tMin,
-        recoveryPct: s.recoveryPct,
-        pinchResult: s.pinchResult ? JSON.parse(JSON.stringify(s.pinchResult)) : null,
-        hpiResult: s.hpiResult ? JSON.parse(JSON.stringify(s.hpiResult)) : null,
-        hpiOptimizationResult: s.hpiOptimizationResult
-          ? JSON.parse(JSON.stringify(s.hpiOptimizationResult))
-          : null,
-        statusQuoResult: s.statusQuoResult ? JSON.parse(JSON.stringify(s.statusQuoResult)) : null,
-      };
-      return {
-        scenarios: [...s.scenarios, newScen],
-        activeScenarioId: newScen.id,
-      };
-    }),
-
-  loadScenario: (index) =>
-    set((s) => {
-      const sc = s.scenarios[index];
-      if (!sc) return {};
-      return {
-        activeScenarioId: sc.id,
-        selectedStreams: { ...sc.selectedStreams },
-        energyDemands: JSON.parse(JSON.stringify(sc.energyDemands)),
-        selectedHPPoints: JSON.parse(JSON.stringify(sc.selectedHPPoints ?? [])),
-        tMin: sc.tMin,
-        pinchResult: sc.pinchResult ? JSON.parse(JSON.stringify(sc.pinchResult)) : null,
-        hpiResult: sc.hpiResult ? JSON.parse(JSON.stringify(sc.hpiResult)) : null,
-        hpiOptimizationResult: sc.hpiOptimizationResult
-          ? JSON.parse(JSON.stringify(sc.hpiOptimizationResult))
-          : null,
-        statusQuoResult: sc.statusQuoResult ? JSON.parse(JSON.stringify(sc.statusQuoResult)) : null,
-      };
-    }),
-
-  deleteScenario: (index) =>
-    set((s) => {
-      const sc = s.scenarios[index];
-      const isActive = sc && sc.id === s.activeScenarioId;
-      return {
-        scenarios: s.scenarios.filter((_, i) => i !== index),
-        activeScenarioId: isActive ? null : s.activeScenarioId,
-      };
-    }),
-
-  renameScenario: (index, newName) =>
-    set((s) => ({
-      scenarios: s.scenarios.map((sc, i) => (i === index ? { ...sc, name: newName } : sc)),
-    })),
-
-  clearActiveScenario: () => set({ activeScenarioId: null }),
-  resetScenarios: () => set({ scenarios: [], activeScenarioId: null, selectedHPPoints: [] }),
-}));
+    {
+      // In the browser's IndexedDB, not next to the project in localStorage:
+      // a scenario holds its full optimisation results (about 1 MB),
+      // localStorage has about 5 MB and the project with its site plans
+      // needs it. Nothing of it goes to the server.
+      name: 'heattransplan-scenarios',
+      version: 1,
+      storage: scenarioStorage,
+      partialize: (s) => ({ scenarios: s.scenarios, activeScenarioId: s.activeScenarioId }),
+      // Stored scenarios replace the "Szenario 1" a first result may already
+      // have started; none stored keeps it.
+      merge: (stored, current) => {
+        const st = stored as Partial<AnalysisStore> | undefined;
+        return st?.scenarios?.length
+          ? { ...current, scenarios: st.scenarios, activeScenarioId: st.activeScenarioId ?? null }
+          : current;
+      },
+      // Back on the page: the scenario that was in use, with its settings
+      // and economic inputs.
+      onRehydrateStorage: () => (state) => {
+        if (!state) return;
+        const idx = state.scenarios.findIndex((sc) => sc.id === state.activeScenarioId);
+        if (idx >= 0) state.loadScenario(idx);
+      },
+    }
+  )
+);

@@ -18,6 +18,7 @@ import { loadProject } from '../../store/loadProject';
 import { exportProjectToCsv } from '../../utils/csvExport';
 import { projectStateSchema } from '../../schemas/projectSchema';
 import './ActionBar.css';
+import { downloadProjectFile } from '../../store/projectFile';
 
 interface Props {
   uiMode: 'select' | 'analyze';
@@ -73,15 +74,8 @@ export default function ActionBar({
 
   const handleSave = () => {
     track('ui:project_save');
-    const blob = new Blob([JSON.stringify(state, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `heattransplan_state_${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    // The project with its scenarios.
+    downloadProjectFile();
   };
 
   const handleLoad = (e: React.ChangeEvent<HTMLInputElement>) => {
