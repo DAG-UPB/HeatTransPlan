@@ -347,7 +347,7 @@ A plain-language **summary** closes the section: coverage, energy and CO₂ save
 
 ### Scenario comparison and report
 
-- **Scenario comparison**: each saved scenario gets its investment, NPV, dynamic payback and cost saving in year 1, plus a bar chart of NPV per scenario. All scenarios use the same inputs.
+- **Scenario comparison**: one table of all saved scenarios, each with its investment, NPV, dynamic payback and cost saving in year 1 next to its heating, cooling, recovery and heat pump figures. A click on a column heading sorts by it, a click on a row loads that scenario. All scenarios use the same inputs.
 - **Report**: every scenario page ends with the full economic assessment — key results, all inputs, both result tables, the charts and the summary. The comparison page carries the same economic columns and the NPV-per-scenario chart.
 
 <details>

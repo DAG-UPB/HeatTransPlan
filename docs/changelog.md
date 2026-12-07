@@ -7,6 +7,18 @@ What changed in the app, when, and where the idea came from. Newest first. Branc
 - **Site visit**: notes from the on-site meeting with the industry partners (incl. the EUS wish list and Reinhard's points).
 - **SPH**: comparison with the heat pump producer's data and project decks.
 
+## 2026-12-07 — analysis map, heat pump drawing (branch process_models_app)
+
+| Change | Source |
+|---|---|
+| **Analysis map**: a drag pans it (Shift + drag selects an area); processes as small squares with their name in small type underneath (the whole name on hover when shortened), so names no longer cover the stream circles; it opens on the area last seen on the data collection map, fitted to its size. | User |
+| **Heat pump drawing**: only temperatures at the pipe ends, no names. Connected directly: T<sub>Sink,in</sub>, T<sub>Sink,out</sub>, T<sub>Source,in</sub>, T<sub>Source,out</sub> at the process pipe (the process's own temperature, the same value); with a water circuit the same T symbols on top at the process pipe (what the system delivers or takes) and the inner water circuit's temperature as a number. The ⓘ explanations and the calculation tab use the same names (T at the process, "Pump outlet / inlet" and "Water circuit · from / into the pump" for the pump's side). | User |
+| **Heat pump table**: the temperature columns are T<sub>Sink,out</sub> (°C) / T<sub>Source,out</sub> (°C) and T* (Verschobene Temp., ±ΔTmin/2), with matching tooltips. | User |
+| **Optimization chart hover**: T* (shifted temp.), T<sub>Sink,out</sub> (required by the heat sink) / T<sub>Source,out</sub> (supplied by the heat source), and "Heat pump integration: T<sub>Sink,out</sub> + water circuit (5 K) = …" (or "T<sub>Sink,out</sub> (direct) = …"). The chart's help explains the three temperatures. | User |
+| Heat pump texts name **Wärmesenke / Wärmequelle** (heat sink / heat source) instead of "Prozess" everywhere a temperature is meant: drawing (Kreis 3 · Wärmesenke, Kreis 1 · Wärmequelle), ⓘ explanations, calculation tab ("Wärmesenke braucht", "Wärmequelle liefert"), case descriptions, help, chart tooltips. | User |
+| **Scenario comparison**: only the table (the cards with a map per scenario and the three charts are gone); sortable by every column, ΔTmin as a column, a click on a row loads that scenario (marked ●). | User |
+| The COP choice is called **COP model**, the trained model **Data-driven** (also in the explanations and warnings). | User |
+
 ## 2026-12-04 — process models in the data collection (branch process_models_app)
 
 | Change | Source |

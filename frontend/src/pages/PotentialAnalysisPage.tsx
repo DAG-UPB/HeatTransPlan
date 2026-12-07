@@ -11,7 +11,7 @@ import {
   Save,
   TriangleAlert,
 } from 'lucide-react';
-import { useCallback, useEffect, useState, useRef, type ChangeEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, useRef, type ChangeEvent } from 'react';
 import { useProjectStore } from '../store/projectStore';
 import { loadProject } from '../store/loadProject';
 import { useAnalysisStore } from '../store/analysisStore';
@@ -23,6 +23,7 @@ import StreamDrawer from '../components/analysis/StreamDrawer';
 import ScenarioMenu from '../components/analysis/ScenarioMenu';
 import MediumQuickPick from '../components/analysis/MediumQuickPick';
 import MapViewer from '../components/map/MapViewer';
+import { lastMapView } from '../components/map/lastView';
 import PinchMetrics from '../components/analysis/PinchMetrics';
 import PinchCurvesChart from '../components/analysis/PinchCurvesChart';
 import { usePinchLink } from '../store/pinchLinkStore';
@@ -290,6 +291,22 @@ export default function PotentialAnalysisPage() {
   const toggleStreamSelection = useAnalysisStore((s) => s.toggleStreamSelection);
 
   const [selectionActive] = useState(true);
+  // The same array while the saved centre is the same: a new one each render
+  // sent the map back there, undoing the user's panning.
+  const [cLat, cLon] =
+    projectState.map_center?.length === 2
+      ? (projectState.map_center as [number, number])
+      : [51.707937580921694, 8.772205607882668];
+  const mapCenter = useMemo<[number, number]>(() => [cLat, cLon], [cLat, cLon]);
+  // The map opens on the area last seen on the data collection map; without
+  // one (the page opened directly), on the saved view as that map shows it
+  // (750 px high).
+  const savedZoom = projectState.map_zoom || 17;
+  const savedView = useMemo(
+    () => ({ center: mapCenter, zoom: savedZoom, height: 750 }),
+    [mapCenter, savedZoom]
+  );
+  const mapView = lastMapView() ?? savedView;
   const isMobile = useIsMobile();
 
   const handleMapProcessesSelect = useCallback(
@@ -381,13 +398,14 @@ export default function PotentialAnalysisPage() {
             <MapViewer
               key="pa-mini-map"
               height={isMobile ? 'clamp(260px, 45vh, 400px)' : '420px'}
-              center={
-                projectState.map_center?.length === 2
-                  ? (projectState.map_center as [number, number])
-                  : [51.707937580921694, 8.772205607882668]
-              }
-              zoom={Math.max(1, (projectState.map_zoom || 17) - 1.5)}
+              center={mapCenter}
+              zoom={savedZoom}
+              sameAreaAs={mapView}
               locked={true}
+              // Drag pans (Shift + drag selects); processes as squares with
+              // their name on hover, so the names do not cover the circles.
+              pannable
+              compact
               processes={projectState.processes}
               groups={projectState.proc_groups || []}
               groupNames={projectState.proc_group_names || []}

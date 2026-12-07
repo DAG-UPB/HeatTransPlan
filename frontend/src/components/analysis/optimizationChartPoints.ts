@@ -141,17 +141,24 @@ export function stackedHoverText(
     const qSource = (x: OptimizedIntegrationPoint) => (x.Q_demand * (x.COP - 1)) / x.COP;
     const sym = (key: string) => formulaHtml(t(`optimization.symbols.${key}`));
 
-    // Three names, three temperatures: T* where the point sits on the curve,
-    // the process temperature, and what the heat pump reaches (model input).
+    // Three temperatures (explained in the chart's help): T* where the point
+    // sits on the shifted curve, T at the process (the name, as in the
+    // drawing), and what the heat pump itself reaches (the model's input)
+    // with how it follows: + the water circuit's ΔT, or the same (direct).
     const tLines = (s: 'sink' | 'source') => {
       const star = s === 'sink' ? best.T_sink : best.T_source;
       if (!temps) return `${sym(s === 'sink' ? 't_sink' : 't_source')}: ${star.toFixed(1)} °C<br>`;
       const v = temps(best);
-      const pumpSym = s === 'sink' ? 'T<sub>Sink,out</sub>' : 'T<sub>Source,out</sub>';
+      const procSym = s === 'sink' ? 'T<sub>Sink,out</sub>' : 'T<sub>Source,out</sub>';
+      const dt = Math.abs(v.pump[s] - v.process[s]);
+      const how =
+        dt < 0.05
+          ? `${procSym} (${t('optimization.hover_direct')})`
+          : `${procSym} ${s === 'sink' ? '+' : '−'} ${t('optimization.hover_circuit', { dt: dt.toFixed(1) })}`;
       return (
         `T* (${t('optimization.hover_curve')}): ${star.toFixed(1)} °C<br>` +
-        `${t('optimization.hover_process')}: ${v.process[s].toFixed(1)} °C<br>` +
-        `${pumpSym} (${t('optimization.hover_pump')}): ${v.pump[s].toFixed(1)} °C<br>`
+        `${procSym} (${t(`optimization.hover_given_${s}`)}): ${v.process[s].toFixed(1)} °C<br>` +
+        `${t('optimization.hover_pump')}: ${how} = ${v.pump[s].toFixed(1)} °C<br>`
       );
     };
     // Which case the point is: the connection and whether it covers only part.

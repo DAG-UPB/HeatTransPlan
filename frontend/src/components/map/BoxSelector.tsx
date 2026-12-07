@@ -12,10 +12,14 @@ export function BoxSelector({
   onSelect,
   active,
   locked,
+  withShift = false,
 }: {
   onSelect: (inBox: (latlng: L.LatLngExpression) => boolean) => void;
   active: boolean;
+  /** Panning is off for good: never turn it back on after a box. */
   locked: boolean;
+  /** Only Shift + drag draws a box; a plain drag pans the map. */
+  withShift?: boolean;
 }) {
   const map = useMap();
   const [corners, setCorners] = useState<L.LatLng[] | null>(null);
@@ -35,6 +39,7 @@ export function BoxSelector({
     const onDown = (e: MouseEvent) => {
       // 1. Only left click
       if (e.button !== 0) return;
+      if (withShift && !e.shiftKey) return;
 
       // 2. Ignore UI
       const target = e.target as HTMLElement;
@@ -97,7 +102,7 @@ export function BoxSelector({
       startRef.current = null;
       setCorners(null);
     };
-  }, [active, map, onSelect, locked]);
+  }, [active, map, onSelect, locked, withShift]);
 
   if (!active || !corners) return null;
   return (

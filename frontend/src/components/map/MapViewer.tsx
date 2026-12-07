@@ -1,7 +1,7 @@
 import { Maximize2, Minimize2 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MapContainer, TileLayer, ImageOverlay, Marker, Pane } from 'react-leaflet';
+import { MapContainer, TileLayer, ImageOverlay, Marker, Pane, Tooltip } from 'react-leaflet';
 import L from 'leaflet';
 // After leaflet: patches the global L so the map can rotate.
 import 'leaflet-rotate';
@@ -25,6 +25,7 @@ import {
   MapController,
   MapFullscreenResizer,
   MapMountFitter,
+  MapViewRecorder,
   MapMoveHandler,
   MapRotation,
   RotateControls,
@@ -34,8 +35,15 @@ import {
 import { PlanControls } from './SitePlanControls';
 import { StreamArrowsOverlay } from './StreamArrowsOverlay';
 import { StreamCirclesOverlay } from './StreamCirclesOverlay';
-import { TILE_URLS, boxesInSelection, createDivIcon } from './mapHelpers';
+import {
+  DOT_NAME_CHARS,
+  TILE_URLS,
+  boxesInSelection,
+  createDivIcon,
+  createDotIcon,
+} from './mapHelpers';
 import type { GroupCoords } from './types';
+import { sameArea, type MapView } from './lastView';
 
 delete (L.Icon.Default.prototype as any)._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -48,6 +56,17 @@ interface Props {
   center: [number, number];
   zoom: number;
   locked: boolean;
+  /** A locked map that still pans with the mouse (the analysis map): drag
+   *  moves the view, Shift + drag draws the selection box. Boxes stay put. */
+  pannable?: boolean;
+  /** Processes as small squares with their name on hover, not named boxes:
+   *  for a small map whose names covered the stream circles. */
+  compact?: boolean;
+  /** Open on this area (another map's last view), fitted to this map's size;
+   *  then center and zoom are not used. */
+  sameAreaAs?: MapView | null;
+  /** Remember this map's view for the analysis map (see lastView). */
+  rememberView?: boolean;
   processes: ProcessNode[];
   groups: number[][];
   groupNames: string[];
@@ -82,9 +101,13 @@ interface Props {
 }
 
 export default function MapViewer({
-  center,
-  zoom,
+  center: givenCenter,
+  zoom: givenZoom,
   locked,
+  pannable = false,
+  compact = false,
+  sameAreaAs = null,
+  rememberView = false,
   processes: rawProcesses,
   groups,
   groupNames,
@@ -115,6 +138,20 @@ export default function MapViewer({
   // A plan whose URL is not an image the browser made is not drawn, wherever
   // it came from (a project file, an AI command, local storage).
   const sitePlan = givenPlan && isSafeImageUrl(givenPlan.url) ? givenPlan : null;
+  // The map's size, taken once before it is drawn, to fit sameAreaAs into it
+  // ('none' when it had no size yet: then the given centre and zoom).
+  const [box, setBox] = useState<{ w: number; h: number } | 'none' | null>(null);
+  const measure = useCallback((el: HTMLDivElement | null) => {
+    if (el)
+      setBox(
+        (b) =>
+          b ??
+          (el.clientWidth && el.clientHeight ? { w: el.clientWidth, h: el.clientHeight } : 'none')
+      );
+  }, []);
+  const fitted = sameAreaAs && box && box !== 'none' ? sameArea(sameAreaAs, box.w, box.h) : null;
+  const center = fitted?.center ?? givenCenter;
+  const zoom = fitted?.zoom ?? givenZoom;
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [mapObj, setMapObj] = useState<L.Map | null>(null);
 
@@ -399,7 +436,8 @@ export default function MapViewer({
 
   return (
     <div
-      className={`map-viewer-container ${className || ''} ${isFullscreen ? 'fullscreen' : ''} ${selectionActive ? 'pa-selection-active' : ''} ${isCanvasActive ? 'map-frozen' : ''} ${sitePlan ? 'map-plan-only' : ''}`}
+      ref={sameAreaAs ? measure : undefined}
+      className={`map-viewer-container ${className || ''} ${isFullscreen ? 'fullscreen' : ''} ${selectionActive ? 'pa-selection-active' : ''} ${isCanvasActive ? 'map-frozen' : ''} ${sitePlan ? 'map-plan-only' : ''} ${locked && pannable ? 'map-pannable' : ''}`}
       style={
         !isFullscreen
           ? { height: height || '850px', flex: 'none', position: 'relative' }
@@ -431,294 +469,322 @@ export default function MapViewer({
         </button>
       </div>
 
-      <MapContainer
-        ref={setMapObj}
-        center={center}
-        zoom={zoom}
-        style={{ height: '100%', width: '100%' }}
-        // Always there: a locked map still zooms, it only stops panning.
-        zoomControl
-        dragging={!locked}
-        scrollWheelZoom={!locked}
-        doubleClickZoom={!locked}
-        boxZoom={!locked}
-        keyboard={!locked}
-        zoomSnap={0.25}
-        zoomDelta={0.25}
-        // Turned by RotateControls, Shift + mouse wheel or two fingers.
-        rotate
-        bearing={bearing}
-        rotateControl={false}
-        shiftKeyRotate
-        touchRotate
-      >
-        {/* A site plan replaces the map: on white, nothing behind it.
+      {/* With sameAreaAs, drawn once the size is known: the map starts on its
+          view (it would go back to a first one it was given). */}
+      {(!sameAreaAs || box) && (
+        <MapContainer
+          ref={setMapObj}
+          center={center}
+          zoom={zoom}
+          style={{ height: '100%', width: '100%' }}
+          // Always there: a locked map still zooms, it only stops panning.
+          zoomControl
+          dragging={!locked || pannable}
+          scrollWheelZoom={!locked}
+          doubleClickZoom={!locked}
+          boxZoom={!locked}
+          keyboard={!locked}
+          zoomSnap={0.25}
+          zoomDelta={0.25}
+          // Turned by RotateControls, Shift + mouse wheel or two fingers.
+          rotate
+          bearing={bearing}
+          rotateControl={false}
+          shiftKeyRotate
+          touchRotate
+        >
+          {/* A site plan replaces the map: on white, nothing behind it.
             Google has sharper satellite tiles one level further than OSM. */}
-        {!sitePlan && (
-          <TileLayer
-            key={tileUrl}
-            url={tileUrl}
-            maxNativeZoom={baseTile === 'Satellite' ? 20 : 19}
-            maxZoom={24}
+          {!sitePlan && (
+            <TileLayer
+              key={tileUrl}
+              url={tileUrl}
+              maxNativeZoom={baseTile === 'Satellite' ? 20 : 19}
+              maxZoom={24}
+            />
+          )}
+          <RotateControls hidden={isCanvasActive} />
+          {sitePlan && (
+            // In the rotating pane, so the plan turns with the map.
+            <Pane name="sitePlanPane" pane="rotatePane" style={{ zIndex: 300 }}>
+              <ImageOverlay
+                key={sitePlan.url.length + sitePlan.bounds.flat().join()}
+                url={sitePlan.url}
+                bounds={sitePlan.bounds}
+              />
+            </Pane>
+          )}
+          {rememberView && <MapViewRecorder />}
+          <MapController
+            center={center}
+            zoom={zoom}
+            locked={locked}
+            pannable={pannable}
+            frozen={isCanvasActive}
           />
-        )}
-        <RotateControls hidden={isCanvasActive} />
-        {sitePlan && (
-          // In the rotating pane, so the plan turns with the map.
-          <Pane name="sitePlanPane" pane="rotatePane" style={{ zIndex: 300 }}>
-            <ImageOverlay
-              key={sitePlan.url.length + sitePlan.bounds.flat().join()}
-              url={sitePlan.url}
-              bounds={sitePlan.bounds}
+          <MapClickHandler onClick={handleMapClick} />
+          <MapFullscreenResizer active={isFullscreen} />
+          <MapMountFitter center={center} zoom={zoom} />
+          {/* Holds the map still so the diagram cannot be panned off its canvas. */}
+          <SubprocessMapFreeze active={isCanvasActive} locked={locked} />
+          <MapRotation bearing={bearing} frozen={isCanvasActive} onRotateEnd={onRotateEnd} />
+
+          {/* 1. Base Site Bubbles — not drawn while a diagram is open: they
+            showed through its canvas as faint circles. */}
+          <Pane name="streamBubblesPane" style={{ zIndex: 450 }}>
+            {!isCanvasActive && (
+              <StreamCirclesOverlay
+                processes={processes}
+                groups={groups}
+                groupNames={groupNames}
+                groupCoordinates={groupCoordinates}
+                selectedStreams={selectedStreams}
+                onSelectionToggle={onSelectionToggle}
+                onElementDoubleClick={onElementDoubleClick}
+                locked={locked}
+                onDragEnd={handleDragEnd}
+              />
+            )}
+          </Pane>
+
+          {/* 2. Focused Workshop Background — Above site markers, below expanded content */}
+          <Pane name="canvasPane" style={{ zIndex: 650 }}>
+            <SubprocessCanvasOverlay
+              active={isCanvasActive}
+              image={canvasKey ? canvasPlans[canvasKey] : undefined}
             />
           </Pane>
-        )}
-        <MapController center={center} zoom={zoom} locked={locked} frozen={isCanvasActive} />
-        <MapClickHandler onClick={handleMapClick} />
-        <MapFullscreenResizer active={isFullscreen} />
-        <MapMountFitter center={center} zoom={zoom} />
-        {/* Holds the map still so the diagram cannot be panned off its canvas. */}
-        <SubprocessMapFreeze active={isCanvasActive} locked={locked} />
-        <MapRotation bearing={bearing} frozen={isCanvasActive} onRotateEnd={onRotateEnd} />
 
-        {/* 1. Base Site Bubbles — not drawn while a diagram is open: they
-            showed through its canvas as faint circles. */}
-        <Pane name="streamBubblesPane" style={{ zIndex: 450 }}>
-          {!isCanvasActive && (
-            <StreamCirclesOverlay
-              processes={processes}
+          {/* 3. Main Site Markers — On top of canvas */}
+          <Pane name="activeMarkerPane" style={{ zIndex: 660 }}>
+            {groups.map((subIdxs, gIdx) => {
+              const gCoords = groupCoordinates[gIdx];
+              const showSubs = subprocessMapExpanded[gIdx];
+
+              if (!showSubs) {
+                // An open diagram shows its own process alone: the other
+                // processes' boxes sit above the canvas and would show
+                // through on it.
+                if (isCanvasActive) return null;
+                const lat = parseFloat(String(gCoords?.lat ?? ''));
+                const lon = parseFloat(String(gCoords?.lon ?? ''));
+                if (isNaN(lat) || isNaN(lon)) return null;
+
+                const gScale = gCoords?.box_scale ? parseFloat(String(gCoords.box_scale)) : 1.5;
+                const isAnySelected =
+                  selectedStreams === undefined ||
+                  subIdxs.some((si) => {
+                    const p = processes[si];
+                    // If it has no streams, count as "selected" so it's opaque during placement
+                    if ((p.streams || []).length === 0) return true;
+                    return (p.streams || []).some(
+                      (_, sidx) => selectedStreams?.[`stream_${si}_${sidx}`] !== false
+                    );
+                  });
+
+                const name = groupNames[gIdx] || `Process ${gIdx + 1}`;
+                return (
+                  <Marker
+                    key={`group-${gIdx}`}
+                    position={[lat, lon]}
+                    // A square only shows where the process is: a drag on it
+                    // pans the map.
+                    draggable={!compact}
+                    pane="activeMarkerPane"
+                    eventHandlers={{
+                      click: () => {
+                        if (onProcessesSelect) onProcessesSelect(subIdxs, !isAnySelected);
+                      },
+                      dragend: (e) => handleDragEnd(e, 'group', String(gIdx)),
+                    }}
+                    icon={
+                      compact
+                        ? createDotIcon(name, isAnySelected)
+                        : createDivIcon(
+                            '',
+                            name,
+                            '',
+                            gScale,
+                            isAnySelected,
+                            allowMultiMove && selectedIds.has(`group-${gIdx}`),
+                            'group',
+                            String(gIdx)
+                          )
+                    }
+                  >
+                    {/* The whole name, when the label under the square is shortened. */}
+                    {compact && name.length > DOT_NAME_CHARS && (
+                      <Tooltip direction="right" offset={[8, 0]} className="map-dot-tip">
+                        {name}
+                      </Tooltip>
+                    )}
+                  </Marker>
+                );
+              }
+            })}
+          </Pane>
+
+          {/* 3.5 Connection Lines — Below markers but above canvas */}
+          <Pane name="connectionLinesPane" style={{ zIndex: 655 }}>
+            <ConnectionLines
+              processes={shown}
               groups={groups}
               groupNames={groupNames}
               groupCoordinates={groupCoordinates}
+              subprocessMapExpanded={subprocessMapExpanded}
+              childMapExpanded={childMapExpanded}
+              compact={compact}
+              onElementDoubleClick={onElementDoubleClick}
+            />
+          </Pane>
+
+          {/* 4. Hierarchical Expanded Content — Above site markers */}
+          <Pane name="expandedContentPane" style={{ zIndex: 700 }}>
+            {/* Subprocesses (if group expanded) */}
+            {groups.map((subIdxs, gIdx) => {
+              if (!subprocessMapExpanded[gIdx]) return null;
+              return subIdxs.map((si) => {
+                const p = shown[si];
+                if (!p) return null;
+                const lat = parseFloat(String(p.lat));
+                const lon = parseFloat(String(p.lon));
+                if (isNaN(lat) || isNaN(lon)) return null;
+
+                const isSubSelected =
+                  selectedStreams === undefined ||
+                  (p.streams || []).length === 0 ||
+                  (p.streams || []).some(
+                    (_, sidx) => selectedStreams?.[`stream_${si}_${sidx}`] !== false
+                  );
+
+                return (
+                  <Marker
+                    key={`sub-${si}`}
+                    position={[lat, lon]}
+                    // The map is frozen while the diagram is open, but the boxes
+                    // are not: dragging one moves that box alone, which is how
+                    // the diagram is arranged.
+                    draggable={true}
+                    pane="expandedContentPane"
+                    eventHandlers={{
+                      click: () => {
+                        if (onProcessesSelect) onProcessesSelect([si], !isSubSelected);
+                      },
+                      dragend: (e) => handleDragEnd(e, 'sub', String(si)),
+                    }}
+                    icon={createDivIcon(
+                      '',
+                      p.name,
+                      '',
+                      p.box_scale ? parseFloat(String(p.box_scale)) : 1.5,
+                      isSubSelected,
+                      allowMultiMove && selectedIds.has(`sub-${si}`),
+                      'sub',
+                      String(si)
+                    )}
+                  />
+                );
+              });
+            })}
+
+            {/* Children (if subprocess expanded) */}
+            {shown.map((p, si) => {
+              if (!childMapExpanded[si]) return null;
+              return (p.children || []).map((child, ci) => {
+                const lat = parseFloat(String(child.lat));
+                const lon = parseFloat(String(child.lon));
+                if (isNaN(lat) || isNaN(lon)) return null;
+
+                const isChildSelected =
+                  selectedStreams === undefined ||
+                  (child.streams || []).length === 0 ||
+                  (child.streams || []).some(
+                    (_, sidx) => selectedStreams?.[`stream_${si}_${ci}_${sidx}`] !== false
+                  );
+
+                return (
+                  <Marker
+                    key={`child-${si}-${ci}`}
+                    position={[lat, lon]}
+                    // The map is frozen while the diagram is open, but the boxes
+                    // are not: dragging one moves that box alone, which is how
+                    // the diagram is arranged.
+                    draggable={true}
+                    pane="expandedContentPane"
+                    eventHandlers={{
+                      dragend: (e) => handleDragEnd(e, 'child', `${si}-${ci}`),
+                    }}
+                    icon={createDivIcon(
+                      '',
+                      child.name,
+                      '',
+                      child.box_scale ? parseFloat(String(child.box_scale)) : 1.2,
+                      isChildSelected,
+                      allowMultiMove && selectedIds.has(`child-${si}-${ci}`),
+                      'child',
+                      `${si}-${ci}`
+                    )}
+                  />
+                );
+              });
+            })}
+          </Pane>
+
+          {/* 5. Hierarchical Expanded Bubbles — Top-most interaction */}
+          <Pane name="expandedBubblesPane" style={{ zIndex: 750 }}>
+            <StreamArrowsOverlay
+              processes={shown}
+              groups={groups}
+              subprocessMapExpanded={subprocessMapExpanded}
+              childMapExpanded={childMapExpanded}
               selectedStreams={selectedStreams}
               onSelectionToggle={onSelectionToggle}
               onElementDoubleClick={onElementDoubleClick}
               locked={locked}
-              onDragEnd={handleDragEnd}
             />
-          )}
-        </Pane>
+          </Pane>
 
-        {/* 2. Focused Workshop Background — Above site markers, below expanded content */}
-        <Pane name="canvasPane" style={{ zIndex: 650 }}>
-          <SubprocessCanvasOverlay
-            active={isCanvasActive}
-            image={canvasKey ? canvasPlans[canvasKey] : undefined}
-          />
-        </Pane>
+          <BoxSelector
+            active={locked} // Always active when map is locked
+            locked={locked && !pannable}
+            // A map that pans with a plain drag selects with Shift + drag.
+            withShift={pannable}
+            onSelect={(inBox) => {
+              lastSelectionTime.current = Date.now();
+              const { idxs: idxsInBox, ids } = boxesInSelection(
+                inBox,
+                groups,
+                groupCoordinates,
+                shown,
+                subprocessMapExpanded,
+                isCanvasActive
+              );
+              const newSelected = new Set(allowMultiMove ? ids : []);
 
-        {/* 3. Main Site Markers — On top of canvas */}
-        <Pane name="activeMarkerPane" style={{ zIndex: 660 }}>
-          {groups.map((subIdxs, gIdx) => {
-            const gCoords = groupCoordinates[gIdx];
-            const showSubs = subprocessMapExpanded[gIdx];
+              if (allowMultiMove) setSelectedIds(newSelected);
 
-            if (!showSubs) {
-              // An open diagram shows its own process alone: the other
-              // processes' boxes sit above the canvas and would show
-              // through on it.
-              if (isCanvasActive) return null;
-              const lat = parseFloat(String(gCoords?.lat ?? ''));
-              const lon = parseFloat(String(gCoords?.lon ?? ''));
-              if (isNaN(lat) || isNaN(lon)) return null;
+              // 3. Smart Toggle for Analysis Streams
+              if (onProcessesSelect && idxsInBox.length > 0) {
+                const uniqueIdxs = Array.from(new Set(idxsInBox));
 
-              const gScale = gCoords?.box_scale ? parseFloat(String(gCoords.box_scale)) : 1.5;
-              const isAnySelected =
-                selectedStreams === undefined ||
-                subIdxs.some((si) => {
-                  const p = processes[si];
-                  // If it has no streams, count as "selected" so it's opaque during placement
-                  if ((p.streams || []).length === 0) return true;
-                  return (p.streams || []).some(
-                    (_, sidx) => selectedStreams?.[`stream_${si}_${sidx}`] !== false
+                const allInBoxSelected = uniqueIdxs.every((pi) => {
+                  const p = processes[pi];
+                  return (p.streams || []).every(
+                    (_: any, si: number) => selectedStreams?.[`stream_${pi}_${si}`] !== false
                   );
                 });
 
-              return (
-                <Marker
-                  key={`group-${gIdx}`}
-                  position={[lat, lon]}
-                  draggable={true}
-                  pane="activeMarkerPane"
-                  eventHandlers={{
-                    click: () => {
-                      if (onProcessesSelect) onProcessesSelect(subIdxs, !isAnySelected);
-                    },
-                    dragend: (e) => handleDragEnd(e, 'group', String(gIdx)),
-                  }}
-                  icon={createDivIcon(
-                    '',
-                    groupNames[gIdx] || `Process ${gIdx + 1}`,
-                    '',
-                    gScale,
-                    isAnySelected,
-                    allowMultiMove && selectedIds.has(`group-${gIdx}`),
-                    'group',
-                    String(gIdx)
-                  )}
-                />
-              );
-            }
-          })}
-        </Pane>
-
-        {/* 3.5 Connection Lines — Below markers but above canvas */}
-        <Pane name="connectionLinesPane" style={{ zIndex: 655 }}>
-          <ConnectionLines
-            processes={shown}
-            groups={groups}
-            groupNames={groupNames}
-            groupCoordinates={groupCoordinates}
-            subprocessMapExpanded={subprocessMapExpanded}
-            childMapExpanded={childMapExpanded}
-            onElementDoubleClick={onElementDoubleClick}
+                onProcessesSelect(uniqueIdxs, !allInBoxSelected);
+              }
+            }}
           />
-        </Pane>
 
-        {/* 4. Hierarchical Expanded Content — Above site markers */}
-        <Pane name="expandedContentPane" style={{ zIndex: 700 }}>
-          {/* Subprocesses (if group expanded) */}
-          {groups.map((subIdxs, gIdx) => {
-            if (!subprocessMapExpanded[gIdx]) return null;
-            return subIdxs.map((si) => {
-              const p = shown[si];
-              if (!p) return null;
-              const lat = parseFloat(String(p.lat));
-              const lon = parseFloat(String(p.lon));
-              if (isNaN(lat) || isNaN(lon)) return null;
-
-              const isSubSelected =
-                selectedStreams === undefined ||
-                (p.streams || []).length === 0 ||
-                (p.streams || []).some(
-                  (_, sidx) => selectedStreams?.[`stream_${si}_${sidx}`] !== false
-                );
-
-              return (
-                <Marker
-                  key={`sub-${si}`}
-                  position={[lat, lon]}
-                  // The map is frozen while the diagram is open, but the boxes
-                  // are not: dragging one moves that box alone, which is how
-                  // the diagram is arranged.
-                  draggable={true}
-                  pane="expandedContentPane"
-                  eventHandlers={{
-                    click: () => {
-                      if (onProcessesSelect) onProcessesSelect([si], !isSubSelected);
-                    },
-                    dragend: (e) => handleDragEnd(e, 'sub', String(si)),
-                  }}
-                  icon={createDivIcon(
-                    '',
-                    p.name,
-                    '',
-                    p.box_scale ? parseFloat(String(p.box_scale)) : 1.5,
-                    isSubSelected,
-                    allowMultiMove && selectedIds.has(`sub-${si}`),
-                    'sub',
-                    String(si)
-                  )}
-                />
-              );
-            });
-          })}
-
-          {/* Children (if subprocess expanded) */}
-          {shown.map((p, si) => {
-            if (!childMapExpanded[si]) return null;
-            return (p.children || []).map((child, ci) => {
-              const lat = parseFloat(String(child.lat));
-              const lon = parseFloat(String(child.lon));
-              if (isNaN(lat) || isNaN(lon)) return null;
-
-              const isChildSelected =
-                selectedStreams === undefined ||
-                (child.streams || []).length === 0 ||
-                (child.streams || []).some(
-                  (_, sidx) => selectedStreams?.[`stream_${si}_${ci}_${sidx}`] !== false
-                );
-
-              return (
-                <Marker
-                  key={`child-${si}-${ci}`}
-                  position={[lat, lon]}
-                  // The map is frozen while the diagram is open, but the boxes
-                  // are not: dragging one moves that box alone, which is how
-                  // the diagram is arranged.
-                  draggable={true}
-                  pane="expandedContentPane"
-                  eventHandlers={{
-                    dragend: (e) => handleDragEnd(e, 'child', `${si}-${ci}`),
-                  }}
-                  icon={createDivIcon(
-                    '',
-                    child.name,
-                    '',
-                    child.box_scale ? parseFloat(String(child.box_scale)) : 1.2,
-                    isChildSelected,
-                    allowMultiMove && selectedIds.has(`child-${si}-${ci}`),
-                    'child',
-                    `${si}-${ci}`
-                  )}
-                />
-              );
-            });
-          })}
-        </Pane>
-
-        {/* 5. Hierarchical Expanded Bubbles — Top-most interaction */}
-        <Pane name="expandedBubblesPane" style={{ zIndex: 750 }}>
-          <StreamArrowsOverlay
-            processes={shown}
-            groups={groups}
-            subprocessMapExpanded={subprocessMapExpanded}
-            childMapExpanded={childMapExpanded}
-            selectedStreams={selectedStreams}
-            onSelectionToggle={onSelectionToggle}
-            onElementDoubleClick={onElementDoubleClick}
-            locked={locked}
-          />
-        </Pane>
-
-        <BoxSelector
-          active={locked} // Always active when map is locked
-          locked={locked}
-          onSelect={(inBox) => {
-            lastSelectionTime.current = Date.now();
-            const { idxs: idxsInBox, ids } = boxesInSelection(
-              inBox,
-              groups,
-              groupCoordinates,
-              shown,
-              subprocessMapExpanded,
-              isCanvasActive
-            );
-            const newSelected = new Set(allowMultiMove ? ids : []);
-
-            if (allowMultiMove) setSelectedIds(newSelected);
-
-            // 3. Smart Toggle for Analysis Streams
-            if (onProcessesSelect && idxsInBox.length > 0) {
-              const uniqueIdxs = Array.from(new Set(idxsInBox));
-
-              const allInBoxSelected = uniqueIdxs.every((pi) => {
-                const p = processes[pi];
-                return (p.streams || []).every(
-                  (_: any, si: number) => selectedStreams?.[`stream_${pi}_${si}`] !== false
-                );
-              });
-
-              onProcessesSelect(uniqueIdxs, !allInBoxSelected);
-            }
-          }}
-        />
-
-        {onMoveEnd && <MapMoveHandler onMoveEnd={onMoveEnd} locked={locked} />}
-        <MapMountFitter center={center} zoom={zoom} />
-        <MapCenterSync center={center} zoom={zoom} />
-        <MapFullscreenResizer active={isFullscreen} />
-      </MapContainer>
+          {onMoveEnd && <MapMoveHandler onMoveEnd={onMoveEnd} locked={locked} />}
+          <MapMountFitter center={center} zoom={zoom} />
+          <MapCenterSync center={center} zoom={zoom} />
+          <MapFullscreenResizer active={isFullscreen} />
+        </MapContainer>
+      )}
     </div>
   );
 }

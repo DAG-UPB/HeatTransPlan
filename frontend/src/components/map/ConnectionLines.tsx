@@ -4,6 +4,7 @@ import L from 'leaflet';
 import type { ProcessNode } from '../../types/process';
 import type { GroupCoords } from './types';
 import { boxHalf, routeConnection } from './connectionRoute';
+import { DOT_SIZE } from './mapHelpers';
 
 const LINE = '#64748b';
 
@@ -16,6 +17,7 @@ export function ConnectionLines({
   groupCoordinates,
   subprocessMapExpanded,
   childMapExpanded,
+  compact = false,
 }: {
   processes: ProcessNode[];
   groups: number[][];
@@ -23,6 +25,8 @@ export function ConnectionLines({
   groupCoordinates: Record<string, GroupCoords>;
   subprocessMapExpanded: Record<number, boolean>;
   childMapExpanded: Record<number, boolean>;
+  /** The processes are small squares (createDotIcon), not named boxes. */
+  compact?: boolean;
   onElementDoubleClick?: (type: 'group' | 'sub' | 'child' | 'stream', id: any, subId?: any) => void;
 }) {
   const map = useMap();
@@ -63,8 +67,9 @@ export function ConnectionLines({
 
     const p1 = map.latLngToContainerPoint([srcLat, srcLon]);
     const p2 = map.latLngToContainerPoint([tLat, tLon]);
-    const src = boxHalf(p.name, p.box_scale);
-    const dst = boxHalf(tgt.name, tgt.box_scale);
+    const dot = { w: DOT_SIZE / 2, h: DOT_SIZE / 2 };
+    const src = compact ? dot : boxHalf(p.name, p.box_scale);
+    const dst = compact ? dot : boxHalf(tgt.name, tgt.box_scale);
     // Edge to edge, so no part of the line hides under a box.
     const route = routeConnection(p1, p2, src, dst);
     if (!route) return null;

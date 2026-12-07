@@ -96,6 +96,57 @@
   cursor: crosshair !important;
 }
 
+/* A map that pans with a plain drag (Shift + drag selects): the hand. */
+.map-pannable.pa-selection-active .leaflet-container {
+  cursor: grab !important;
+}
+.map-pannable.pa-selection-active .leaflet-container.leaflet-dragging {
+  cursor: grabbing !important;
+}
+.map-pannable.pa-selection-active .leaflet-marker-icon,
+.map-pannable.pa-selection-active .stream-bubble {
+  cursor: pointer !important;
+}
+
+/* A process as a small square (compact map), its name underneath. */
+.map-dot-icon {
+  background: none;
+  border: none;
+}
+.map-dot {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  background: #2e7d32;
+  border: 1.5px solid #fff;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #1b5e20, var(--shadow-sm);
+}
+.map-dot-icon:hover .map-dot {
+  transform: scale(1.25);
+}
+/* The name in small type under the square. */
+.map-dot-name {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #1b5e20;
+  background: rgba(255, 255, 255, 0.85);
+  padding: 0 3px;
+  border-radius: 3px;
+  pointer-events: none;
+}
+.map-dot-tip {
+  font-weight: 600;
+  font-size: 12px;
+  padding: 2px 7px;
+}
+
 .pa-selection-toast {
   animation: slideDown 0.3s ease-out;
 }

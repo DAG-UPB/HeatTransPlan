@@ -38,6 +38,21 @@ export default function HPIOptimizationChartHelp() {
         <br />
         {t('optimization.desc_opt_chart_rest')}
       </p>
+      <hr style={{ margin: '8px 0', borderColor: 'var(--border)' }} />
+      {/* The three temperatures a point's hover shows. */}
+      <p style={{ fontWeight: 600, marginBottom: '4px' }}>{t('optimization.temps.title')}</p>
+      <p style={{ fontSize: '0.8rem' }}>
+        <b>T* ({t('optimization.hover_curve')})</b>: {t('optimization.temps.star')}
+        <br />
+        <br />
+        <b>
+          T<sub>Sink,out</sub> / T<sub>Source,out</sub>
+        </b>
+        : {t('optimization.temps.process')}
+        <br />
+        <br />
+        <b>{t('optimization.hover_pump')}</b>: {t('optimization.temps.pump')}
+      </p>
     </>
   );
 }

@@ -25,7 +25,6 @@ const SAME_IN_BOTH = new Set([
   'stream_selector.col_CP', // symbol and unit
   'stream_selector.col_Q', // symbol and unit
   'optimization.panel.sub.q', // symbol and unit
-  'optimization.panel.sub.temp', // abbreviation and unit
   'optimization.desc_opt_panel_c5', // unit only
   'optimization.desc_opt_panel_c6', // formula only
   'optimization.carnot_50', // proper noun

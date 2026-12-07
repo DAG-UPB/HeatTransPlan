@@ -471,56 +471,53 @@ export default function HeatPumpIntegration({
       {' ⓘ'}
     </tspan>
   );
-  const procTemp = (v: number | null | undefined) =>
-    `${t('hp_int.process_temp')} ${v != null ? `${f1(v)} °C` : '–'}`;
+  const degC = (v: number | null | undefined) => (v != null ? `${f1(v)} °C` : '–');
   const pumpT = (name: string, v: number | null | undefined) => (
     <>
-      T{sub(name)} {v != null ? `${f1(v)} °C` : '–'}
+      T{sub(name)} {degC(v)}
     </>
   );
   // The hot end of each side on the right, as on the curve beside it: the
   // sink comes in (cold) on the left and leaves (hot) upwards on the right;
   // the source comes in (hot) from below on the right and leaves (cold)
-  // downwards on the left. Each end: its name, the process temperature, and
-  // what the pump sees with its training column, at the process line when
-  // connected directly, at the water circuit otherwise.
+  // downwards on the left. Each end shows a temperature, no names: connected
+  // directly, the pump's T at the process pipe (the process's own, the same
+  // value); with a water circuit, T at the process pipe (what the system
+  // delivers or takes) and the inner circuit's temperature as a number.
   const pipeEnd = (
     x: number,
     anchor: 'start' | 'end',
     y0: number,
     color: string,
-    title: string,
     procValue: number | null | undefined,
     name: string,
     pumpValue: number | null | undefined,
     loop: { x: number; anchor: 'start' | 'end'; y: number } | null,
     procKey: InfoKey,
     pumpKey: InfoKey
-  ) => (
-    <>
-      <text x={x} y={y0} textAnchor={anchor} className="hpv-small" fill={color}>
-        {title}
+  ) => {
+    const label = (
+      at: { x: number; y: number; anchor: 'start' | 'end' },
+      key: InfoKey,
+      body: ReactNode
+    ) => (
+      <text x={at.x} y={at.y} textAnchor={at.anchor} className="hpi-temp" fill={color}>
+        {at.anchor === 'end' && infoMark(key)}
+        {at.anchor === 'end' && ' '}
+        {body}
+        {at.anchor === 'start' && infoMark(key)}
       </text>
-      <text x={x} y={y0 + 22} textAnchor={anchor} className="hpi-temp" fill={color}>
-        {anchor === 'end' && infoMark(procKey)}
-        {anchor === 'end' && ' '}
-        {procTemp(procValue)}
-        {anchor === 'start' && infoMark(procKey)}
-      </text>
-      <text
-        x={loop ? loop.x : x}
-        y={loop ? loop.y : y0 + 46}
-        textAnchor={loop ? loop.anchor : anchor}
-        className="hpi-temp"
-        fill={color}
-      >
-        {(loop ? loop.anchor : anchor) === 'end' && infoMark(pumpKey)}
-        {(loop ? loop.anchor : anchor) === 'end' && ' '}
-        {pumpT(name, pumpValue)}
-        {(loop ? loop.anchor : anchor) === 'start' && infoMark(pumpKey)}
-      </text>
-    </>
-  );
+    );
+    const pipe = { x, y: y0 + 22, anchor };
+    return loop ? (
+      <>
+        {label(pipe, procKey, pumpT(name, procValue))}
+        {label(loop, pumpKey, degC(pumpValue))}
+      </>
+    ) : (
+      label(pipe, pumpKey, pumpT(name, pumpValue))
+    );
+  };
   const sinkLabels = (
     <>
       {pipeEnd(
@@ -528,7 +525,6 @@ export default function HeatPumpIntegration({
         'end',
         -20,
         SINK,
-        t('hp_int.sink_in'),
         needIn.sink,
         'Sink,in',
         pumpIn.sink,
@@ -541,7 +537,6 @@ export default function HeatPumpIntegration({
         'start',
         -20,
         SINK,
-        t('hp_int.sink_out'),
         need?.sink,
         'Sink,out',
         pump?.sink,
@@ -558,7 +553,6 @@ export default function HeatPumpIntegration({
         'start',
         728,
         SOURCE,
-        t('hp_int.source_in'),
         needIn.source,
         'Source,in',
         pumpIn.source,
@@ -571,7 +565,6 @@ export default function HeatPumpIntegration({
         'end',
         728,
         SOURCE,
-        t('hp_int.source_out'),
         need?.source,
         'Source,out',
         pump?.source,
@@ -1087,7 +1080,9 @@ export default function HeatPumpIntegration({
                   t(`hp_int.calc2.star_sub_${c.key}`, { half: f1(half), tmin: f1(tMin) })
                 )}
                 {row(
-                  t('hp_int.calc2.process'),
+                  <>
+                    {t(`hp_int.calc2.process_${c.key}`)} · T<sub>{c.name},out</sub>
+                  </>,
                   c.need,
                   t(`hp_int.calc2.process_sub_${c.key}`, {
                     star: f1(c.star),
@@ -1096,30 +1091,19 @@ export default function HeatPumpIntegration({
                   })
                 )}
                 {row(
-                  <>
-                    {t('hp_int.calc2.out')} · T<sub>{c.name},out</sub>
-                  </>,
+                  t('hp_int.calc2.out'),
                   c.out,
                   c.indirect
                     ? t(`hp_int.calc2.out_circ_${c.key}`, { dt: f1(extra) })
                     : t('hp_int.calc2.out_direct'),
                   c.color
                 )}
-                {row(
-                  <>
-                    {t('hp_int.calc2.in')} · T<sub>{c.name},in</sub>
-                  </>,
-                  c.inlet,
-                  inletText(c),
-                  c.color
-                )}
+                {row(t('hp_int.calc2.in'), c.inlet, inletText(c), c.color)}
               </section>
             ))}
           </div>
           <div className="hpi-c2-lift">
-            <span>
-              {t('hp_int.lift')} = T<sub>Sink,out</sub> − T<sub>Source,out</sub>
-            </span>
+            <span>{t('hp_int.lift_pump')}</span>
             <b>{f1(pump!.sink - pump!.source)} K</b>
             <span className="hpi-c2-arrow">→</span>
             <span>COP</span>
@@ -1139,10 +1123,15 @@ export default function HeatPumpIntegration({
     const src = sideOf('source');
     if (!snk || !src || !pump || !need) return null;
     const dt = f1(extra);
+    // The T names belong to the process (the top of the drawing). Connected
+    // directly the pump's temperature is the process's own, so it has the
+    // name too; with a water circuit it is the inner circuit's temperature.
+    const pumpTitle = (name: string, indirect: boolean, into: boolean) =>
+      indirect ? t(into ? 'hp_int.info.loop_in' : 'hp_int.info.loop_out') : `T ${name}`;
     switch (key) {
       case 'sinkOut':
         return {
-          title: 'T Sink,out',
+          title: pumpTitle('Sink,out', snkIndirect, false),
           text: t('hp_int.info.sinkOut', {
             star: f1(snk.star),
             how: snkIndirect
@@ -1156,7 +1145,7 @@ export default function HeatPumpIntegration({
         };
       case 'sourceOut':
         return {
-          title: 'T Source,out',
+          title: pumpTitle('Source,out', srcIndirect, false),
           text: t('hp_int.info.sourceOut', {
             star: f1(src.star),
             how: srcIndirect
@@ -1169,12 +1158,18 @@ export default function HeatPumpIntegration({
           }),
         };
       case 'sinkIn':
-        return { title: 'T Sink,in', text: `${inletText(snk)} ${t('hp_int.calc2.why')}` };
+        return {
+          title: pumpTitle('Sink,in', snkIndirect, true),
+          text: `${inletText(snk)} ${t('hp_int.calc2.why')}`,
+        };
       case 'sourceIn':
-        return { title: 'T Source,in', text: `${inletText(src)} ${t('hp_int.calc2.why')}` };
+        return {
+          title: pumpTitle('Source,in', srcIndirect, true),
+          text: `${inletText(src)} ${t('hp_int.calc2.why')}`,
+        };
       case 'procSinkOut':
         return {
-          title: t('hp_int.sink_out'),
+          title: 'T Sink,out',
           text: t('hp_int.info.procSinkOut', {
             star: f1(snk.star),
             half: f1(half),
@@ -1183,7 +1178,7 @@ export default function HeatPumpIntegration({
         };
       case 'procSourceOut':
         return {
-          title: t('hp_int.source_out'),
+          title: 'T Source,out',
           text: t('hp_int.info.procSourceOut', {
             star: f1(src.star),
             half: f1(half),
@@ -1192,7 +1187,7 @@ export default function HeatPumpIntegration({
         };
       case 'procSinkIn':
         return {
-          title: t('hp_int.sink_in'),
+          title: 'T Sink,in',
           text: snkIndirect
             ? t('hp_int.info.procSinkIn_circ', {
                 pin: f1(pumpIn.sink ?? 0),
@@ -1203,7 +1198,7 @@ export default function HeatPumpIntegration({
         };
       case 'procSourceIn':
         return {
-          title: t('hp_int.source_in'),
+          title: 'T Source,in',
           text: srcIndirect
             ? t('hp_int.info.procSourceIn_circ', {
                 pin: f1(pumpIn.source ?? 0),

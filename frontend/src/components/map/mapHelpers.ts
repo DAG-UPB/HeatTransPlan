@@ -45,6 +45,22 @@ export function createDivIcon(
   });
 }
 
+/** A process as a small square with its name in small type underneath, for
+ *  maps that only show where things are (the analysis map), where the named
+ *  boxes covered the stream circles. A long name is shortened; the whole name
+ *  is the tooltip the map adds. */
+export const DOT_SIZE = 12;
+export const DOT_NAME_CHARS = 16;
+export function createDotIcon(name: string, isSelected: boolean = true) {
+  const shown = name.length > DOT_NAME_CHARS ? `${name.slice(0, DOT_NAME_CHARS - 1)}…` : name;
+  return L.divIcon({
+    className: 'map-dot-icon',
+    html: `<div class="map-dot" style="opacity:${isSelected ? 1 : 0.4}"></div><div class="map-dot-name" style="opacity:${isSelected ? 1 : 0.6}">${escapeHtml(shown)}</div>`,
+    iconSize: [DOT_SIZE, DOT_SIZE],
+    iconAnchor: [DOT_SIZE / 2, DOT_SIZE / 2],
+  });
+}
+
 export function streamColor(
   isHot: boolean,
   t: number,

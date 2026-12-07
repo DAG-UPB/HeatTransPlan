@@ -29,7 +29,7 @@ Both models are neural networks (scikit-learn `MLPRegressor`, two hidden layers 
 
 | Model | Temperatures it sees | MAE (COP) | $R^2$ |
 |---|---|---|---|
-| **4 temperatures (standard)** | source supply and return, sink return and supply | 0.06 | 0.990 |
+| **4 temperatures (standard; "Data-driven" in the app)** | source supply and return, sink return and supply | 0.06 | 0.990 |
 | 2 temperatures | source return, sink supply | 0.22 | 0.945 |
 
 MAE and $R^2$ are measured on the 20 % of the points held back from training (mean COP there 4.61), so the 4-temperature model misses by about 1.3 % on average, the 2-temperature model by about 5 %.
@@ -194,14 +194,14 @@ Every reported point records **how its COP was arrived at**, so a number can be 
 
 ## Temperature Approach Corrections
 
-Before predicting the COP, process temperatures are corrected for heat exchanger approach temperature differences:
+Before predicting the COP, the heat source and heat sink temperatures ($T_{Source,out}$, $T_{Sink,out}$) are corrected for heat exchanger approach temperature differences:
 
 $$
-T_{source,model} = T_{source,process} - \Delta T_{evap}
+T_{source,model} = T_{Source,out} - \Delta T_{evap}
 $$
 
 $$
-T_{sink,model} = T_{sink,process} + \Delta T_{cond}
+T_{sink,model} = T_{Sink,out} + \Delta T_{cond}
 $$
 
 where $\Delta T_{evap}$ and $\Delta T_{cond}$ are the minimum approach temperature drops across the evaporator and condenser heat exchangers (typically 5 K each).

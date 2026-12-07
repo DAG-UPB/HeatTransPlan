@@ -262,13 +262,17 @@ export default function HPIOptimizationTable({
                 )}
                 {header(
                   'T_sink',
-                  t('optimization.panel.sub.temp'),
+                  <span style={{ textTransform: 'none' }}>
+                    T<sub>Sink,out</sub> (°C)
+                  </span>,
                   t('optimization.title_actual_sink_temp'),
                   t('optimization.desc_actual_sink_temp')
                 )}
                 {header(
                   'T_sink',
-                  t('optimization.panel.sub.temp_shifted', { k: `+${tMin / 2}` }),
+                  <span style={{ textTransform: 'none' }}>
+                    T* ({t('optimization.hover_curve')}, +{tMin / 2} K)
+                  </span>,
                   t('optimization.title_shifted_sink_temp'),
                   t('optimization.desc_shifted_sink_temp'),
                   { noIcon: true }
@@ -281,13 +285,17 @@ export default function HPIOptimizationTable({
                 )}
                 {header(
                   'T_source',
-                  t('optimization.panel.sub.temp'),
+                  <span style={{ textTransform: 'none' }}>
+                    T<sub>Source,out</sub> (°C)
+                  </span>,
                   t('optimization.title_actual_source_temp'),
                   t('optimization.desc_actual_source_temp')
                 )}
                 {header(
                   'T_source',
-                  t('optimization.panel.sub.temp_shifted', { k: `−${tMin / 2}` }),
+                  <span style={{ textTransform: 'none' }}>
+                    T* ({t('optimization.hover_curve')}, −{tMin / 2} K)
+                  </span>,
                   t('optimization.title_shifted_source_temp'),
                   t('optimization.desc_shifted_source_temp'),
                   { noIcon: true }

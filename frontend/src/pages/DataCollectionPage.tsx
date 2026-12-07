@@ -527,6 +527,8 @@ export default function DataCollectionPage() {
               }
               zoom={state.map_zoom || 17}
               locked={uiMode === 'analyze'}
+              // The analysis map opens on the area last seen here.
+              rememberView
               processes={state.processes}
               groups={state.proc_groups}
               groupNames={state.proc_group_names}

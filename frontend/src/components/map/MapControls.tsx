@@ -8,16 +8,20 @@ import L from 'leaflet';
 import { useTranslation } from 'react-i18next';
 import { CANVAS_SHARE } from './connectionRoute';
 import { escapeHtml, safeImageUrl } from '../../utils/safeHtml';
+import { rememberMapView } from './lastView';
 
 export function MapController({
   center,
   zoom,
   locked,
+  pannable = false,
   frozen,
 }: {
   center: [number, number];
   zoom: number;
   locked: boolean;
+  /** Locked, but the view still pans with the mouse (see MapViewer). */
+  pannable?: boolean;
   /** True while a diagram is open: the map must stay exactly where it is. */
   frozen: boolean;
 }) {
@@ -30,7 +34,8 @@ export function MapController({
   }, [center, zoom, locked, map]);
   useEffect(() => {
     if (locked) {
-      map.dragging.disable();
+      if (pannable && !frozen) map.dragging.enable();
+      else map.dragging.disable();
       // Zooming stays: locking is about placing things, not about the view.
       // Around the centre, so a locked map cannot drift sideways.
       L.setOptions(map, { scrollWheelZoom: 'center', touchZoom: 'center' });
@@ -54,7 +59,27 @@ export function MapController({
       if ((map as any).touchZoom) (map as any).touchZoom.enable();
       if ((map as any).tap) (map as any).tap.enable();
     }
-  }, [locked, frozen, map]);
+  }, [locked, pannable, frozen, map]);
+  return null;
+}
+
+/** Keeps this map's view as the last one shown (see lastView), on every move
+ *  and zoom, locked or not: the analysis map opens on the same area. */
+export function MapViewRecorder() {
+  const map = useMap();
+  useEffect(() => {
+    const save = () => {
+      const s = map.getSize();
+      if (!s.x || !s.y) return;
+      const c = map.getCenter();
+      rememberMapView({ center: [c.lat, c.lng], zoom: map.getZoom(), width: s.x, height: s.y });
+    };
+    save();
+    map.on('moveend zoomend resize', save);
+    return () => {
+      map.off('moveend zoomend resize', save);
+    };
+  }, [map]);
   return null;
 }
 
