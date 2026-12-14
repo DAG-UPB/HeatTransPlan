@@ -13,7 +13,13 @@ import { regionTraces } from './pinchRegions';
 import { atRecoveryShare } from './recoveryShare';
 import { formatDe } from '../../utils/numberFormat';
 import { COLD, HOT } from '../../utils/streamColors';
-import { hAtT, shiftedRange, tempUnderMouse, usePinchLink } from '../../store/pinchLinkStore';
+import {
+  hAtT,
+  shiftedRange,
+  tempUnderMouse,
+  usePinchLink,
+  type LinkStream,
+} from '../../store/pinchLinkStore';
 import { useProjectStore } from '../../store/projectStore';
 import { chartStreams } from '../../utils/streamUtils';
 
@@ -54,6 +60,10 @@ export default function PinchCurvesChart() {
   const { hoverT, region, hidden, stream, explain, setHoverT, setRegion, toggle } = usePinchLink();
   const processes = useProjectStore((s) => s.state.processes);
   const selection = useAnalysisStore((s) => s.selectedStreams);
+  // The streams under the mouse on a composite curve, anywhere along the
+  // line (Plotly itself only reacts near a point): their whole piece is
+  // marked as for a stream hovered in the list.
+  const [onCurve, setOnCurve] = useState<{ key: string; streams: LinkStream[] } | null>(null);
 
   if (!pinchResult) return null;
 
@@ -317,54 +327,66 @@ export default function PinchCurvesChart() {
       }
   }
 
-  // A stream hovered in the stream list: its piece of the hot or cold
-  // composite curve drawn over thick, and its temperature range shaded on the
-  // GCC (always shifted).
+  // A stream hovered in the stream list, or the streams under the mouse on a
+  // curve: their piece of the hot or cold composite curve drawn over thick,
+  // and their temperature range shaded on the GCC (always shifted).
   const streamShapes: any[] = [];
-  if (explain && stream) {
-    const curve = stream.hot ? diagram.hot : diagram.cold;
-    const [sLo, sHi] = shiftedRange(stream, half);
-    const [lo, hi] = showShifted
-      ? [sLo, sHi]
-      : [Math.min(stream.tin, stream.tout), Math.max(stream.tin, stream.tout)];
-    const seg = [
-      ...curve.H.map((h, k) => [h, curve.T[k]]).filter(([, tt]) => tt > lo && tt < hi),
-      ...[lo, hi].map((tt) => [hAtT(curve.H, curve.T, tt), tt]).filter(([h]) => h !== null),
-    ].sort((a, b) => (a[1] as number) - (b[1] as number)) as number[][];
-    const color = stream.hot ? 'rgba(220,38,38,0.45)' : 'rgba(37,99,235,0.45)';
-    if (seg.length > 1) {
-      left.push({
-        x: seg.map(([h]) => h),
-        y: seg.map(([, tt]) => tt),
-        mode: 'lines',
-        line: { color, width: 9 },
-        hoverinfo: 'skip',
-        showlegend: false,
+  const marked: LinkStream[] = stream ? [stream] : (onCurve?.streams ?? []);
+  if (explain && marked.length) {
+    const hot = marked[0].hot;
+    const curve = hot ? diagram.hot : diagram.cold;
+    const color = hot ? 'rgba(220,38,38,0.45)' : 'rgba(37,99,235,0.45)';
+    let mid: number[] | null = null;
+    for (const m of marked) {
+      const [sLo, sHi] = shiftedRange(m, half);
+      const [lo, hi] = showShifted
+        ? [sLo, sHi]
+        : [Math.min(m.tin, m.tout), Math.max(m.tin, m.tout)];
+      const seg = [
+        ...curve.H.map((h, k) => [h, curve.T[k]]).filter(([, tt]) => tt > lo && tt < hi),
+        ...[lo, hi].map((tt) => [hAtT(curve.H, curve.T, tt), tt]).filter(([h]) => h !== null),
+      ].sort((a, b) => (a[1] as number) - (b[1] as number)) as number[][];
+      if (seg.length > 1) {
+        left.push({
+          x: seg.map(([h]) => h),
+          y: seg.map(([, tt]) => tt),
+          mode: 'lines',
+          line: { color, width: 9 },
+          hoverinfo: 'skip',
+          showlegend: false,
+        });
+        mid ??= seg[Math.floor(seg.length / 2)];
+      }
+      streamShapes.push({
+        type: 'rect',
+        xref: 'x2 domain',
+        x0: 0,
+        x1: 1,
+        y0: sLo,
+        y1: sHi,
+        fillcolor: hot ? 'rgba(220,38,38,0.1)' : 'rgba(37,99,235,0.1)',
+        line: { width: 0 },
+        layer: 'below',
       });
-      const mid = seg[Math.floor(seg.length / 2)];
+    }
+    if (mid)
       labels.push({
         xref: 'x',
         x: mid[0],
         y: mid[1],
-        xanchor: stream.hot ? 'right' : 'left',
-        xshift: stream.hot ? -10 : 10,
+        xanchor: hot ? 'right' : 'left',
+        xshift: hot ? -10 : 10,
         showarrow: false,
-        text: `<b>${stream.name}</b><br>${formatDe(stream.tin, 1)} → ${formatDe(stream.tout, 1)} °C · ${kw(stream.Q, 0)}`,
-        font: { size: 10, color: stream.hot ? '#B91C1C' : '#1D4ED8' },
+        align: 'left',
+        text: marked
+          .map(
+            (m) =>
+              `<b>${esc(m.name)}</b><br>${formatDe(m.tin, 1)} → ${formatDe(m.tout, 1)} °C · ${kw(m.Q, 0)}`
+          )
+          .join('<br>'),
+        font: { size: 10, color: hot ? '#B91C1C' : '#1D4ED8' },
         bgcolor: isDark ? 'rgba(15,23,42,0.85)' : 'rgba(255,255,255,0.9)',
       });
-    }
-    streamShapes.push({
-      type: 'rect',
-      xref: 'x2 domain',
-      x0: 0,
-      x1: 1,
-      y0: sLo,
-      y1: sHi,
-      fillcolor: stream.hot ? 'rgba(220,38,38,0.1)' : 'rgba(37,99,235,0.1)',
-      line: { width: 0 },
-      layer: 'below',
-    });
   }
 
   // Legend entries switched off, and the area hovered here or on a card lit up.
@@ -395,6 +417,7 @@ export default function PinchCurvesChart() {
     idOf(hidden),
     region ?? '',
     idOf(stream),
+    onCurve?.key ?? '',
     isDark,
     idOf(processes),
     idOf(selection),
@@ -472,6 +495,8 @@ export default function PinchCurvesChart() {
 
   const layout: any = {
     datarevision: dataRevision,
+    // A zoom stays while only the hover changes; new data starts afresh.
+    uirevision: [idOf(pinchResult), showShifted, recoveryPct, idOf(selection)].join('|'),
     height: 600,
     separators: ',.',
     paper_bgcolor: 'rgba(0,0,0,0)',
@@ -482,6 +507,11 @@ export default function PinchCurvesChart() {
       ...axis,
       domain: [0, 0.48],
       anchor: 'y',
+      // Fixed from the curves alone (with Plotly's usual margin): drawn by
+      // itself, the thick line of a hovered stream widened the axis, and the
+      // whole plot jumped with every hover.
+      range: [Math.min(...allH) - 0.063 * spanH, Math.max(...allH) + 0.063 * spanH],
+      autorange: false,
       title: { text: t('analysis.charts.enthalpy_flow'), font: { color: ink } },
     },
     xaxis2: {
@@ -640,10 +670,43 @@ export default function PinchCurvesChart() {
         if (near) setRegion('pinch');
         else if (onPinch.current) setRegion(null);
         onPinch.current = near;
+        // On a composite curve (within 8 px of it): the streams through
+        // that temperature on that curve.
+        let hit: LinkStream[] = [];
+        const xa = fl?.xaxis;
+        if (explain && temp !== null && xa && !onGcc) {
+          const px = x - xa._offset;
+          const dist = (c: { H: number[]; T: number[] }) => {
+            const h = hAtT(c.H, c.T, temp);
+            return h === null ? Infinity : Math.abs(xa.l2p(h) - px);
+          };
+          const dHot = hidden.hot ? Infinity : dist(diagram.hot);
+          const dCold = hidden.cold ? Infinity : dist(diagram.cold);
+          const side = Math.min(dHot, dCold) > 8 ? null : dHot <= dCold ? 'Hot' : 'Cold';
+          if (side)
+            hit = streams
+              .filter((st) => st.type === side)
+              .filter((st) => {
+                const k = showShifted ? (side === 'Hot' ? -half : half) : 0;
+                return (
+                  Math.min(st.Tin, st.Tout) + k <= temp && temp <= Math.max(st.Tin, st.Tout) + k
+                );
+              })
+              .map((st) => ({
+                name: st.name,
+                tin: st.Tin,
+                tout: st.Tout,
+                Q: st.Q ?? st.CP * Math.abs(st.Tout - st.Tin),
+                hot: side === 'Hot',
+              }));
+        }
+        const key = hit.map((h) => h.name).join('|');
+        if (key !== (onCurve?.key ?? '')) setOnCurve(key ? { key, streams: hit } : null);
       }}
       onMouseLeave={() => {
         setHoverT(null);
         setRegion(null);
+        setOnCurve(null);
       }}
     >
       <ChartHelpButton

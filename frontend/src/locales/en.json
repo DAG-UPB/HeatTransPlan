@@ -159,7 +159,7 @@
       "show_shifted": "Show Shifted Composite Curves",
       "show_explanations": "Show explanations",
       "reset_pinch_hint": "Restore ΔTmin (10 K), heat recovery, shifted curves and explanations to their starting values",
-      "reset_hpi_hint": "Restore the COP model, filters and the selected heat pump to their starting values"
+      "reset_hpi_hint": "Restore the COP model, filters, selected heat pump, connection and water circuit ΔT to their starting values and select all streams again"
     },
     "sections": {
       "notes": "Notes",
@@ -262,7 +262,8 @@
       "hot": "Source:",
       "cold": "Sink:",
       "all": "all",
-      "hint": "On this side, select only {{medium}} streams"
+      "hint": "On this side, select only {{medium}} streams",
+      "title": "Medium"
     }
   },
   "stream_selector": {
@@ -1624,7 +1625,14 @@
       "el": "power {{q}}",
       "of": "{{part}} of {{total}}",
       "delivered": "delivers {{q}}"
-    }
+    },
+    "streams_sink": "Supplied heat sinks",
+    "streams_source": "Used heat sources",
+    "streams_more": "+ {{n}} more",
+    "streams_process": "Process",
+    "streams_medium": "Medium",
+    "streams_apply": "Apply",
+    "streams_apply_hint": "Apply the marked changes and recalculate"
   },
   "stream_drawer": {
     "button": "Streams {{on}}/{{total}}",

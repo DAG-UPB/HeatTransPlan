@@ -2056,6 +2056,14 @@
   gap: 4px;
   font-size: 0.78rem;
 }
+.pa-quick-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  align-self: center;
+}
 .pa-quick-label {
   margin-right: 2px;
   font-weight: 600;
@@ -2211,4 +2219,33 @@
 }
 .pa-spill-add:hover {
   background: var(--primary-light);
+}
+
+/* The optimization chart's legend, under it: entries side by side, each in
+   its own cell. */
+.hpo-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 2px 16px;
+  padding: 0 12px 8px 24px;
+  font-size: 0.72rem;
+  color: var(--text-main);
+}
+.hpo-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hpo-legend-item svg {
+  flex: 0 0 auto;
+}
+.hpo-legend-item.off {
+  opacity: 0.4;
 }

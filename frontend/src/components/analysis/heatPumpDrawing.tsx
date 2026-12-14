@@ -158,13 +158,20 @@ export function CirculationPump({
   color: string;
   dir?: 1 | -1;
 }) {
+  // The P&ID symbol of a centrifugal pump: a circle, and two lines from
+  // either side to the outlet on the circle, which points along the flow
+  // (down the loop for dir 1, up for -1).
   const r = 11;
+  const tip = cy + r * dir;
   return (
     <g>
-      <circle cx={cx} cy={cy} r={r} className="hpv-box" stroke={color} />
+      <circle cx={cx} cy={cy} r={r} className="hpv-box" stroke={color} strokeWidth={1.6} />
       <path
-        d={`M${cx - 6 * dir},${cy - 7} L${cx + 8 * dir},${cy} L${cx - 6 * dir},${cy + 7} Z`}
-        fill={color}
+        d={`M${cx - r},${cy} L${cx},${tip} L${cx + r},${cy}`}
+        fill="none"
+        stroke={color}
+        strokeWidth={1.6}
+        strokeLinejoin="round"
       />
     </g>
   );

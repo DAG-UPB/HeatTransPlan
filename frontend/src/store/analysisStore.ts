@@ -76,6 +76,19 @@ interface AnalysisStore {
   // Heat pump selection for chart
   selectedHPTypes: string[];
 
+  /** Which detail of the chosen heat pump is open beside the chart (the
+   *  drawing, the calculation or the COP model); kept here so it stays open
+   *  while the analysis runs again (e.g. a stream switched off in the drawing). */
+  hpDetail: 'pump' | 'calc' | 'model' | null;
+  setHpDetail: (
+    d:
+      | 'pump'
+      | 'calc'
+      | 'model'
+      | null
+      | ((prev: 'pump' | 'calc' | 'model' | null) => 'pump' | 'calc' | 'model' | null)
+  ) => void;
+
   // Loading states
   pinchLoading: boolean;
   hpiLoading: boolean;
@@ -266,6 +279,8 @@ export const useAnalysisStore = create<AnalysisStore>()(
       hpiOptimizationResult: null,
       statusQuoResult: null,
       selectedHPTypes: [],
+      hpDetail: null,
+      setHpDetail: (d) => set((s) => ({ hpDetail: typeof d === 'function' ? d(s.hpDetail) : d })),
       pinchLoading: false,
       hpiLoading: false,
       hpiOptimizationLoading: false,

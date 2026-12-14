@@ -2,7 +2,7 @@
 
 exports[`HPIOptimizationChart > draws German the same 1`] = `
 "{
- "data": "[46 items 1628e7c4]",
+ "data": "[46 items 5821fa47]",
  "layout": {
   "title": {
    "text": "Optimierung - Realisierbare Wärmepumpenlösungen",
@@ -38,28 +38,17 @@ exports[`HPIOptimizationChart > draws German the same 1`] = `
     "color": "#1A1C1E"
    }
   },
-  "height": 820,
+  "height": 730,
   "paper_bgcolor": "rgba(0,0,0,0)",
   "plot_bgcolor": "rgba(0,0,0,0)",
   "margin": {
    "l": 80,
    "r": 20,
    "t": 40,
-   "b": 150
+   "b": 60
   },
   "hovermode": "closest",
-  "showlegend": true,
-  "legend": {
-   "orientation": "h",
-   "traceorder": "normal",
-   "x": 0.5,
-   "y": -0.12,
-   "xanchor": "center",
-   "yanchor": "top",
-   "font": {
-    "color": "#1A1C1E"
-   }
-  },
+  "showlegend": false,
   "shapes": [
    {
     "type": "line",
@@ -250,7 +239,7 @@ exports[`HPIOptimizationChart > draws German the same 1`] = `
 
 exports[`HPIOptimizationChart > draws a selection the same 1`] = `
 "{
- "data": "[52 items b4bcd564]",
+ "data": "[52 items ac522e27]",
  "layout": {
   "title": {
    "text": "Optimization - Feasible Heat Pump Solutions",
@@ -286,28 +275,17 @@ exports[`HPIOptimizationChart > draws a selection the same 1`] = `
     "color": "#1A1C1E"
    }
   },
-  "height": 820,
+  "height": 730,
   "paper_bgcolor": "rgba(0,0,0,0)",
   "plot_bgcolor": "rgba(0,0,0,0)",
   "margin": {
    "l": 80,
    "r": 20,
    "t": 40,
-   "b": 150
+   "b": 60
   },
   "hovermode": "closest",
-  "showlegend": true,
-  "legend": {
-   "orientation": "h",
-   "traceorder": "normal",
-   "x": 0.5,
-   "y": -0.12,
-   "xanchor": "center",
-   "yanchor": "top",
-   "font": {
-    "color": "#1A1C1E"
-   }
-  },
+  "showlegend": false,
   "shapes": [
    {
     "type": "line",
@@ -498,7 +476,7 @@ exports[`HPIOptimizationChart > draws a selection the same 1`] = `
 
 exports[`HPIOptimizationChart > draws dark the same 1`] = `
 "{
- "data": "[48 items 3979ab7]",
+ "data": "[48 items 22ffb34]",
  "layout": {
   "title": {
    "text": "Optimization - Feasible Heat Pump Solutions",
@@ -534,28 +512,17 @@ exports[`HPIOptimizationChart > draws dark the same 1`] = `
     "color": "#F8FAFC"
    }
   },
-  "height": 820,
+  "height": 730,
   "paper_bgcolor": "rgba(0,0,0,0)",
   "plot_bgcolor": "rgba(0,0,0,0)",
   "margin": {
    "l": 80,
    "r": 20,
    "t": 40,
-   "b": 150
+   "b": 60
   },
   "hovermode": "closest",
-  "showlegend": true,
-  "legend": {
-   "orientation": "h",
-   "traceorder": "normal",
-   "x": 0.5,
-   "y": -0.12,
-   "xanchor": "center",
-   "yanchor": "top",
-   "font": {
-    "color": "#F8FAFC"
-   }
-  },
+  "showlegend": false,
   "shapes": [
    {
     "type": "line",
@@ -746,7 +713,7 @@ exports[`HPIOptimizationChart > draws dark the same 1`] = `
 
 exports[`HPIOptimizationChart > draws the composite mode the same 1`] = `
 "{
- "data": "[46 items 2c865c43]",
+ "data": "[46 items 7d6c8640]",
  "layout": {
   "title": {
    "text": "Optimization - Feasible Heat Pump Solutions",
@@ -782,28 +749,17 @@ exports[`HPIOptimizationChart > draws the composite mode the same 1`] = `
     "color": "#1A1C1E"
    }
   },
-  "height": 820,
+  "height": 730,
   "paper_bgcolor": "rgba(0,0,0,0)",
   "plot_bgcolor": "rgba(0,0,0,0)",
   "margin": {
    "l": 80,
    "r": 20,
    "t": 40,
-   "b": 150
+   "b": 60
   },
   "hovermode": "closest",
-  "showlegend": true,
-  "legend": {
-   "orientation": "h",
-   "traceorder": "normal",
-   "x": 0.5,
-   "y": -0.12,
-   "xanchor": "center",
-   "yanchor": "top",
-   "font": {
-    "color": "#1A1C1E"
-   }
-  },
+  "showlegend": false,
   "shapes": [
    {
     "type": "line",
@@ -968,7 +924,7 @@ exports[`HPIOptimizationChart > draws the composite mode the same 1`] = `
 
 exports[`HPIOptimizationChart > draws the same 1`] = `
 "{
- "data": "[46 items 3b0a4077]",
+ "data": "[46 items a03a4594]",
  "layout": {
   "title": {
    "text": "Optimization - Feasible Heat Pump Solutions",
@@ -1004,28 +960,17 @@ exports[`HPIOptimizationChart > draws the same 1`] = `
     "color": "#1A1C1E"
    }
   },
-  "height": 820,
+  "height": 730,
   "paper_bgcolor": "rgba(0,0,0,0)",
   "plot_bgcolor": "rgba(0,0,0,0)",
   "margin": {
    "l": 80,
    "r": 20,
    "t": 40,
-   "b": 150
+   "b": 60
   },
   "hovermode": "closest",
-  "showlegend": true,
-  "legend": {
-   "orientation": "h",
-   "traceorder": "normal",
-   "x": 0.5,
-   "y": -0.12,
-   "xanchor": "center",
-   "yanchor": "top",
-   "font": {
-    "color": "#1A1C1E"
-   }
-  },
+  "showlegend": false,
   "shapes": [
    {
     "type": "line",

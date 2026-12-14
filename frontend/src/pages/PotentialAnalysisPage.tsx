@@ -568,6 +568,18 @@ export default function PotentialAnalysisPage() {
                     const s = useAnalysisStore.getState();
                     s.setCopFormula(null);
                     s.setSelectedHPPoints([]);
+                    // What the drawing changes goes back too: every stream
+                    // selected again (switched off in its lists), the
+                    // connection the streams suggest, the circuit's ΔT.
+                    const all = { ...s.selectedStreams };
+                    useProjectStore.getState().state.processes.forEach((pr, pi) =>
+                      (pr.streams ?? []).forEach((_, si) => {
+                        all[`stream_${pi}_${si}`] = true;
+                      })
+                    );
+                    s.setSelectedStreams(all);
+                    s.setIntegration(null);
+                    s.setCircuitDt(null);
                     // Remounts the panel, so its filters and sorting start over.
                     setHpiReset((n) => n + 1);
                   }}

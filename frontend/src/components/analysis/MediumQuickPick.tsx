@@ -69,6 +69,8 @@ export default function MediumQuickPick() {
 
   return (
     <div className="pa-quick-row">
+      {/* What the buttons pick by: the streams' medium. */}
+      <span className="pa-quick-title">{t('analysis.quick.title')}</span>
       {row('hot')}
       {row('cold')}
     </div>

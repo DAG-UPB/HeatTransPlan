@@ -60,7 +60,9 @@ export default function HPIOptimizationPanel() {
   // Right of the chart, on click, in the same place: the pump drawn (a zoom
   // on the chart's "HP" box, with lines to it), its calculation, or the COP
   // model with the optimization explained.
-  const [detail, setDetail] = useState<'pump' | 'calc' | 'model' | null>(null);
+  // In the store: stays open while the analysis runs again.
+  const detail = useAnalysisStore((s) => s.hpDetail);
+  const setDetail = useAnalysisStore((s) => s.setHpDetail);
   const optRowRef = useRef<HTMLDivElement>(null);
   const trainingAvailable = useFeatures().cop_training;
 

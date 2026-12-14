@@ -29,7 +29,12 @@
 .hpi-cases {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
+}
+.hpi-cases .hpi-head {
+  margin-right: 6px;
+  height: 22px;
 }
 .hpi-case {
   display: inline-flex;
@@ -272,9 +277,14 @@
   background: rgba(124, 58, 237, 0.06);
   font-size: 0.82rem;
 }
+.hpi-short-text {
+  flex: 1 1 260px;
+}
 .hpi-short p {
   margin: 0;
-  flex: 1 1 260px;
+}
+.hpi-short .hpi-suggest {
+  margin-top: 3px;
 }
 .hpi-short .hpi-more {
   flex: 0 0 auto;
@@ -595,4 +605,79 @@
   font-size: 1.4rem;
   color: var(--text-muted, #64748b);
   padding-top: 40px;
+}
+
+/* The streams each side of the heat pump serves (drawing, circuits 1 and 3). */
+.hpi-streams-title {
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--text-muted);
+}
+.hpi-streams-row {
+  font-size: 11px;
+  fill: var(--text-main);
+}
+.hpi-streams-apply rect {
+  fill: var(--surface, #fff);
+  stroke: var(--border, #ccc);
+}
+.hpi-streams-apply text {
+  font-size: 10px;
+  fill: var(--text-muted);
+}
+.hpi-streams-apply.ready {
+  cursor: pointer;
+}
+.hpi-streams-apply.ready rect {
+  fill: var(--primary, #1f6feb);
+  stroke: var(--primary, #1f6feb);
+}
+.hpi-streams-apply.ready text {
+  fill: #fff;
+  font-weight: 600;
+}
+.hpi-streams-item.pending .hpi-streams-row {
+  font-style: italic;
+}
+.hpi-streams-more {
+  font-size: 11px;
+  font-style: italic;
+  fill: var(--text-muted);
+}
+.hpi-streams-item {
+  cursor: pointer;
+  outline: none;
+}
+.hpi-streams-item.off .hpi-streams-row {
+  fill: var(--text-muted);
+  text-decoration: line-through;
+}
+.hpi-streams-item:focus-visible .hpi-streams-row {
+  text-decoration: underline;
+}
+/* A stream's details on hover: like the ⓘ popups, smaller, never in the way. */
+.hpi-stream-tip {
+  width: 240px;
+  pointer-events: none;
+  font-size: 0.78rem;
+  animation: none;
+}
+.hpi-stream-tip b {
+  display: block;
+  margin-bottom: 2px;
+}
+.hpi-streams-item:hover .hpi-streams-row {
+  font-weight: 600;
+}
+
+/* The water circuit's ΔT in the small line of the result box. */
+.hpi-suggest .hpi-circuit,
+.hpi-suggest .hpi-circuit label {
+  font-size: inherit;
+  color: inherit;
+}
+.hpi-suggest .hpi-circuit input {
+  width: 3.6em;
+  padding: 0 4px;
+  font-size: 0.72rem;
 }

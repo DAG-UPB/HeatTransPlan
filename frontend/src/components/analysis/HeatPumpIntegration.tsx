@@ -20,7 +20,10 @@ import {
   type OptimizedIntegrationPoint,
 } from '../../types/analysis';
 import ChartHelpButton from '../ui/ChartHelpButton';
-import type { IntegrationReason } from '../../utils/streamUtils';
+import { getStreamInfo, type IntegrationReason } from '../../utils/streamUtils';
+import { useAnalysisStore } from '../../store/analysisStore';
+import { formatDe } from '../../utils/numberFormat';
+import { useProjectStore } from '../../store/projectStore';
 import {
   CirculationPump,
   CoilExchanger,
@@ -271,6 +274,247 @@ function CoverBalance({
   );
 }
 
+/** The selected streams on one side of the heat pump: the sink side gets the
+ *  streams that are heated, the source side those that are cooled (the same
+ *  split as the suggested connection, suggestIntegration). */
+interface SideStream {
+  key: string;
+  /** Selected for the analysis. */
+  on: boolean;
+  name: string;
+  process: string;
+  medium: string;
+  tin: number;
+  tout: number;
+  CP: number;
+  Q: number;
+}
+function useSideStreams(): { sink: SideStream[]; source: SideStream[] } {
+  const processes = useProjectStore((st) => st.state.processes);
+  const selection = useAnalysisStore((st) => st.selectedStreams);
+  const sink: SideStream[] = [];
+  const source: SideStream[] = [];
+  // Every stream of the project, selected or not, so a deselected one can be
+  // switched back on here. Unset means selected, as everywhere.
+  processes.forEach((proc, pi) =>
+    (proc.streams ?? []).forEach((stream, si) => {
+      const info = getStreamInfo(stream);
+      if (info.tin === null || info.tout === null || info.CP === null) return;
+      const key = `stream_${pi}_${si}`;
+      const row = {
+        key,
+        on: selection[key] !== false,
+        name: stream.name || proc.name || key,
+        process: proc.name ?? '',
+        medium: stream.type ?? 'water',
+        tin: info.tin,
+        tout: info.tout,
+        CP: info.CP,
+        Q: info.Q ?? info.CP * Math.abs(info.tout - info.tin),
+      };
+      (info.tin > info.tout ? source : sink).push(row);
+    })
+  );
+  // By name, numbers in order: #1, #2, … #10.
+  const byName = (x: SideStream, y: SideStream) =>
+    x.name.localeCompare(y.name, undefined, { numeric: true });
+  return { sink: sink.sort(byName), source: source.sort(byName) };
+}
+
+/** The rows' names without the words they all start with ("Wärmesenke 1",
+ *  "Wärmesenke 2" → "#1", "#2"): the heading already says what they are. */
+function shortNames(names: string[]): string[] {
+  if (names.length < 2) return names;
+  const words = names.map((n) => n.split(/\s+/));
+  let common = 0;
+  while (words.every((w) => w.length > common + 1 && w[common] === words[0][common])) common++;
+  // A bare number left over reads as part of the temperature: #3.
+  return words.map((w) =>
+    w
+      .slice(common)
+      .join(' ')
+      .replace(/^(\d+)$/, '#$1')
+  );
+}
+
+/** A short list of a side's streams in a free corner of its circuit: at most
+ *  three rows, the largest first, then "+ n weitere"; each row tells more on
+ *  hover (process, medium, temperatures, CP, duty). */
+/** A row's details as shown on hover, placed inside the panel. */
+interface StreamTip {
+  title: string;
+  lines: string[];
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+function StreamList({
+  x,
+  y,
+  title,
+  rows,
+  color,
+  onTip,
+  pending,
+  onToggle,
+  dirty,
+  onApply,
+}: {
+  x: number;
+  y: number;
+  title: string;
+  rows: SideStream[];
+  color: string;
+  onTip: (tip: StreamTip | null) => void;
+  /** Clicks not yet applied, shared by both lists. */
+  pending: Record<string, boolean>;
+  onToggle: (key: string, on: boolean) => void;
+  /** Some change in either list waits for "Übernehmen". */
+  dirty: boolean;
+  onApply: () => void;
+}) {
+  const { t } = useTranslation();
+  // The title's drawn width, so the button sits right after it.
+  const [titleW, setTitleW] = useState(0);
+  const titleRef = (el: SVGTextElement | null) => {
+    if (!el) return;
+    const w = el.getComputedTextLength();
+    if (w && Math.abs(w - titleW) > 0.5) setTitleW(w);
+  };
+  if (!rows.length) return null;
+  const isOn = (r: SideStream) => pending[r.key] ?? r.on;
+  const toggle = (r: SideStream) => onToggle(r.key, !isOn(r));
+  const apply = onApply;
+  const shown = rows.slice(0, 3);
+  const onCount = rows.filter((r) => r.on).length;
+  const titleText = `${title} (${onCount === rows.length ? rows.length : `${onCount}/${rows.length}`})`;
+  // Until measured: about 5.8 px per character at 11 px bold.
+  const btnX = x + (titleW || titleText.length * 5.8) + 6;
+  const btnW = t('hp_int.streams_apply').length * 6 + 12;
+  const more = rows.length - shown.length;
+  const names = shortNames(rows.map((r) => r.name));
+  const short = (n: string) => (n.length > 16 ? `${n.slice(0, 15)}…` : n);
+  const f0 = (v: number) => formatDe(v);
+  const detail = (r: SideStream) =>
+    [
+      r.process && `${t('hp_int.streams_process')}: ${r.process}`,
+      `${t('hp_int.streams_medium')}: ${t(`stream.types.${r.medium}`, { defaultValue: r.medium })}`,
+      `T: ${f0(r.tin)} → ${f0(r.tout)} °C`,
+      `CP: ${formatDe(r.CP, 2)} kW/K`,
+      `Q: ${f0(r.Q)} kW`,
+    ].filter(Boolean) as string[];
+  // Shown at once on hover, next to the row (a browser's own tooltip on
+  // SVG comes late or not at all).
+  const show = (e: React.MouseEvent, tipTitle: string, lines: string[]) => {
+    const box = (e.currentTarget as Element).closest('.hpi-panel')?.getBoundingClientRect();
+    if (!box) return;
+    onTip({
+      title: tipTitle,
+      lines,
+      x: e.clientX - box.left,
+      y: e.clientY - box.top,
+      w: box.width,
+      h: box.height,
+    });
+  };
+  return (
+    <g className="hpi-streams">
+      <text ref={titleRef} x={x} y={y} className="hpi-streams-title">
+        {titleText}
+      </text>
+      {dirty && (
+        <g
+          className="hpi-streams-apply ready"
+          role="button"
+          tabIndex={0}
+          onClick={apply}
+          onKeyDown={(e) => {
+            if (e.key === ' ' || e.key === 'Enter') {
+              e.preventDefault();
+              apply();
+            }
+          }}
+        >
+          <title>{t('hp_int.streams_apply_hint')}</title>
+          <rect x={btnX} y={y - 11} width={btnW} height={15} rx={3} />
+          <text x={btnX + btnW / 2} y={y} textAnchor="middle">
+            {t('hp_int.streams_apply')}
+          </text>
+        </g>
+      )}
+      {shown.map((r, k) => {
+        const on = isOn(r);
+        return (
+          <g
+            key={r.key}
+            className={`hpi-streams-item${on ? '' : ' off'}${on !== r.on ? ' pending' : ''}`}
+            role="checkbox"
+            aria-checked={on}
+            aria-label={r.name}
+            tabIndex={0}
+            // A click selects or deselects the stream for the analysis.
+            onClick={() => toggle(r)}
+            onKeyDown={(e) => {
+              if (e.key === ' ' || e.key === 'Enter') {
+                e.preventDefault();
+                toggle(r);
+              }
+            }}
+            onMouseEnter={(e) => show(e, r.name, detail(r))}
+            onMouseMove={(e) => show(e, r.name, detail(r))}
+            onMouseLeave={() => onTip(null)}
+          >
+            {/* A row wide enough to hover and click anywhere on it. */}
+            <rect x={x - 2} y={y + 7 + 16 * k} width={210} height={16} fill="transparent" />
+            <rect
+              x={x}
+              y={y + 11 + 16 * k}
+              width={10}
+              height={10}
+              rx={2}
+              fill={on ? color : 'var(--surface, #fff)'}
+              stroke={color}
+              strokeWidth={1.2}
+            />
+            {on && (
+              <path
+                d={`M${x + 2.5},${y + 16 + 16 * k} l2,2.2 l3.5,-4.4`}
+                fill="none"
+                stroke="#fff"
+                strokeWidth={1.4}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            )}
+            <text x={x + 15} y={y + 20 + 16 * k} className="hpi-streams-row">
+              {short(names[rows.indexOf(r)])} {f0(r.tin)}→{f0(r.tout)} °C {f0(r.Q)} kW
+            </text>
+          </g>
+        );
+      })}
+      {more > 0 && (
+        <text
+          x={x + 13}
+          y={y + 20 + 16 * shown.length}
+          className="hpi-streams-more hpi-streams-item"
+          onMouseEnter={(e) =>
+            show(
+              e,
+              t('hp_int.streams_more', { n: more }),
+              rows.slice(3).map((r) => `${r.name}: ${f0(r.tin)} → ${f0(r.tout)} °C, ${f0(r.Q)} kW`)
+            )
+          }
+          onMouseLeave={() => onTip(null)}
+        >
+          {t('hp_int.streams_more', { n: more })}
+        </text>
+      )}
+    </g>
+  );
+}
+
 export default function HeatPumpIntegration({
   point,
   tMin,
@@ -291,6 +535,35 @@ export default function HeatPumpIntegration({
   onCircuitDt,
 }: Props) {
   const { t } = useTranslation();
+  const sideStreams = useSideStreams();
+  // Clicks in the stream lists are only marked; "Übernehmen" applies the
+  // changes of both lists at once, so nothing is recalculated per click.
+  const setSelectedStreams = useAnalysisStore((st) => st.setSelectedStreams);
+  const [pendingStreams, setPendingStreams] = useState<Record<string, boolean>>({});
+  // A change of the selection elsewhere (stream table, Reset) drops
+  // the marks not yet applied.
+  const selectedStreams = useAnalysisStore((st) => st.selectedStreams);
+  useEffect(() => setPendingStreams({}), [selectedStreams]);
+  const allSide = [...sideStreams.sink, ...sideStreams.source];
+  const changedSide = allSide.filter(
+    (r) => pendingStreams[r.key] !== undefined && pendingStreams[r.key] !== r.on
+  );
+  const toggleSide = (key: string, on: boolean) => setPendingStreams((p) => ({ ...p, [key]: on }));
+  const applySide = () => {
+    if (changedSide.length) {
+      const next = { ...useAnalysisStore.getState().selectedStreams };
+      changedSide.forEach((r) => (next[r.key] = pendingStreams[r.key]));
+      setSelectedStreams(next);
+    }
+    setPendingStreams({});
+  };
+  const listProps = {
+    pending: pendingStreams,
+    onToggle: toggleSide,
+    dirty: changedSide.length > 0,
+    onApply: applySide,
+  };
+  const [streamTip, setStreamTip] = useState<StreamTip | null>(null);
   // The pump (0) or its COP model (1): the tabs beside the chart glide
   // between them (mode), the drawing staying in place.
   const morphState = useMorph(mode === 'model' ? 1 : 0);
@@ -641,14 +914,37 @@ export default function HeatPumpIntegration({
       <p>{t('hp_int.helpx.override')}</p>
     </div>
   );
+  // What a water circuit costs on its side: ΔTmin/2 unless typed in.
+  const circuitInput = integration !== 'direct' && (
+    <div className="hpi-circuit">
+      <label>
+        {t('hp_int.circuit_dt')} ΔT<sub>{t('hp_int.circuit_sub')}</sub>
+        <DeferredNumberInput
+          min={0}
+          max={100}
+          step={0.5}
+          value={extra}
+          onCommit={onCircuitDt}
+          title={t('hp_int.circuit_hint')}
+        />
+        K
+      </label>
+      {circuitDt != null && circuitDt !== half && (
+        <button type="button" className="hpi-follow" onClick={() => onCircuitDt(null)}>
+          {t('hp_int.circuit_reset', { v: f1(half) })}
+        </button>
+      )}
+    </div>
+  );
   const head = (
     <>
-      <div className="hpi-head">
-        <span className="hpi-title">{t('hp_int.title')}</span>
-        <ChartHelpButton inline title={t('hp_int.title')} description={helpContent} />
-      </div>
-
       <div className="hpi-cases" role="radiogroup" aria-label={t('hp_int.title')}>
+        {/* The title in the row of the cases: the card stays low, so the
+            drawing below starts level with the chart beside it. */}
+        <span className="hpi-head">
+          <span className="hpi-title">{t('hp_int.title')}</span>
+          <ChartHelpButton inline title={t('hp_int.title')} description={helpContent} />
+        </span>
         {INTEGRATIONS.map((c) => (
           <button
             key={c}
@@ -663,63 +959,47 @@ export default function HeatPumpIntegration({
             {t(`hp_int.case.${c}`)}
           </button>
         ))}
-        {/* What a water circuit costs on its side: ΔTmin/2 unless typed in. */}
-        {integration !== 'direct' && (
-          <div className="hpi-circuit">
-            <label>
-              {t('hp_int.circuit_dt')} ΔT<sub>{t('hp_int.circuit_sub')}</sub>
-              <DeferredNumberInput
-                min={0}
-                max={100}
-                step={0.5}
-                value={extra}
-                onCommit={onCircuitDt}
-                title={t('hp_int.circuit_hint')}
-              />
-              K
-            </label>
-            {circuitDt != null && circuitDt !== half && (
-              <button type="button" className="hpi-follow" onClick={() => onCircuitDt(null)}>
-                {t('hp_int.circuit_reset', { v: f1(half) })}
-              </button>
-            )}
-          </div>
-        )}
+        {/* Without a result box the water circuit's ΔT stays in this row. */}
+        {!(point && pump && need) && circuitInput}
       </div>
-
-      {/* The case the streams suggest, why, and a way back to it. */}
-      <p className="hpi-suggest">
-        {auto ? t('hp_int.suggest_auto') : t('hp_int.suggest_manual')}{' '}
-        <b>{t(`hp_int.case.${suggestion.integration}`)}</b>
-        {' – '}
-        {suggestion.reasons.length
-          ? suggestion.reasons.map((r) => t(`hp_int.reason.${r}`)).join('; ')
-          : t('hp_int.reason.none')}
-        {!auto && (
-          <>
-            {' '}
-            <button type="button" className="hpi-follow" onClick={onFollowStreams}>
-              {t('hp_int.follow')}
-            </button>
-          </>
-        )}
-      </p>
 
       {/* In short: what the pump reaches against what the process needs,
           and the way to the drawing (a zoom on the chart's "HP" box). */}
       {point && pump && need && (
         <div className="hpi-short">
-          <p>
-            {t(`hp_int.short.${integration}`, { dt: f1(extra) })}{' '}
-            {t('hp_int.short_temps', {
-              pump: point.refrigerant,
-              srcPump: f1(pump.source),
-              srcNeed: f1(need.source),
-              snkPump: f1(pump.sink),
-              snkNeed: f1(need.sink),
-              cop: point.COP.toFixed(2),
-            })}
-          </p>
+          <div className="hpi-short-text">
+            <p>
+              {t(`hp_int.short.${integration}`, { dt: f1(extra) })}{' '}
+              {t('hp_int.short_temps', {
+                pump: point.refrigerant,
+                srcPump: f1(pump.source),
+                srcNeed: f1(need.source),
+                snkPump: f1(pump.sink),
+                snkNeed: f1(need.sink),
+                cop: point.COP.toFixed(2),
+              })}
+            </p>
+            <p
+              className="hpi-suggest"
+              title={
+                suggestion.reasons.length
+                  ? suggestion.reasons.map((r) => t(`hp_int.reason.${r}`)).join('; ')
+                  : t('hp_int.reason.none')
+              }
+            >
+              {auto ? t('hp_int.suggest_auto') : t('hp_int.suggest_manual')}{' '}
+              <b>{t(`hp_int.case.${suggestion.integration}`)}</b>
+              {!auto && (
+                <>
+                  {' '}
+                  <button type="button" className="hpi-follow" onClick={onFollowStreams}>
+                    {t('hp_int.follow')}
+                  </button>
+                </>
+              )}
+              {circuitInput && <> · {circuitInput}</>}
+            </p>
+          </div>
           {onToggleLink && (
             <button
               type="button"
@@ -732,6 +1012,27 @@ export default function HeatPumpIntegration({
             </button>
           )}
         </div>
+      )}
+
+      {/* The case the streams suggest, why, and a way back to it; inside
+          the box above when there is a result. */}
+      {!(point && pump && need) && (
+        <p className="hpi-suggest">
+          {auto ? t('hp_int.suggest_auto') : t('hp_int.suggest_manual')}{' '}
+          <b>{t(`hp_int.case.${suggestion.integration}`)}</b>
+          {' – '}
+          {suggestion.reasons.length
+            ? suggestion.reasons.map((r) => t(`hp_int.reason.${r}`)).join('; ')
+            : t('hp_int.reason.none')}
+          {!auto && (
+            <>
+              {' '}
+              <button type="button" className="hpi-follow" onClick={onFollowStreams}>
+                {t('hp_int.follow')}
+              </button>
+            </>
+          )}
+        </p>
       )}
 
       {/* At a glance, as one energy balance on a shared kW scale: the waste
@@ -787,6 +1088,25 @@ export default function HeatPumpIntegration({
               <text x={122} y={592} className="hpv-circuit">
                 {t('hp_view.circuit1')}
               </text>
+              {/* Which streams the heat pump serves, in each circuit's free corner. */}
+              <StreamList
+                x={690}
+                y={112}
+                title={t('hp_int.streams_sink')}
+                rows={sideStreams.sink}
+                color={SINK}
+                onTip={setStreamTip}
+                {...listProps}
+              />
+              <StreamList
+                x={124}
+                y={634}
+                title={t('hp_int.streams_source')}
+                rows={sideStreams.source}
+                color={SOURCE}
+                onTip={setStreamTip}
+                {...listProps}
+              />
               <rect
                 x={110}
                 y={196}
@@ -834,8 +1154,8 @@ export default function HeatPumpIntegration({
                     stroke={SINK_LOOP}
                     markerEnd="url(#hpv-a-snkl)"
                   />
-                  <CirculationPump cx={480} cy={176} color={SINK_LOOP} dir={1} />
-                  <text x={458} y={180} textAnchor="end" className="hpv-small">
+                  <CirculationPump cx={480} cy={160} color={SINK_LOOP} dir={1} />
+                  <text x={458} y={164} textAnchor="end" className="hpv-small">
                     {t('hp_int.loop')}
                   </text>
                 </>
@@ -1248,6 +1568,22 @@ export default function HeatPumpIntegration({
       {(part == null || part === 'head') && head}
       {(part == null || part === 'drawing') && drawing}
       {infoPopup}
+      {streamTip && (
+        <div
+          className="hpi-info-pop hpi-stream-tip"
+          role="tooltip"
+          style={{
+            left: Math.max(8, Math.min(streamTip.x + 14, streamTip.w - 248)),
+            top: streamTip.y > streamTip.h / 2 ? streamTip.y - 10 : streamTip.y + 14,
+            transform: streamTip.y > streamTip.h / 2 ? 'translateY(-100%)' : undefined,
+          }}
+        >
+          <b>{streamTip.title}</b>
+          {streamTip.lines.map((l) => (
+            <div key={l}>{l}</div>
+          ))}
+        </div>
+      )}
       {(part == null || part === 'calc') && calc}
     </section>
   );

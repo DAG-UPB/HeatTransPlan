@@ -25,6 +25,8 @@ const SAME_IN_BOTH = new Set([
   'stream_selector.col_CP', // symbol and unit
   'stream_selector.col_Q', // symbol and unit
   'optimization.panel.sub.q', // symbol and unit
+  'hp_int.streams_medium', // same word in both
+  'analysis.quick.title', // same word in both
   'economics.assume.download_xlsx', // file type, same in both
   'economics.assume.download', // "CSV", same in both
   'optimization.desc_opt_panel_c5', // unit only

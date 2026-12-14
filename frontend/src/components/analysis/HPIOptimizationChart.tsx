@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Plot from './Plot';
 import { useUIStore } from '../../store/uiStore';
@@ -51,6 +52,8 @@ export default function HPIOptimizationChart({
   const { t } = useTranslation();
   const theme = useUIStore((s) => s.theme);
   const isDark = theme === 'dark';
+  // Legend entries clicked off (by name): their curves are hidden.
+  const [off, setOff] = useState<Record<string, boolean>>({});
 
   // The profile curves use full-strength red and blue. The heat pump overlay
   // sits on top of them, so it uses muted versions of the same two hues plus a
@@ -121,6 +124,8 @@ export default function HPIOptimizationChart({
       mode: 'lines' as const,
       line: { color: isDark ? '#475569' : '#CBD5E1', width: 2 },
       name: t('analysis.charts.gcc_reference'),
+      // Last, alone on its row: it is longer than half the legend's width.
+      legendrank: 2000,
       hoverinfo: 'skip',
     });
 
@@ -370,27 +375,14 @@ export default function HPIOptimizationChart({
       titlefont: { color: isDark ? '#F8FAFC' : '#1A1C1E' },
     },
     // Tall, next to the upright heat pump drawing.
-    height: 820,
+    height: 730,
     paper_bgcolor: 'rgba(0,0,0,0)',
     plot_bgcolor: 'rgba(0,0,0,0)',
-    // Plain axis margin.
-    // Room below the axis title for the legend.
-    margin: { l: 80, r: 20, t: 40, b: 150 },
+    // Room below for the axis title; the legend is drawn under the chart
+    // (LegendGrid), where its entries can sit side by side.
+    margin: { l: 80, r: 20, t: 40, b: 60 },
     hovermode: 'closest' as const,
-    // Below the plot, as in the composite and GCC chart above: on top it ran
-    // into the title and the toolbar.
-    showlegend: true,
-    legend: {
-      orientation: 'h' as const,
-      // In a row: with legend groups in the chart (the refrigerants, the
-      // archetypes) Plotly would otherwise stack each entry as its own group.
-      traceorder: 'normal' as const,
-      x: 0.5,
-      y: -0.12,
-      xanchor: 'center' as const,
-      yanchor: 'top' as const,
-      font: { color: isDark ? '#F8FAFC' : '#1A1C1E' },
-    },
+    showlegend: false,
     shapes: [
       // Only the fully cascaded profiles have a pinch.
       ...(profileMode === 'net_load'
@@ -436,6 +428,15 @@ export default function HPIOptimizationChart({
         : [...hpBoxAnnotations],
   };
 
+  // What the legend lists: every trace Plotly would have listed, in its
+  // order (the grey curve last).
+  const legendItems = traces
+    .filter((tr) => tr.showlegend !== false && tr.name)
+    .sort((x, y) => (x.legendrank ?? 1000) - (y.legendrank ?? 1000));
+  const shown = traces.map((tr) =>
+    tr.name && off[tr.name] ? { ...tr, visible: 'legendonly' } : tr
+  );
+
   return (
     <div
       className="pa-chart"
@@ -446,42 +447,112 @@ export default function HPIOptimizationChart({
         size="large"
         description={<HPIOptimizationChartHelp />}
       />
-      <Plot
-        data={traces}
-        layout={layout}
-        config={{ responsive: true }}
-        style={{ width: '100%' }}
-        onClickAnnotation={(e) => {
-          if (e.annotation?.text === '💡') onOpenHeatPump?.();
-        }}
-        onClick={(data) => {
-          if (data.points && data.points.length > 0) {
-            const pt = data.points[0];
-            const matched = pt.customdata as OptimizedIntegrationPoint | undefined;
-            if (matched && matched.refrigerant) {
-              // Everything at this sink temperature, archetypes and real
-              // machines together — clicking a point is asking "what can run
-              // here?", and answering with only one kind hides half of it.
-              const pointsAtTemp = [...filteredPoints, ...theoreticalPoints].filter(
-                (p) => Math.abs(p.T_sink - matched.T_sink) < 0.01
-              );
-
-              // Check if we are toggling off or accumulating
-              const isAlreadySelected = selectedPoints.some((sp) => sp.T_sink === matched.T_sink);
-
-              if (isAlreadySelected) {
-                // Remove points at this temp
-                onSelectPoints(
-                  selectedPoints.filter((sp) => Math.abs(sp.T_sink - matched.T_sink) >= 0.01)
+      <div style={{ width: '100%' }}>
+        <Plot
+          data={shown}
+          layout={layout}
+          config={{ responsive: true }}
+          style={{ width: '100%' }}
+          onClickAnnotation={(e) => {
+            if (e.annotation?.text === '💡') onOpenHeatPump?.();
+          }}
+          onClick={(data) => {
+            if (data.points && data.points.length > 0) {
+              const pt = data.points[0];
+              const matched = pt.customdata as OptimizedIntegrationPoint | undefined;
+              if (matched && matched.refrigerant) {
+                // Everything at this sink temperature, archetypes and real
+                // machines together — clicking a point is asking "what can run
+                // here?", and answering with only one kind hides half of it.
+                const pointsAtTemp = [...filteredPoints, ...theoreticalPoints].filter(
+                  (p) => Math.abs(p.T_sink - matched.T_sink) < 0.01
                 );
-              } else {
-                // Accumulate points at this temp
-                onSelectPoints([...selectedPoints, ...pointsAtTemp]);
+
+                // Check if we are toggling off or accumulating
+                const isAlreadySelected = selectedPoints.some((sp) => sp.T_sink === matched.T_sink);
+
+                if (isAlreadySelected) {
+                  // Remove points at this temp
+                  onSelectPoints(
+                    selectedPoints.filter((sp) => Math.abs(sp.T_sink - matched.T_sink) >= 0.01)
+                  );
+                } else {
+                  // Accumulate points at this temp
+                  onSelectPoints([...selectedPoints, ...pointsAtTemp]);
+                }
               }
             }
-          }
-        }}
-      />
+          }}
+        />
+        <LegendGrid
+          items={legendItems}
+          off={off}
+          onToggle={(name) => setOff((o) => ({ ...o, [name]: !o[name] }))}
+        />
+      </div>
     </div>
+  );
+}
+
+/** The chart's legend as a grid under it: as many columns as fit (two
+ *  beside the drawing), each entry wrapping in its own cell, so long
+ *  entries never run into the next. A click hides or shows the curve. */
+function LegendGrid({
+  items,
+  off,
+  onToggle,
+}: {
+  items: any[];
+  off: Record<string, boolean>;
+  onToggle: (name: string) => void;
+}) {
+  return (
+    <div className="hpo-legend">
+      {items.map((tr) => (
+        <button
+          key={tr.name}
+          type="button"
+          className={`hpo-legend-item${off[tr.name] ? ' off' : ''}`}
+          // A long entry (the grey curve) takes a row of its own.
+          style={tr.name.length > 45 ? { gridColumn: '1 / -1' } : undefined}
+          onClick={() => onToggle(tr.name)}
+        >
+          <Swatch tr={tr} />
+          <span>{tr.name}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Swatch({ tr }: { tr: any }) {
+  const isLine = String(tr.mode ?? '').includes('lines') && !String(tr.mode).includes('markers');
+  if (isLine)
+    return (
+      <svg width="26" height="10" aria-hidden="true">
+        <line
+          x1="1"
+          y1="5"
+          x2="25"
+          y2="5"
+          stroke={tr.line?.color ?? 'gray'}
+          strokeWidth={Math.min(tr.line?.width ?? 2, 3)}
+        />
+      </svg>
+    );
+  const m = tr.marker ?? {};
+  const sym = String(m.symbol ?? 'circle');
+  const open = sym.endsWith('-open');
+  const color = m.color ?? 'gray';
+  const fill = open ? 'none' : color;
+  const stroke = open ? (m.line?.color ?? color) : color;
+  return (
+    <svg width="26" height="10" aria-hidden="true">
+      {sym.startsWith('diamond') ? (
+        <path d="M13,1 L17,5 L13,9 L9,5 Z" fill={fill} stroke={stroke} strokeWidth={1.3} />
+      ) : (
+        <circle cx="13" cy="5" r="3.6" fill={fill} stroke={stroke} strokeWidth={1.3} />
+      )}
+    </svg>
   );
 }

@@ -159,7 +159,7 @@
       "show_shifted": "Verschobene Verbundkurven anzeigen",
       "show_explanations": "Erklärungen anzeigen",
       "reset_pinch_hint": "ΔTmin (10 K), Wärmerückgewinnung, verschobene Kurven und Erklärungen auf die Startwerte zurücksetzen",
-      "reset_hpi_hint": "COP-Modell, Filter und ausgewählte Wärmepumpe auf die Startwerte zurücksetzen"
+      "reset_hpi_hint": "COP-Modell, Filter, ausgewählte Wärmepumpe, Anbindung und Wasserkreis-ΔT auf die Startwerte zurücksetzen und alle Prozessströme wieder auswählen"
     },
     "sections": {
       "notes": "Notizen",
@@ -262,7 +262,8 @@
       "hot": "Quelle:",
       "cold": "Senke:",
       "all": "alle",
-      "hint": "Auf dieser Seite nur {{medium}}-Ströme auswählen"
+      "hint": "Auf dieser Seite nur {{medium}}-Ströme auswählen",
+      "title": "Medium"
     }
   },
   "stream_selector": {
@@ -1624,7 +1625,14 @@
       "el": "Strom {{q}}",
       "of": "{{part}} von {{total}}",
       "delivered": "liefert {{q}}"
-    }
+    },
+    "streams_sink": "Versorgte Wärmesenken",
+    "streams_source": "Genutzte Wärmequellen",
+    "streams_more": "+ {{n}} weitere",
+    "streams_process": "Prozess",
+    "streams_medium": "Medium",
+    "streams_apply": "Übernehmen",
+    "streams_apply_hint": "Markierte Änderungen übernehmen und neu rechnen"
   },
   "stream_drawer": {
     "button": "Ströme {{on}}/{{total}}",
