@@ -21,7 +21,9 @@ test('process model dialog: pick, calculate, add streams', async ({ page }) => {
   });
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Continuous heating of fluid' }).click();
-  await expect(dialog.locator('.pm-pid img')).toBeVisible({ timeout: 15_000 });
+  // The P&ID, drawn by the app with the form's values.
+  await expect(dialog.locator('.pm-pid-svg')).toBeVisible({ timeout: 15_000 });
+  await expect(dialog.locator('.pm-pid-value').first()).toBeVisible();
   await dialog.getByRole('button', { name: /^(Calculate|Berechnen)$/ }).click();
   await expect(dialog.getByText('product heating')).toBeVisible({ timeout: 15_000 });
   await expect(
