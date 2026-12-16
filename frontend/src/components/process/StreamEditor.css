@@ -222,3 +222,10 @@
   font-size: 10px;
   color: var(--text-muted);
 }
+.se-source-pfa b {
+  font-weight: 600;
+}
+/* What was assumed, not reported: set apart so it is checked. */
+.se-pfa-assumed {
+  color: #b45309;
+}

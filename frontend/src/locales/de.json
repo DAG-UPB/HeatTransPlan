@@ -347,7 +347,10 @@
       "hide_table": "Dampftafel ausblenden",
       "table_note": "Sattdampf: Druck nach IAPWS-IF97, Verdampfungsenthalpie r aus der Dampftafel. Zwischen den Zeilen wird linear gerechnet; markiert sind die Zeilen um T_s dieses Stroms.",
       "without_pressure": "Ohne Druck aus T ein, T aus und cp gerechnet. Mit dem Druck rechnet die App mit Sattdampf (Verdampfungsenthalpie)."
-    }
+    },
+    "from_pfa": "Aus der Plattform für Abwärme: {{company}}, {{town}} – {{source}}",
+    "pfa_reported": "Gemeldet:",
+    "pfa_assumed": "Angenommen:"
   },
   "energy_demands": {
     "title": "Aktuelle Energieversorgung",

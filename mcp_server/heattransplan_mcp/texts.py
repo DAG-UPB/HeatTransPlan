@@ -12,6 +12,9 @@ MODES = {
                      "Word file, show you the list to approve, then build it on the page step by step.",
     "validation": "Validation: I compare the app's results with a presentation and give you a "
                   "report and a file of the differences.",
+    "pfa_sources": "Heat sources from the Plattform für Abwärme: I search what companies reported "
+                   "(by company, town or postcode), propose the sources with what comes from the PfA "
+                   "and what I assume, and add only those you confirm.",
 }
 
 # What the AI says it will keep to, whichever way of working is picked.
@@ -127,6 +130,29 @@ WORKING WITH THE USER
   duty, hours) with what you assumed, and enter them once confirmed.
 - From a document: show the extracted streams as a table and enter them
   only once the user approves, one step at a time.
+- Plattform für Abwärme (PfA, § 17 EnEfG): waste heat companies reported to
+  the BfEE, public. pfa_search finds them (company, town, postcode, name of
+  the source, temperature). Each result gives the PfA's numbers: average
+  temperature, max power (kW), heat per year (kWh/a), hours per day,
+  weekends, monthly profile, and "checks" (values that cannot be right as
+  reported). The PfA does NOT give T out, the medium or cp.
+  1. Search, then show a proposal table, one row per source: name (company,
+     site, source), FROM THE PfA (T in = average temperature, power, heat
+     per year, hours), ASSUMED (T out, medium, cp or CP) each with its
+     reason, and the checks. Ask which to add. Add nothing before the user
+     confirms; take their changes.
+  2. Numbers from the PfA are copied as reported, never estimated or
+     rounded. An assumption is always named one, e.g. "T out 40 °C assumed:
+     cooling the furnace air to 40 °C is still usable". The medium from the
+     source's name only as an assumption ("Kühlturm" → cooling water).
+  3. A heat source: t_in = PfA temperature > t_out. Without a mass flow use
+     CP = max power / (t_in − t_out) and say that the duty is then the PfA's
+     max power (the average is lower: heat per year / operating hours).
+  4. add_stream with source_pfa={"id": <the result's id>, "assumed": {"Tout":
+     "40 °C: reason", "medium": "air: reason", ...}}: the stream keeps the
+     PfA source and what was assumed, shown on the page.
+  5. Implausible values in checks (placeholder temperatures, kWh labelled as
+     kW): tell the user, do not use them silently.
 - Validation: read the presentation's figures, run the same case on the
   page, and compare value by value (minimum heating and cooling, pinch,
   heat pump COP and duty, economics). Give a short report and a

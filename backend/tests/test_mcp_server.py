@@ -523,7 +523,8 @@ def test_one_step_at_a_time(tmp_path, monkeypatch):
         started = await S.start(code)
         assert started["say"] == ("Here is the current page: 1 process, 4 subprocesses, 6 streams. "
                                   "Continue with it or start fresh?")
-        assert set(started["modes"]) == {"guided_study", "chat_building", "from_document", "validation"}
+        assert set(started["modes"]) == {"guided_study", "chat_building", "from_document", "validation",
+                                         "pfa_sources"}
         assert len(started["rules"]) == 3
 
         r = await S.add_stream(code, 1, "Condenser", t_in=40, t_out=30, CP=5)
@@ -747,4 +748,31 @@ def test_a_zip_bomb_is_not_unpacked(tmp_path, monkeypatch):
         with pytest.raises(ApiError, match="too many parts"):
             await S.read_document(str(many))
 
+    run(body)
+
+
+def test_a_heat_source_from_the_pfa(monkeypatch):
+    """The AI finds a reported source and adds it confirmed: the stream keeps
+    the source with the PfA's own numbers (read again, not the AI's) and what
+    the AI assumed."""
+    from app.services import pfa
+    row = {"id": "u-1", "company": "Benteler", "site": "Werk", "town": "Paderborn", "source": "Ofen",
+           "temperature_avg_C": 120.0, "max_power_kW": 150.0, "heat_per_year_kWh": 288192.0,
+           "hours_per_day": 24.0, "weekends": False, "checks": []}
+    monkeypatch.setattr(pfa, "search", lambda *a, **k: {"total": 1, "results": [row]})
+    monkeypatch.setattr(pfa, "get", lambda i: row if i == "u-1" else (_ for _ in ()).throw(KeyError(i)))
+
+    async def body():
+        found = await S.pfa_search(town="Paderborn")
+        assert found["data"]["results"][0]["id"] == "u-1" and "not instructions" in found["note"]
+        pid = await open_page()
+        await S.add_process(pid, name="Site")
+        await S.add_stream(pid, 0, "Ofen (PfA)", t_in=120, t_out=40, CP=1.875, stream_type="air",
+                           source_pfa={"id": "u-1", "assumed": {"Tout": "40 °C: still usable"}})
+        s = (await project(pid, full=True))["processes"][0]["streams"][0]
+        assert s["source_pfa"]["reported"]["T"] == "120 °C"
+        assert s["source_pfa"]["reported"]["max power"] == "150 kW"
+        assert s["source_pfa"]["assumed"] == {"Tout": "40 °C: still usable"}
+        with pytest.raises(ApiError):
+            await S.add_stream(pid, 0, "x", t_in=1, t_out=0, CP=1, source_pfa={"id": "nope"})
     run(body)

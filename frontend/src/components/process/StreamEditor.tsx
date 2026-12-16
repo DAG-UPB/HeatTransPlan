@@ -186,6 +186,34 @@ export default function StreamEditor({ id, stream, onChange, onDelete }: Props) 
         </div>
       )}
 
+      {/* Describes a source reported to the Plattform für Abwärme: which, what
+          the PfA says and what was assumed on top. */}
+      {stream.source_pfa && (
+        <div className="se-source-model se-source-pfa">
+          <div>
+            {t('stream.from_pfa', {
+              company: stream.source_pfa.company,
+              town: stream.source_pfa.town,
+              source: stream.source_pfa.source,
+            })}
+          </div>
+          <div>
+            <b>{t('stream.pfa_reported')}</b>{' '}
+            {Object.entries(stream.source_pfa.reported)
+              .map(([k, v]) => `${k} ${v}`)
+              .join(' · ')}
+          </div>
+          {Object.keys(stream.source_pfa.assumed).length > 0 && (
+            <div className="se-pfa-assumed">
+              <b>{t('stream.pfa_assumed')}</b>{' '}
+              {Object.entries(stream.source_pfa.assumed)
+                .map(([k, v]) => `${k}: ${v}`)
+                .join(' · ')}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Variable selector */}
       <div className="se-var-selector">
         {ALL_VARS.map((v) => {

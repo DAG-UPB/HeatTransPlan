@@ -347,7 +347,10 @@
       "hide_table": "Hide steam table",
       "table_note": "Saturated steam: pressure from IAPWS-IF97, heat of vaporisation r from the steam table. Between rows the app interpolates linearly; the rows around this stream's T_s are marked.",
       "without_pressure": "Without a pressure it is worked out from T in, T out and cp. With the pressure the app uses saturated steam (heat of vaporisation)."
-    }
+    },
+    "from_pfa": "From the Plattform für Abwärme: {{company}}, {{town}} – {{source}}",
+    "pfa_reported": "Reported:",
+    "pfa_assumed": "Assumed:"
   },
   "energy_demands": {
     "title": "Current energy supply",

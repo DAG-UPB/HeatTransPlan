@@ -37,4 +37,16 @@ export interface Stream {
     stream: string;
     inputs: Record<string, string>;
   };
+  /** Where the stream came from when it describes a waste heat source
+   *  reported to the Plattform für Abwärme: the PfA entry, the numbers as
+   *  reported, and what was assumed on top (T out, medium …) with why. */
+  source_pfa?: {
+    id: string;
+    company: string;
+    site: string;
+    town: string;
+    source: string;
+    reported: Record<string, string>;
+    assumed: Record<string, string>;
+  };
 }

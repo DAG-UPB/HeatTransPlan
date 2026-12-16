@@ -9,6 +9,15 @@ What changed in the app, when, and where the idea came from. Newest first. Branc
 - **Site visit**: notes from the on-site meeting with the industry partners (incl. the EUS wish list and Reinhard's points).
 - **SPH**: comparison with the heat pump producer's data and project decks.
 
+## 2026-12-16 — heat sources from the Plattform für Abwärme (PfA) through the AI (branch general_dev)
+
+| Change | Request / why | Source |
+|---|---|---|
+| New: the AI can search the Plattform für Abwärme (§ 17 EnEfG; waste heat ~3,500 companies reported to the BfEE, public, ~24,400 sources) with `pfa_search` (company, town, postcode, name of the source, temperature). Backend `GET /api/pfa/search` and `/api/pfa/{id}` (`app/services/pfa.py`): live from the BAFA's online search (the JSON behind elan1.bafa.bund.de/zvi-ui/pfa/abwaermepotentiale, not a published API), the BfEE's Excel table as fallback (in memory for a day). Each result says what cannot be right as reported (placeholder temperatures, monthly profile in kWh labelled kW, estimated values). Nothing of a project is stored or sent; only the search terms go to the BAFA. | "PfA-Daten aus Digitaler Zwilling als mögliche Datenquelle zur Beschreibung der Wärmequellen im Tool integrieren" … "can a model search for it" … "they tell me the recommendation and what is assumption and what is in the page and then we confirm and are added" … "do it". | User |
+| The AI's instructions (`texts.py`, new way of working "pfa_sources"): search, then show a proposal table — PfA numbers copied as reported, T out / medium / CP named as assumptions with reasons, the checks — and add only what the user confirms. The PfA has no T out, medium or cp, so those are always assumptions. | same | User |
+| A stream made from a PfA source keeps it (`source_pfa`: the entry, its numbers as reported — read again from the PfA when added, not taken from the AI — and what was assumed). The stream card shows "From the Plattform für Abwärme: company, town – source", the reported values, and the assumptions in orange. Kept in the project file. | same | User |
+| Dev stack: the MCP server is mounted into the dev backend (like the process models), so changes to the AI's tools reload. | so it can be tried in dev | User |
+
 ## 2026-12-16 — process model P&ID with the user's values (branch general_dev)
 
 | Change | Request / why | Source |

@@ -56,7 +56,7 @@ Projects: `list_examples`, `get_project`, `save_project_file`,
 `save_text_file`, `add_process`,
 `update_process`, `delete_process`, `add_subprocess`, `update_subprocess`,
 `delete_subprocess`, `add_stream`, `update_stream`, `delete_stream`, `undo`,
-`set_notes`, `set_map`, `search_address`, `set_site_plan`, `export_csv`,
+`set_notes`, `set_map`, `search_address`, `pfa_search`, `set_site_plan`, `export_csv`,
 `import_csv`.
 
 The method: `explain` (what the app does, pinch, heat pump integration,
@@ -76,6 +76,14 @@ page command; `list_commands` lists them), `live_navigate`, `live_wait`,
 `live_filter_heat_pumps`,
 `live_set_economics`, `live_use_cop_model`, `live_save_scenario`, `live_generate_report`,
 `live_load_site_plan`.
+
+Heat sources from the Plattform für Abwärme: `pfa_search` finds waste heat
+that companies reported to the BfEE (§ 17 EnEfG, public data; searched live
+at the BAFA, the BfEE's Excel table as fallback; backend `/api/pfa`). The
+AI proposes the sources as a table, the PfA's numbers apart from what it
+assumes (T out, medium, CP, with reasons), and adds only those the user
+confirms: `add_stream(..., source_pfa={"id", "assumed"})`, and the stream
+shows on the page where it came from and what was assumed.
 
 Edits follow the page's own rules: a new process comes with one subprocess,
 deleting renumbers later indices and the stream selection, streams are

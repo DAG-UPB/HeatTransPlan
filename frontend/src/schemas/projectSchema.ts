@@ -41,6 +41,17 @@ export const streamSchema = z.object({
       inputs: z.record(z.string(), z.string()),
     })
     .optional(),
+  source_pfa: z
+    .object({
+      id: z.string(),
+      company: z.string(),
+      site: z.string(),
+      town: z.string(),
+      source: z.string(),
+      reported: z.record(z.string(), z.string()),
+      assumed: z.record(z.string(), z.string()),
+    })
+    .optional(),
 });
 
 // --- Process Schemas ---
