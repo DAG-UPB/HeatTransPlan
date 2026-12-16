@@ -2,7 +2,7 @@
  *  the positions matplotlib gave them; process_models/pid_kit.py to_shapes),
  *  instead of a picture: sharp at any size, real text. */
 
-import { forwardRef } from 'react';
+import { forwardRef, type SVGProps } from 'react';
 import type { PidParts } from '../../api/processModels';
 
 const ink = (c: { color: string; opacity: number } | null | undefined) =>
@@ -61,7 +61,7 @@ const PidDrawing = forwardRef<SVGSVGElement, Props>(function PidDrawing(
         if (p.kind === 'path') {
           const fill = ink(p.fill);
           const stroke = ink(p.stroke);
-          const common = {
+          const common: SVGProps<SVGPathElement> = {
             d: p.d,
             strokeWidth: p.width,
             strokeLinecap: p.cap === 'projecting' ? 'square' : (p.cap as 'butt' | 'round'),
