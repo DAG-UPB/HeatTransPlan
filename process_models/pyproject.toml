@@ -7,7 +7,10 @@ requires-python = ">=3.11"
 dependencies = []
 
 [project.optional-dependencies]
-# For the notebooks only; the models themselves need nothing but Python.
+# The models themselves need nothing but Python. Drawing a P&ID with given
+# values (pid_kit.py, <model>/pid.py; the app does it per calculation) needs
+# matplotlib; the notebooks need the rest too.
+pid = ["numpy", "matplotlib"]
 notebook = ["numpy", "pandas", "matplotlib", "ipykernel"]
 dev = ["pytest"]
 

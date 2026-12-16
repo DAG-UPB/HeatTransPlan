@@ -14,6 +14,7 @@ fraction `w`) is evaporated, then condensed, and both products are cooled to `T_
 |---|---|
 | `model.py` | the model the app runs |
 | `thermal_phase_change.ipynb` | examples (distillation, evaporation), figures, P&ID, validation, consistency checks |
+| `pid.py` | `draw_pid(result)`: the simplified P&ID drawn from a model result; the app draws it with the user's values after each calculation |
 | `pid.svg` | simplified P&ID of the distillation example, written by the notebook |
 | `test_model.py` | Eq. (20)/(21) by hand, energy balance, `w` or evaporated flow, invalid inputs |
 

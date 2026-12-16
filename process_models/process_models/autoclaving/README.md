@@ -13,6 +13,7 @@ cooled to `T_final` (13).
 |---|---|
 | `model.py` | the model the app runs |
 | `autoclaving.ipynb` | canned food example, temperature and heat flow over a batch, figures, P&ID, validation |
+| `pid.py` | `draw_pid(result)`: the simplified P&ID drawn from a model result; the app draws it with the user's values after each calculation |
 | `pid.svg` | simplified P&ID of the example, written by the notebook |
 | `test_model.py` | Eq. (12)–(14) by hand, losses, phase vs cycle duty, invalid inputs |
 

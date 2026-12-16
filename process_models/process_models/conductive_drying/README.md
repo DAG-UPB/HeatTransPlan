@@ -14,6 +14,7 @@ carries the vapour away (5); its outlet is cooled to `T3` like in convective dry
 |---|---|
 | `model.py` | the model the app runs |
 | `conductive_drying.ipynb` | paper drying with the manuscript's inputs, figures, P&ID, validation |
+| `pid.py` | `draw_pid(result)`: the simplified P&ID drawn from a model result; the app draws it with the user's values after each calculation |
 | `pid.svg` | simplified P&ID of the example, written by the notebook |
 | `test_model.py` | Eq. (10), (11), (5), (9) by hand, the manuscript's 7,724 kW evaporation demand, invalid inputs |
 

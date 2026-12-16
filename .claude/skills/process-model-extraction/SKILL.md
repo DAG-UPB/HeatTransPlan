@@ -57,7 +57,10 @@ input (`dT_latent`, default 1 K): evaporation above, condensation below the satu
    - first code cell with the fallback import:
      `try: import process_models` / `except ImportError: sys.path.insert(0, str(Path.cwd().parents[1]))`
    - 1 example with only the required inputs (input table, results, stream data)
-   - 2 figures (demand breakdown, stream data, sensitivity) and a simplified P&ID, saved as `pid.svg`
+   - 2 figures (demand breakdown, stream data, sensitivity) and a simplified P&ID, saved as `pid.svg`.
+     The drawing is `draw_pid(result)` in `<name>/pid.py`, built with `process_models/pid_kit.py` (Sketch,
+     new_pid, footer, subplots; no pyplot) and taking every number from the result; the notebook imports it,
+     the app draws it with the user's values after each calculation
    - 3 validation against the paper's numbers, with the open points in a markdown cell
    - 4 comparison with an existing implementation if there is one (old notebook, legacy code): run the old
      code unchanged in its own namespace and compare on fixed and random inputs, errors included.

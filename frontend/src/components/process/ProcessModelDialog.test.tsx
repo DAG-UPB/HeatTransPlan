@@ -1,6 +1,7 @@
 /** Streams from a process model: the dialog starts on the model's example,
- *  calculates, and adds the picked streams with CP and their source; a
- *  refused input shows the model's reason. */
+ *  draws the P&ID with the form's values (and lets a value be changed right in
+ *  the drawing), calculates, and adds the picked streams with CP and their
+ *  source; a refused input shows the model's reason. */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, fireEvent, waitFor, cleanup } from '@testing-library/react';
@@ -109,7 +110,24 @@ const api = vi.hoisted(() => ({
   listProcessModels: vi.fn(),
   runProcessModel: vi.fn(),
   processModelPid: vi.fn(),
+  processModelPidParts: vi.fn(),
 }));
+
+/** A drawing with one input in it: the feed flow, as the FIC shows it. */
+const drawing = (flow: number) => ({
+  width: 400,
+  height: 200,
+  parts: [
+    {
+      kind: 'text',
+      lines: [{ text: `${flow} kg/h`, x: 100, y: 50, w: 60, key: 'mass_flow_kg_h' }],
+      size: 9,
+      weight: 'bold',
+      color: '#b22222',
+      align: 'middle',
+    },
+  ],
+});
 vi.mock('../../api/processModels', () => api);
 
 beforeEach(() => {
@@ -117,6 +135,9 @@ beforeEach(() => {
   api.listProcessModels.mockResolvedValue([MODEL]);
   api.runProcessModel.mockResolvedValue(RUN);
   api.processModelPid.mockResolvedValue('blob:pid');
+  api.processModelPidParts.mockImplementation(async (_k: string, i: { mass_flow_kg_h: number }) =>
+    drawing(i.mass_flow_kg_h)
+  );
 });
 
 describe('process model dialog', () => {
@@ -125,7 +146,28 @@ describe('process model dialog', () => {
     const view = render(<ProcessModelDialog onClose={() => {}} onAdd={onAdd} />);
     await waitFor(() => expect(view.getByDisplayValue('3135')).toBeTruthy(), { timeout: 5000 });
     // An optional input the model derives (cp) starts empty; one with a default too.
-    expect(api.processModelPid).toHaveBeenCalledWith(MODEL.key);
+    // The P&ID is drawn with the form's start values, not the stored file.
+    const start = { mass_flow_kg_h: 3135, T_in: 4, cp: null, T_amb: null };
+    await waitFor(() => expect(api.processModelPidParts).toHaveBeenCalledWith(MODEL.key, start));
+    expect(api.processModelPid).not.toHaveBeenCalled();
+    // Typing in the form redraws it, without Calculate.
+    fireEvent.change(view.getByDisplayValue('3135'), { target: { value: '5000' } });
+    await waitFor(
+      () =>
+        expect(view.baseElement.querySelector('.pm-pid-value')?.textContent).toContain('5000 kg/h'),
+      { timeout: 3000 }
+    );
+    // A value changed in the drawing goes into the form (and the drawing).
+    fireEvent.click(view.baseElement.querySelector('.pm-pid-value')!);
+    const field = view.baseElement.querySelector('.pm-pid-editor input') as HTMLInputElement;
+    fireEvent.change(field, { target: { value: '3135' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(view.baseElement.querySelector('.pm-pid-editor')).toBeNull();
+    expect(view.getByDisplayValue('3135')).toBeTruthy();
+    await waitFor(
+      () => expect(api.processModelPidParts).toHaveBeenLastCalledWith(MODEL.key, start),
+      { timeout: 3000 }
+    );
     fireEvent.click(view.getByText('Calculate'));
     await waitFor(() => expect(view.getByText('product cooling')).toBeTruthy(), { timeout: 5000 });
     expect(api.runProcessModel).toHaveBeenCalledWith(MODEL.key, {

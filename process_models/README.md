@@ -39,14 +39,17 @@ All models are version 1.0. Each README lists the open points found in the manus
 ```
 process_models/<category>/
   model.py           the model the app runs: INPUTS, calculate(), MODEL
-  <category>.ipynb   imports model.py; examples, figures, P&ID, validation
-  pid.svg            simplified P&ID, written by the notebook
+  <category>.ipynb   imports model.py and pid.py; examples, figures, P&ID, validation
+  pid.py             draw_pid(result): the simplified P&ID drawn from a model result
+                     (drawing kit: pid_kit.py); the app draws it with the user's values
+  pid.svg            the P&ID of the notebook's example, written by the notebook
   test_model.py      worked example and checks
   README.md          examples, assumptions, open points
 ```
 
 Every folder with a `model.py` that defines `MODEL` shows up in `process_models.PROCESSES`. Only the `.py` files
-are packaged; notebooks, P&IDs and literature stay in the repository.
+are packaged; notebooks, the stored P&IDs and literature stay in the repository. Drawing a P&ID (`pid.py`) needs
+matplotlib (`pip install ".[pid]"`); the models themselves need nothing but Python.
 The manuscript and the references of all categories are in [process_models/literature/](process_models/literature/).
 
 ## Setup (Python 3.11 or newer)

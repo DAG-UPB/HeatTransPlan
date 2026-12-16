@@ -14,6 +14,7 @@ A bath is kept at `T_bath`. Its heat demand is the product dipped into it (15) p
 |---|---|
 | `model.py` | the model the app runs |
 | `continuous_bath_heating.ipynb` | hot-dip bath example, figures, P&ID, validation |
+| `pid.py` | `draw_pid(result)`: the simplified P&ID drawn from a model result; the app draws it with the user's values after each calculation |
 | `pid.svg` | simplified P&ID of the example, written by the notebook |
 | `test_model.py` | Eq. (15)–(17) by hand, utility return temperature, invalid inputs |
 

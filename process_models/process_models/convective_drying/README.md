@@ -15,6 +15,7 @@ Moist-air properties: `process_models/humid_air.py`.
 |---|---|
 | `model.py` | the model the app runs |
 | `convective_drying.ipynb` | spray dryer with the manuscript's inputs, figures, P&ID, validation |
+| `pid.py` | `draw_pid(result)`: the simplified P&ID drawn from a model result; the app draws it with the user's values after each calculation |
 | `pid.svg` | simplified P&ID of the example, written by the notebook |
 | `test_model.py` | Eq. (3)–(9) on the manuscript's inputs, losses, invalid inputs |
 

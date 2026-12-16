@@ -11,6 +11,7 @@ installed package, so PROCESS_MODELS_DIR points at the folder (in the image
 
 from __future__ import annotations
 
+import importlib
 import math
 import os
 from pathlib import Path
@@ -82,9 +83,8 @@ def pid_path(key: str) -> Optional[Path]:
     return p if p.is_file() else None
 
 
-def run(key: str, inputs: Dict[str, Any]) -> Dict[str, Any]:
-    """Run one model: its energy summary, the streams it hands to the pinch
-    analysis, the inputs as used (with their source) and its warnings."""
+def _compute(key: str, inputs: Dict[str, Any]):
+    """The model, its result and the inputs as used, for these inputs."""
     model = PROCESSES.get(key)
     if model is None:
         raise KeyError(key)
@@ -92,7 +92,46 @@ def run(key: str, inputs: Dict[str, Any]) -> Dict[str, Any]:
     given = {k: v for k, v in inputs.items() if v is not None and v != ""}
     try:
         values, audit = resolve_inputs(model, given)
-        result = model.run(values)
+        return model, model.run(values), audit
+    except (KeyError, ValueError, TypeError, ZeroDivisionError) as exc:
+        raise ModelError(str(exc).strip("'\"")) from exc
+
+
+def draw_pid(key: str, inputs: Dict[str, Any]) -> Optional[str]:
+    """The model's P&ID drawn with these inputs and their result (SVG text),
+    or None for a model without a drawing. Made per request, kept nowhere."""
+    _, result, _ = _compute(key, inputs)
+    try:
+        mod = importlib.import_module(f"process_models.{key}.pid")
+        from process_models.pid_kit import to_svg
+    except ModuleNotFoundError:
+        return None
+    try:
+        return to_svg(mod.draw_pid(result))
+    except (KeyError, ValueError, TypeError, ZeroDivisionError) as exc:
+        raise ModelError(str(exc).strip("'\"")) from exc
+
+
+def pid_parts(key: str, inputs: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """The same P&ID as parts the app draws itself (lines, shapes, texts with
+    their positions; pid_kit.to_shapes), or None for a model without one."""
+    _, result, _ = _compute(key, inputs)
+    try:
+        mod = importlib.import_module(f"process_models.{key}.pid")
+        from process_models.pid_kit import to_shapes
+    except ModuleNotFoundError:
+        return None
+    try:
+        return to_shapes(mod.draw_pid(result))
+    except (KeyError, ValueError, TypeError, ZeroDivisionError) as exc:
+        raise ModelError(str(exc).strip("'\"")) from exc
+
+
+def run(key: str, inputs: Dict[str, Any]) -> Dict[str, Any]:
+    """Run one model: its energy summary, the streams it hands to the pinch
+    analysis, the inputs as used (with their source) and its warnings."""
+    model, result, audit = _compute(key, inputs)
+    try:
         summary = result.summary()
         streams = result.stream_table()
     except (KeyError, ValueError, TypeError, ZeroDivisionError) as exc:

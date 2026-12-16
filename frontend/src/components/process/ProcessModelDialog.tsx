@@ -4,19 +4,22 @@
  *  to add to the subprocess. The models and their equations are in the
  *  repository folder process_models/ (manuscript references in the form). */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
   listProcessModels,
   processModelPid,
+  processModelPidParts,
+  type PidParts,
   runProcessModel,
   type ProcessModelInfo,
   type ProcessModelInput,
   type ProcessModelRun,
 } from '../../api/processModels';
 import type { Stream } from '../../types/stream';
+import PidDrawing from './PidDrawing';
 import './ProcessModelDialog.css';
 
 interface Props {
@@ -45,13 +48,43 @@ function startValues(m: ProcessModelInfo): Values {
   return out;
 }
 
+type Inputs = Record<string, number | string | null>;
+
+/** The form's values as the model takes them: empty → null (default or
+ *  derived), numbers with a comma or point. */
+function toInputs(m: ProcessModelInfo, values: Values): Inputs {
+  const inputs: Inputs = {};
+  for (const i of m.inputs) {
+    const v = values[i.key]?.trim() ?? '';
+    inputs[i.key] = v === '' ? null : i.kind === 'float' ? Number(v.replace(',', '.')) : v;
+  }
+  return inputs;
+}
+
 export default function ProcessModelDialog({ onClose, onAdd }: Props) {
   const { t } = useTranslation();
   const [models, setModels] = useState<ProcessModelInfo[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [key, setKey] = useState<string | null>(null);
   const [values, setValues] = useState<Values>({});
+  // The P&ID drawn here from its parts; the stored picture (pid) only if
+  // drawing fails before there is one.
+  const [drawing, setDrawing] = useState<PidParts | null>(null);
   const [pid, setPid] = useState<string | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  // An input being changed right in the drawing: which, and where (relative
+  // to the drawing's box).
+  const pidBox = useRef<HTMLDivElement>(null);
+  const [editing, setEditing] = useState<{
+    key: string;
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  } | null>(null);
+  // The inputs the P&ID is drawn with: the form's start values, then those
+  // of each calculation. If drawing fails, the stored drawing is shown.
+  const [pidInputs, setPidInputs] = useState<Inputs | null>(null);
   const [run, setRun] = useState<ProcessModelRun | null>(null);
   const [running, setRunning] = useState(false);
   const [picked, setPicked] = useState<boolean[]>([]);
@@ -72,33 +105,65 @@ export default function ProcessModelDialog({ onClose, onAdd }: Props) {
     return () => document.removeEventListener('keydown', esc);
   }, [onClose]);
 
-  // The P&ID of the model shown; the object URL is freed when it changes.
+  // The P&ID with the form's values: drawn anew for each set of inputs; the
+  // last drawing stays until the next is there, and stays when the model
+  // refuses the values.
   useEffect(() => {
-    if (!key) return;
-    let url: string | null = null;
+    if (!key || !pidInputs) return;
     let live = true;
-    setPid(null);
-    processModelPid(key)
-      .then((u) => {
-        url = u;
-        if (live) setPid(u);
-        else URL.revokeObjectURL(u);
-      })
-      .catch(() => live && setPid(null));
+    processModelPidParts(key, pidInputs)
+      .then((d) => live && setDrawing(d))
+      .catch(() => {
+        if (!live || drawingKey.current === key) return;
+        // Nothing drawn for this model yet: the stored picture instead.
+        processModelPid(key)
+          .then((u) => (live ? setPid(u) : URL.revokeObjectURL(u)))
+          .catch(() => undefined);
+      });
     return () => {
       live = false;
-      if (url) URL.revokeObjectURL(url);
     };
-  }, [key]);
+  }, [key, pidInputs]);
+  // Which model the drawing shown belongs to.
+  const drawingKey = useRef<string | null>(null);
+  useEffect(() => {
+    if (drawing) drawingKey.current = key;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drawing]);
+  // The stored picture's object URL is freed when it is replaced.
+  useEffect(() => () => void (pid && URL.revokeObjectURL(pid)), [pid]);
+  // A click on the drawing opens it large in a new tab.
+  const openLarge = () => {
+    const svg = svgRef.current?.outerHTML;
+    if (!svg) return;
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    window.open(url, '_blank', 'noopener');
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  };
 
   const model = models?.find((m) => m.key === key) ?? null;
+
+  // The P&ID follows the form while typing: redrawn half a second after the
+  // last change. Values the model refuses keep the last drawing.
+  useEffect(() => {
+    if (!model) return;
+    const id = setTimeout(() => setPidInputs(toInputs(model, values)), 500);
+    return () => clearTimeout(id);
+  }, [model, values]);
   // The processes a model covers, in the page's language (the package has
   // them in English).
   const examplesOf = (m: ProcessModelInfo) =>
     t(`process_model.examples.${m.key}`, { defaultValue: (m.examples ?? []).join(', ') });
   function choose(m: ProcessModelInfo) {
+    if (m.key !== key) {
+      setDrawing(null);
+      setPid(null);
+      drawingKey.current = null;
+    }
+    const start = startValues(m);
+    setPidInputs(toInputs(m, start));
     setKey(m.key);
-    setValues(startValues(m));
+    setValues(start);
     setRun(null);
     setError(null);
   }
@@ -114,15 +179,12 @@ export default function ProcessModelDialog({ onClose, onAdd }: Props) {
     if (!model) return;
     setRunning(true);
     setError(null);
-    const inputs: Record<string, number | string | null> = {};
-    for (const i of model.inputs) {
-      const v = values[i.key]?.trim() ?? '';
-      inputs[i.key] = v === '' ? null : i.kind === 'float' ? Number(v.replace(',', '.')) : v;
-    }
+    const inputs = toInputs(model, values);
     try {
       const r = await runProcessModel(model.key, inputs);
       setRun(r);
       setPicked(r.streams.map(() => true));
+      setPidInputs(inputs);
     } catch (e: unknown) {
       const detail = (e as { response?: { data?: { detail?: string } } }).response?.data?.detail;
       setError(detail || t('process_model.run_failed'));
@@ -247,10 +309,59 @@ export default function ProcessModelDialog({ onClose, onAdd }: Props) {
                 {model.category} · {t('process_model.refs')}: {model.manuscript_refs} · v
                 {model.version}
               </div>
-              {pid && (
-                <a href={pid} target="_blank" rel="noopener noreferrer" className="pm-pid">
-                  <img src={pid} alt={t('process_model.pid_alt', { name: model.name })} />
-                </a>
+              {drawing ? (
+                <>
+                  <div className="pm-pid" ref={pidBox}>
+                    <PidDrawing
+                      ref={svgRef}
+                      drawing={drawing}
+                      label={t('process_model.pid_alt', { name: model.name })}
+                      editable={new Set(model.inputs.map((i) => i.key))}
+                      hint={(k) => {
+                        const i = model.inputs.find((x) => x.key === k);
+                        return i ? `${i.label}${i.unit ? ` (${i.unit})` : ''}` : k;
+                      }}
+                      onEdit={(k, at) => {
+                        const box = pidBox.current?.getBoundingClientRect();
+                        if (!box) return;
+                        setEditing({
+                          key: k,
+                          left: at.left - box.left,
+                          top: at.top - box.top,
+                          width: at.width,
+                          height: at.height,
+                        });
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="pm-pid-open"
+                      onClick={openLarge}
+                      title={t('process_model.pid_open')}
+                      aria-label={t('process_model.pid_open')}
+                    >
+                      ⤢
+                    </button>
+                    {editing && (
+                      <PidValueEditor
+                        input={model.inputs.find((i) => i.key === editing.key)!}
+                        value={values[editing.key] ?? ''}
+                        at={editing}
+                        onDone={(v) => {
+                          if (v !== null) setValues((old) => ({ ...old, [editing.key]: v }));
+                          setEditing(null);
+                        }}
+                      />
+                    )}
+                  </div>
+                  <div className="pm-pid-note">{t('process_model.pid_live')}</div>
+                </>
+              ) : (
+                pid && (
+                  <a href={pid} target="_blank" rel="noopener noreferrer" className="pm-pid">
+                    <img src={pid} alt={t('process_model.pid_alt', { name: model.name })} />
+                  </a>
+                )
               )}
               <div className="pm-section">{t('process_model.required')}</div>
               <div className="pm-form">{model.inputs.filter((i) => i.required).map(field)}</div>
@@ -338,5 +449,74 @@ export default function ProcessModelDialog({ onClose, onAdd }: Props) {
       </div>
     </div>,
     document.body
+  );
+}
+
+/** The small field over a number in the drawing: Enter or leaving it keeps
+ *  the value (the form and the drawing follow), Esc drops it. */
+function PidValueEditor({
+  input,
+  value,
+  at,
+  onDone,
+}: {
+  input: ProcessModelInput;
+  value: string;
+  at: { left: number; top: number; width: number; height: number };
+  onDone: (value: string | null) => void;
+}) {
+  const [v, setV] = useState(value);
+  const done = useRef(false);
+  const finish = (x: string | null) => {
+    if (done.current) return;
+    done.current = true;
+    onDone(x);
+  };
+  const style = {
+    left: at.left - 4,
+    top: at.top + at.height / 2,
+    minWidth: Math.max(90, at.width + 16),
+  };
+  return (
+    <span className="pm-pid-editor" style={style}>
+      {input.kind === 'choice' ? (
+        <select
+          autoFocus
+          value={v}
+          onChange={(e) => finish(e.target.value)}
+          onBlur={() => finish(null)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.stopPropagation(); // only the field, not the dialog
+              finish(null);
+            }
+          }}
+        >
+          {input.choices.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <input
+          autoFocus
+          inputMode="decimal"
+          value={v}
+          aria-label={input.label}
+          onFocus={(e) => e.target.select()}
+          onChange={(e) => setV(e.target.value)}
+          onBlur={() => finish(v)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') finish(v);
+            if (e.key === 'Escape') {
+              e.stopPropagation(); // only the field, not the dialog
+              finish(null);
+            }
+          }}
+        />
+      )}
+      {input.unit && <small>{input.unit}</small>}
+    </span>
   );
 }
