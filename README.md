@@ -79,11 +79,17 @@ Open `http://localhost:5173` in your browser.
 The Docker Compose stack runs the backend, frontend, and a Caddy reverse proxy together.
 
 ```bash
-./deploy.sh            # or: ./deploy.sh backend   for one service
+./deploy.sh              # or: ./deploy.sh backend   for one service
+./deploy.sh --rollback   # back to the version before the last deploy
+./deploy.sh --check      # disk use and the images kept
 ```
 
-It runs `docker compose up -d --build` and then removes the images the
-rebuild replaced and week-old build cache, so the disk does not fill up.
+Use it for every deploy. It keeps the running version as the one rollback
+(tag `:rollback`), runs `docker compose up -d --build`, then removes
+everything else the rebuild left (the previous rollback, untagged images,
+old `rollback-X` tags, week-old build cache). It does not build when /var
+has less than 4 GB free, and warns above 75 %: the server's /var is only
+20 GB and a backend image is about 1.7 GB.
 
 Without settings it serves `http://localhost` (with the MCP server for AI
 agents at `http://localhost/mcp` and this version's documentation at

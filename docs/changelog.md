@@ -9,6 +9,12 @@ What changed in the app, when, and where the idea came from. Newest first. Branc
 - **Site visit**: notes from the on-site meeting with the industry partners (incl. the EUS wish list and Reinhard's points).
 - **SPH**: comparison with the heat pump producer's data and project decks.
 
+## 2026-12-16 — deploys no longer fill the server's disk (branch general_dev)
+
+| Change | Request / why | Source |
+|---|---|---|
+| `deploy.sh` keeps exactly one rollback per service (tag `:rollback`, the version running before the deploy) and removes the rest after the build: the previous rollback, untagged images, old `rollback-X` tags, week-old build cache. It stops before building when /var has less than 4 GB free (cleans up first, then gives up with `docker system df`), warns above 75 %, and has `--rollback` (back to the version before) and `--check` (disk and images kept). Every deploy goes through it; no rollback tags by hand. | University monitoring mail "DISK WARNING /var 13 % free" (2026-12-16): manual deploys had tagged rollback-4.0, 4.1, 4.2 next to 3.4 without removing old ones, plus a 3.6 GB Playwright test image left on the server; cleaned up by hand to 42 %. "How can we avoid that this same problem happens again?" … "Let's do 1". | User |
+
 ## 2026-12-16 — heat sources from the Plattform für Abwärme (PfA) through the AI (branch general_dev)
 
 | Change | Request / why | Source |
