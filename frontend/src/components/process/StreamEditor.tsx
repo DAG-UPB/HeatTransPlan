@@ -178,11 +178,21 @@ export default function StreamEditor({ id, stream, onChange, onDelete }: Props) 
             .map(([k, v]) => `${k} = ${v}`)
             .join('\n')}
         >
-          {t('process_model.from_model', {
-            name: stream.source_model.name,
-            version: stream.source_model.version,
-            stream: stream.source_model.stream,
-          })}
+          <div>
+            {t('process_model.from_model', {
+              name: stream.source_model.name,
+              version: stream.source_model.version,
+              stream: stream.source_model.stream,
+            })}
+          </div>
+          {Object.keys(stream.source_model.assumed ?? {}).length > 0 && (
+            <div className="se-pfa-assumed">
+              <b>{t('stream.pfa_assumed')}</b>{' '}
+              {Object.entries(stream.source_model.assumed ?? {})
+                .map(([k, v]) => `${k}: ${v}`)
+                .join(' · ')}
+            </div>
+          )}
         </div>
       )}
 

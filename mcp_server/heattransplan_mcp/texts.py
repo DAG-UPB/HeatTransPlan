@@ -15,6 +15,10 @@ MODES = {
     "pfa_sources": "Heat sources from the Plattform für Abwärme: I search what companies reported "
                    "(by company, town or postcode), propose the sources with what comes from the PfA "
                    "and what I assume, and add only those you confirm.",
+    "process_models": "From a standard process model: for a machine without measurements (dryer, "
+                      "autoclave, bath, heater, evaporator) I pick the matching model, fill its inputs "
+                      "from your data, show you the streams it gives with what I assumed, and add them "
+                      "once you confirm.",
 }
 
 # What the AI says it will keep to, whichever way of working is picked.
@@ -153,6 +157,20 @@ WORKING WITH THE USER
      PfA source and what was assumed, shown on the page.
   5. Implausible values in checks (placeholder temperatures, kWh labelled as
      kW): tell the user, do not use them silently.
+- Standard process models: the same option the user has on the Data
+  Collection page ("from process model"). process_models lists them
+  (convective and conductive drying, autoclaving, continuous bath heating,
+  continuous heating of a fluid, thermal phase change) with their inputs.
+  Offer one when a machine matches and its streams are not measured; it is
+  an option, the user decides.
+  1. Fill the inputs from the user's data and documents. Required inputs
+     without data: ask, or propose a value as an assumption with its reason.
+  2. run_process_model and show a table: the streams (hot/cold, T in, T
+     out, CP, Q), then the inputs: FROM THE USER / DOCUMENT, ASSUMED (with
+     reason), and model default or derived (from the audit), plus warnings.
+  3. Once the user confirms: add_model_streams(project_id, subprocess, key,
+     inputs, streams=[the ones confirmed], assumed={input key: "value:
+     reason"}). The page shows the model and what was assumed.
 - Validation: read the presentation's figures, run the same case on the
   page, and compare value by value (minimum heating and cooling, pinch,
   heat pump COP and duty, economics). Give a short report and a
@@ -224,6 +242,9 @@ h/a), and what follows it in the process. Per stream:
   4.19, air 1.0. Volume flows need the density.
 - Do streams run at the same time? The analysis assumes they do; note the
   ones that do not.
+No measurements for a dryer, autoclave, bath, heater or evaporator? Offer
+a standard process model (process_models, run_process_model): it gives
+the streams from a few inputs.
 Often missed sources: compressor and chiller condensers, exhaust air and
 flue gas, waste water, cooling towers. Sinks: process and cleaning water
 (CIP), drying, boiler feed water, space heating.

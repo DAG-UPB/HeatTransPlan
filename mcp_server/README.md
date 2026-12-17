@@ -56,7 +56,8 @@ Projects: `list_examples`, `get_project`, `save_project_file`,
 `save_text_file`, `add_process`,
 `update_process`, `delete_process`, `add_subprocess`, `update_subprocess`,
 `delete_subprocess`, `add_stream`, `update_stream`, `delete_stream`, `undo`,
-`set_notes`, `set_map`, `search_address`, `pfa_search`, `set_site_plan`, `export_csv`,
+`set_notes`, `set_map`, `search_address`, `pfa_search`, `process_models`,
+`run_process_model`, `add_model_streams`, `set_site_plan`, `export_csv`,
 `import_csv`.
 
 The method: `explain` (what the app does, pinch, heat pump integration,
@@ -84,6 +85,12 @@ AI proposes the sources as a table, the PfA's numbers apart from what it
 assumes (T out, medium, CP, with reasons), and adds only those the user
 confirms: `add_stream(..., source_pfa={"id", "assumed"})`, and the stream
 shows on the page where it came from and what was assumed.
+
+Standard process models, the same option as the page's "from process
+model": `process_models` lists the models and their inputs,
+`run_process_model` runs one (nothing on the page changes) and
+`add_model_streams` adds the streams the user confirms, as the dialog
+does, with the model, the inputs and what the AI assumed.
 
 Edits follow the page's own rules: a new process comes with one subprocess,
 deleting renumbers later indices and the stream selection, streams are

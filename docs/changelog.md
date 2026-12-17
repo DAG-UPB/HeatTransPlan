@@ -9,6 +9,14 @@ What changed in the app, when, and where the idea came from. Newest first. Branc
 - **Site visit**: notes from the on-site meeting with the industry partners (incl. the EUS wish list and Reinhard's points).
 - **SPH**: comparison with the heat pump producer's data and project decks.
 
+## 2026-12-17 — the AI can use the standard process models (branch general_dev)
+
+| Change | Request / why | Source |
+|---|---|---|
+| New MCP tools: `process_models` (the six models with their inputs, units, defaults, examples, references), `run_process_model` (runs one; nothing on the page changes) and `add_model_streams` (adds the streams the user confirms to a subprocess, as the page's "from process model" dialog does: the model is run again on the server, so the numbers are the model's; one step, undo takes them all back). | A connected AI said it could not access the standard process models: "die Standardprozessmodelle sind nicht in den MCP tools?" … "he could use it like me, it has to be as option … do all that in dev". | User |
+| The AI's instructions (`texts.py`, new way of working "process_models", a rules block and a hint in the guided study's data step): offer a model only as an option when a machine matches and has no measurements; show the streams and the inputs split into from the user / assumed (with reason) / model default, and add only what the user confirms. | same; as for the PfA: what is in the data and what is assumed must be visible | User |
+| A stream from a process model can carry what the AI assumed (`source_model.assumed`); the stream card shows it under "From process model …" in orange, as for PfA sources. Kept in the project file. | same | User |
+
 ## 2026-12-16 — deploys no longer fill the server's disk (branch general_dev)
 
 | Change | Request / why | Source |

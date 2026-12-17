@@ -39,6 +39,7 @@ export const streamSchema = z.object({
       version: z.string(),
       stream: z.string(),
       inputs: z.record(z.string(), z.string()),
+      assumed: z.record(z.string(), z.string()).optional(),
     })
     .optional(),
   source_pfa: z

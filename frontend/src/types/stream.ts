@@ -29,13 +29,15 @@ export interface Stream {
   temp_out?: string;
   cp?: string;
   /** Where the stream came from when a standard process model made it:
-   *  the model, its version, which of its streams, and the inputs given. */
+   *  the model, its version, which of its streams, and the inputs given;
+   *  when the AI added it, also the inputs it assumed, each with why. */
   source_model?: {
     key: string;
     name: string;
     version: string;
     stream: string;
     inputs: Record<string, string>;
+    assumed?: Record<string, string>;
   };
   /** Where the stream came from when it describes a waste heat source
    *  reported to the Plattform für Abwärme: the PfA entry, the numbers as

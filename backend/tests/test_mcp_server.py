@@ -524,7 +524,7 @@ def test_one_step_at_a_time(tmp_path, monkeypatch):
         assert started["say"] == ("Here is the current page: 1 process, 4 subprocesses, 6 streams. "
                                   "Continue with it or start fresh?")
         assert set(started["modes"]) == {"guided_study", "chat_building", "from_document", "validation",
-                                         "pfa_sources"}
+                                         "pfa_sources", "process_models"}
         assert len(started["rules"]) == 3
 
         r = await S.add_stream(code, 1, "Condenser", t_in=40, t_out=30, CP=5)
@@ -748,6 +748,46 @@ def test_a_zip_bomb_is_not_unpacked(tmp_path, monkeypatch):
         with pytest.raises(ApiError, match="too many parts"):
             await S.read_document(str(many))
 
+    run(body)
+
+
+def test_streams_from_a_process_model():
+    """The AI has the page's "from process model" option: it lists the models,
+    runs one without touching the page, and adds the confirmed streams as the
+    dialog does, with the model's own numbers, the inputs and what it assumed."""
+    from app.services import process_models as pm
+    if "convective_drying" not in pm.PROCESSES:
+        pytest.skip("process_models package not installed")
+    spec = next(m for m in pm.catalogue() if m["key"] == "convective_drying")
+    inputs = {i["key"]: i["example"] for i in spec["inputs"] if i["required"]}
+
+    async def body():
+        models = await S.process_models()
+        assert {m["key"] for m in models} == set(pm.PROCESSES)
+        assert any(i["required"] for i in next(m for m in models if m["key"] == "convective_drying")["inputs"])
+        ran = await S.run_process_model("convective_drying", inputs)
+        names = [r["stream"] for r in ran["streams"]]
+        pid = await open_page()
+        await S.add_process(pid, name="Dryer")
+        assert (await project(pid, full=True))["processes"][0].get("streams", []) == []
+        r = await S.add_model_streams(pid, 0, "convective_drying", inputs, streams=names[:2],
+                                      assumed={"T1": "210 °C: typical inlet air"})
+        got = (await project(pid, full=True))["processes"][0]["streams"]
+        assert [s["name"] for s in got] == [f"{ran['name']}: {n}" for n in names[:2]]
+        first = ran["streams"][0]
+        assert got[0]["stream_values"]["CP"] == str(first["CP_kW_per_K"])
+        assert got[0]["stream_values"]["Tin"] == "15" and got[0]["display_vars"] == ["Tin", "Tout", "CP"]
+        src = got[0]["source_model"]
+        assert src["key"] == "convective_drying" and src["stream"] == names[0]
+        assert src["assumed"] == {"T1": "210 °C: typical inlet air"} and set(src["inputs"]) == set(inputs)
+        assert r["changed"]["key"] == "stream_0_0"
+        await S.undo(pid)  # one step: both go
+        assert (await project(pid, full=True))["processes"][0].get("streams", []) == []
+        with pytest.raises(ApiError, match="no stream"):
+            await S.add_model_streams(pid, 0, "convective_drying", inputs, streams=["nope"])
+        for bad in ("../keys", "no_such_model"):
+            with pytest.raises(ApiError, match="Unknown process model"):
+                await S.run_process_model(bad, {})
     run(body)
 
 
