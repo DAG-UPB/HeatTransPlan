@@ -32,13 +32,13 @@ describe('scenarios', () => {
     store().saveScenario('18 ct');
     // The new scenario is the one in use: it follows the changes.
     store().setEcon(form(18), 'gas');
-    store().setRecoveryPct(70);
+    store().setRecoveryPct(0);
     store().setIntegration('indirect_sink');
     store().setCircuitDt(3);
     const [a, b] = store().scenarios;
     expect(a.econForm?.pEl).toBe(13);
     expect(b.econForm?.pEl).toBe(18);
-    expect(b.recoveryPct).toBe(70);
+    expect(b.recoveryPct).toBe(0);
     expect(b.integration).toBe('indirect_sink');
 
     store().loadScenario(0);
@@ -51,7 +51,7 @@ describe('scenarios', () => {
 
     store().loadScenario(1);
     expect(store().econForm?.pEl).toBe(18);
-    expect(store().recoveryPct).toBe(70);
+    expect(store().recoveryPct).toBe(0);
     expect(store().circuitDt).toBe(3);
   });
 

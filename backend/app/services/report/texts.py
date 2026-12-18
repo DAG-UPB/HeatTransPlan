@@ -109,8 +109,8 @@ I18N = {
         "coverage_pct": "Coverage (%)",
         "status_quo_hot": "Status quo (heating)",
         "map_osm": "Map",
-        "map_sat": "Satellite",
-        "plotly_note": "The charts load Plotly from cdn.plot.ly, so they need an internet connection."
+        "osm_credit": "map data © OpenStreetMap contributors (ODbL)",
+        "plotly_note": "The charts work offline: everything they need is in this file."
     },
     "de": {
         "report_title": "Wärmeintegrationsbericht",
@@ -219,7 +219,7 @@ I18N = {
         "coverage_pct": "Abdeckung (%)",
         "status_quo_hot": "Ist-Zustand (Heizen)",
         "map_osm": "Karte",
-        "map_sat": "Satellit",
-        "plotly_note": "Die Diagramme laden Plotly von cdn.plot.ly und brauchen deshalb eine Internetverbindung."
+        "osm_credit": "Kartendaten © OpenStreetMap-Mitwirkende (ODbL)",
+        "plotly_note": "Die Diagramme funktionieren offline: alles Nötige steckt in dieser Datei."
     }
 }

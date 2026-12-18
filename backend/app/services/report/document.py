@@ -6,7 +6,7 @@ from html import escape
 from typing import Dict, List, Optional
 
 import plotly.graph_objects as go
-from plotly.offline import get_plotlyjs_version
+from plotly.offline import get_plotlyjs
 
 from app.models.report import ReportRequest, ReportStream
 from app.services.map_service import generate_process_map_b64
@@ -58,10 +58,8 @@ def generate_html_report(req: ReportRequest) -> str:
     osm_overlaid_b64 = _map_b64_cached(req, map_cache)
     map_osm_html = f"<img src='data:image/png;base64,{osm_overlaid_b64}' alt='{texts['map_osm']}'>" if osm_overlaid_b64 else f"<p>{texts['process_maps']} N/A</p>"
     
-    req.current_base = 'Satellite'
-    sat_overlaid_b64 = _map_b64_cached(req, map_cache)
-    map_sat_html = f"<img src='data:image/png;base64,{sat_overlaid_b64}' alt='{texts['map_sat']}'>" if sat_overlaid_b64 else f"<p>{texts['process_maps']} N/A</p>"
-    
+    # No satellite map: the Google satellite images were used without a
+    # licence and are off (docs/changelog.md, 2026-12-18).
     req.current_base = original_base
 
     # 2. Data collection table
@@ -227,9 +225,9 @@ def generate_html_report(req: ReportRequest) -> str:
 
     ai_meta = '<meta name="generator" content="HeatTransPlan, AI assistant via MCP">' if req.created_by_ai else ""
     ai_note = f'<p class="ai-note">{texts["ai_note"]}</p>' if req.created_by_ai else ""
-    # Plotly once for every chart, the version the figures were made with.
-    plotly_js = (f'<script src="https://cdn.plot.ly/plotly-{get_plotlyjs_version()}.min.js" charset="utf-8"></script>'
-                 if req.scenarios else "")
+    # Plotly once for every chart, built into the file (about 4.6 MB): opening
+    # the report contacts no other server (2026-12-18, nothing goes to a CDN).
+    plotly_js = f'<script type="text/javascript">{get_plotlyjs()}</script>' if req.scenarios else ""
     plotly_note = f'<p class="muted small">{texts["plotly_note"]}</p>' if req.scenarios else ""
     toc_html = "".join(f'<li class="{cls}"><a href="#{anchor}">{label}</a></li>' for anchor, label, cls in toc)
 
@@ -344,9 +342,8 @@ def generate_html_report(req: ReportRequest) -> str:
         <h1 class="section-title">{texts['data_collection']}</h1>
         {_part(1, texts)}
         <h3>{texts['process_maps']}</h3>
-        <div class="grid-2 maps">
-          <figure class="card">{map_osm_html}<figcaption>{texts['map_osm']}</figcaption></figure>
-          <figure class="card">{map_sat_html}<figcaption>{texts['map_sat']}</figcaption></figure>
+        <div class="maps">
+          <figure class="card">{map_osm_html}<figcaption>{texts['map_osm']} · {texts['osm_credit']}</figcaption></figure>
         </div>
         <h3>{texts['collected_data']}</h3>
         <div class="card table-wrap">

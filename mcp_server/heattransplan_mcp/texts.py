@@ -55,8 +55,9 @@ THE PHYSICS IN SHORT (explain(topic) has the full method)
   (T_sink - T_source) grows. The grand composite curve (GCC) shows the
   surplus below and the demand above by temperature.
 - profile_mode "net_load" (default): the pump sees what is left after
-  internal heat recovery (heat_recovery_pct: how much of it is in place).
-  "composite": no recovery, the pump sees the raw streams.
+  internal heat recovery (heat_recovery_pct 100, all of it).
+  "composite" (heat_recovery_pct 0): no recovery, the pump sees the raw
+  streams. All or nothing: there is no share in between.
 - Heat pump optimization: for each real refrigerant machine (COP from a
   neural network trained on manufacturer data; the 4-temperature model is
   the standard) and each theoretical archetype (Stirling, VHTHP, SHP/HTHP,
@@ -254,8 +255,8 @@ Potential Analysis page:
 - Which streams belong in the study (all, or one area)?
 - ΔTmin: the smallest temperature difference a heat exchanger can work
   with. Default 10 K; about 5 K liquid-liquid, 20 K or more with gases.
-- How much of the possible heat recovery exists already (heat_recovery_pct;
-  0 if the site has no heat exchangers between these streams)?
+- Is the possible heat recovery in place already (heat_recovery_pct 100), or
+  none of it (0, the site has no heat exchangers between these streams)?
 - Limits on the heat pump: the sink medium (water, steam), the highest
   supply temperature, refrigerants allowed or excluded (R717 is toxic,
   hydrocarbons flammable, synthetic ones may face phase-out)?

@@ -3,7 +3,7 @@
  *  and both QR codes. */
 
 import { describe, it, expect, afterEach } from 'vitest';
-import { render, cleanup } from '@testing-library/react';
+import { render, cleanup, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import i18n from '../i18n';
 import en from '../locales/en.json';
@@ -45,13 +45,14 @@ describe('home preview', () => {
     expect(text).toContain(i18n.t('analysis.parts.heat_pump', { lng: 'de' }));
   });
 
-  it('links the project website and shows both QR codes', () => {
+  it('links the project website and shows both QR codes, drawn in the page', async () => {
     const c = page('en');
     expect(c.querySelector('a[href="https://www.heattransplan.de/"]')).not.toBeNull();
-    const codes = [...c.querySelectorAll('img[src*="create-qr-code"]')].map(
-      (img) => img.getAttribute('src') ?? ''
+    // Drawn here, not by an online QR service (it would get every visitor's address).
+    await waitFor(() =>
+      expect(c.querySelectorAll('figure img[src^="data:image/svg+xml"]')).toHaveLength(2)
     );
-    expect(codes).toHaveLength(2);
-    expect(codes[1]).toContain(encodeURIComponent(`${window.location.origin}/`));
+    const links = [...c.querySelectorAll('figure a')].map((a) => a.getAttribute('href'));
+    expect(links).toEqual(['https://www.heattransplan.de/', `${window.location.origin}/`]);
   });
 });

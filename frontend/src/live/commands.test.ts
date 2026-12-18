@@ -119,6 +119,9 @@ describe('live commands', () => {
     expect(useAnalysisStore.getState().tMin).toBe(15);
     await runCommand('set_recovery_pct', { value: 140 });
     expect(useAnalysisStore.getState().recoveryPct).toBe(100);
+    // All or nothing: a share in between goes to the nearer end.
+    await runCommand('set_recovery_pct', { value: 30 });
+    expect(useAnalysisStore.getState().recoveryPct).toBe(0);
     await expect(runCommand('set_t_min', { value: 'x' })).rejects.toThrow(/number/);
   });
 

@@ -26,9 +26,10 @@ const ALL_VARS = [
 
 const DEFAULT_VARS: Record<StreamType, string[]> = {
   product: ['Tin', 'Tout', 'ṁ', 'cp'],
-  // By its pressure: the app finds T_s and the heat of vaporisation. Tout
-  // (condensate) makes it waste heat, Tin (feed water) a demand.
-  steam: ['Pressure', 'ṁ', 'Tout'],
+  // The minimum for steam: by its pressure the app finds T_s and the heat of
+  // vaporisation; Tin (feed water) makes it a demand. For waste heat Tin is
+  // switched off and Tout (condensate) on.
+  steam: ['Pressure', 'ṁ', 'Tin'],
   water: ['Tin', 'Tout', 'ṁ', 'cp'],
   air: ['Tin', 'ṁ', 'Water Content In', 'Water Content Out'],
   thermal_oil: ['Tin', 'Tout', 'ṁ', 'cp'],
@@ -390,8 +391,10 @@ function SteamNote({ stream }: { stream: Stream }) {
           <tbody>
             {rows.map(([a, b, c]) => (
               <tr key={a}>
-                <td>{a}</td>
-                <td>{b}</td>
+                <td>
+                  {a}
+                  {b && <small>{b}</small>}
+                </td>
                 <td>{c}</td>
               </tr>
             ))}

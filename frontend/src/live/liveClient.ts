@@ -152,7 +152,7 @@ async function listen(sessionId: string, signal: AbortSignal) {
   let refused = false;
   while (!signal.aborted) {
     try {
-      const res = await fetch(`${API_BASE}/api/live/sessions/${sessionId}/events`, {
+      const res: Response = await fetch(`${API_BASE}/api/live/sessions/${sessionId}/events`, {
         // After a refusal (token ran out), a fresh API page token.
         headers: { ...(await authHeaders(refused)), [PAGE_TOKEN_HEADER]: pageToken ?? '' },
         signal,

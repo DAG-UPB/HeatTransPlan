@@ -11,6 +11,7 @@ import { Copy, X } from 'lucide-react';
 import client from '../api/client';
 import LiveDiagram from './LiveDiagram';
 import { useFeatures } from '../hooks/useFeatures';
+import { hasAiConsent, setAiConsent } from './consent';
 import '../components/analysis/CopFormulaModal.css';
 
 /** A text to copy; wrap: a sentence (not a command), broken into lines. */
@@ -99,6 +100,12 @@ export default function LiveSetup({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const features = useFeatures();
   const [apiKey, setApiKey] = useState(storedKey);
+  // No key and no steps before the visitor confirms the AI is allowed.
+  const [consent, setConsent] = useState(hasAiConsent);
+  const confirm = (given: boolean) => {
+    setAiConsent(given);
+    setConsent(given);
+  };
   // Caddy (and Vite in development) route /mcp to the backend.
   const url = `${window.location.origin}/mcp`;
   const needKey = features.user_keys;
@@ -134,7 +141,12 @@ export default function LiveSetup({ onClose }: { onClose: () => void }) {
         <div className="cf-body live-setup">
           <p>{t('live.setup_intro')}</p>
           <LiveDiagram />
-          <ol>
+          <label className="live-setup-consent">
+            <input type="checkbox" checked={consent} onChange={(e) => confirm(e.target.checked)} />
+            <span>{t('live.consent')}</span>
+          </label>
+          {!consent && <div className="cf-muted">{t('live.consent_first')}</div>}
+          <ol hidden={!consent}>
             {needKey && (
               <li>
                 <ApiKey apiKey={apiKey} onKey={setApiKey} />

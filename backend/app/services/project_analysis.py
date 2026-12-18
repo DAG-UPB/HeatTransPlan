@@ -116,6 +116,18 @@ def stream_info(stream: Dict[str, Any]) -> Dict[str, Any]:
     if cp_val is None and _js_truthy(stream.get("cp")):
         cp_val = _cp(_to_float(stream.get("cp")), units.get("cp"))
 
+    # A field switched off (its pill not chosen) is not used: its value is kept,
+    # so switching it on brings it back, but it does not count. Never chosen
+    # (no display_vars): every value counts, as the editor then shows them all.
+    shown = set(stream.get("display_vars") or [])
+    if shown:
+        tin = tin if "Tin" in shown else None
+        tout = tout if "Tout" in shown else None
+        mdot = mdot if "ṁ" in shown else None
+        cp_val = cp_val if "cp" in shown else None
+        cp_direct = cp_direct if "CP" in shown else None
+        pressure = pressure if "Pressure" in shown else None
+
     # Steam with its pressure: condensing (an outlet given) or raised (an inlet
     # given); the stream spans its parts, CP is their average over that span.
     if stream.get("type") == "steam" and pressure is not None and mdot is not None:

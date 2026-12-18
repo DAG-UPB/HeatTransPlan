@@ -43,6 +43,16 @@ html_theme_options = {
     "navigation_with_keys": True,
 }
 html_static_path = ["_static"]
+
+# MathJax and Mermaid come from the site itself, not from a CDN (jsdelivr would
+# get every reader's address). docs/Dockerfile puts them into _static/vendor/
+# (scripts/fetch_docs_vendor.py); without them (a plain local build) the CDN
+# is used as before.
+_vendor = os.path.join(os.path.dirname(__file__), "_static", "vendor")
+if os.path.exists(os.path.join(_vendor, "mathjax", "tex-mml-chtml.js")):
+    mathjax_path = "vendor/mathjax/tex-mml-chtml.js"
+if os.path.exists(os.path.join(_vendor, "mermaid", "mermaid.esm.min.mjs")):
+    mermaid_use_local = "_static/vendor/mermaid/mermaid.esm.min.mjs"
 html_css_files = ["custom.css"]
 
 # Toggle-button defaults: collapsed by default, show "▶ Show code" hint

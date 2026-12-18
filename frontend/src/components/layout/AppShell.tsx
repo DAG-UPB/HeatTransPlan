@@ -116,7 +116,7 @@ export default function AppShell({ children }: Props) {
       <header className="top-nav">
         <Link to="/" className="nav-brand" style={{ textDecoration: 'none' }}>
           <span className="brand-text notranslate">HeatTransPlan</span>
-          <span className="brand-version notranslate">v4.0</span>
+          <span className="brand-version notranslate">v4.1</span>
         </Link>
 
         <nav id="app-nav" className={`nav-links ${menuOpen ? 'open' : ''}`}>

@@ -11,6 +11,9 @@ COPY backend/app/ backend/app/
 COPY frontend/src/ frontend/src/
 COPY mcp_server/heattransplan_mcp/ mcp_server/heattransplan_mcp/
 COPY Caddyfile Caddyfile
+# MathJax and Mermaid served by the site itself, not from a CDN.
+COPY scripts/fetch_docs_vendor.py scripts/fetch_docs_vendor.py
+RUN python scripts/fetch_docs_vendor.py
 RUN sphinx-build -q -b html docs /site
 
 FROM caddy:2-alpine

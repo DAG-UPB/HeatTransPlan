@@ -44,7 +44,8 @@ _SIG = 32  # characters of the signature kept
 # and the one-time download links (opened in the browser; the token is the
 # secret). The API reference (/api/docs, /api/openapi.json) needs a key too.
 OPEN_PATHS = {"/api/health", "/api/features", "/api/keys", "/api/keys/page", "/api/usage/me"}
-OPEN_PREFIXES = ("/api/mcp/files/",)
+# /api/tiles/: map tiles and a picture loaded by <img>, which sends no key.
+OPEN_PREFIXES = ("/api/mcp/files/", "/api/tiles/")
 # Where the client's id is left for the rate limit.
 CLIENT = "heattransplan.client"
 # Refused requests per address and minute before 429: the rate limit only

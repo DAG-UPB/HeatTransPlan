@@ -1,0 +1,33 @@
+.legal-page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 8px 4px 48px;
+  line-height: 1.55;
+  color: var(--text-main);
+}
+.legal-page h1 {
+  font-size: 20px;
+  margin: 32px 0 8px;
+  scroll-margin-top: calc(var(--header-height) + 12px);
+}
+.legal-page h2 {
+  font-size: 14px;
+  margin: 16px 0 4px;
+}
+.legal-page p,
+.legal-page li {
+  font-size: 13px;
+}
+.legal-page ul {
+  padding-left: 20px;
+}
+.legal-page a {
+  color: var(--primary);
+  overflow-wrap: anywhere;
+}
+.legal-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 13px;
+}

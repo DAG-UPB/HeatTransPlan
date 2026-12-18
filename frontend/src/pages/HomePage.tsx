@@ -3,9 +3,10 @@
  *  its place, and the ways to start. The titles are the banners' own labels
  *  (PARTS in tour/guidedTour.ts). */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
 import { track } from '../api/usage';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BookOpen, Bot, CirclePlay, FileText, FolderOpen } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -21,12 +22,24 @@ import {
 import styles from './HomePage.module.css';
 
 const PROJECT_URL = 'https://www.heattransplan.de/';
-const PROJECT_IMG_URL =
-  'https://www.heattransplan.de/fileadmin/_processed_/4/c/csm_AdobeStock_880898724_d3e9ed3e63.jpeg';
+const PROJECT_IMG_URL = '/api/tiles/home-image';
 
-/** A QR code image for a link (the service the current home page uses). */
-const qr = (url: string, size = 260) =>
-  `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(url)}&margin=4`;
+/** A QR code for a link, drawn in the browser: an online QR service would
+ *  get every visitor's address. */
+function QrCode({ url, alt }: { url: string; alt: string }) {
+  const [src, setSrc] = useState('');
+  useEffect(() => {
+    let live = true;
+    // SVG: drawn without a canvas, sharp at any size.
+    QRCode.toString(url, { type: 'svg', margin: 2 })
+      .then((svg) => live && setSrc(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [url]);
+  return src ? <img src={src} alt={alt} width={200} height={200} /> : null;
+}
 
 interface Card {
   key: string;
@@ -128,12 +141,7 @@ export default function HomePage() {
           ].map(({ url, label }) => (
             <figure key={label}>
               <a href={url} target="_blank" rel="noopener noreferrer">
-                <img
-                  src={qr(url)}
-                  alt={t('home_preview.qr_alt', { name: label })}
-                  width={200}
-                  height={200}
-                />
+                <QrCode url={url} alt={t('home_preview.qr_alt', { name: label })} />
               </a>
               <figcaption>{label}</figcaption>
             </figure>
@@ -228,8 +236,15 @@ export default function HomePage() {
         <h2 id="hp-good">{t('home_preview.good_title')}</h2>
         <ul>
           <li>{t('home_preview.good_data')}</li>
+          {features.ai && <li>{t('home_preview.good_ai')}</li>}
         </ul>
       </section>
+
+      <footer className={styles.legal}>
+        <Link to="/legal#impressum">{t('home_preview.legal_imprint')}</Link>
+        <Link to="/legal#datenschutz">{t('home_preview.legal_privacy')}</Link>
+        <Link to="/legal#barrierefreiheit">{t('home_preview.legal_accessibility')}</Link>
+      </footer>
 
       {setupOpen && <LiveSetup onClose={() => setSetupOpen(false)} />}
     </div>

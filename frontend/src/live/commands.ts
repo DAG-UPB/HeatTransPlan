@@ -311,7 +311,8 @@ const BUILT_IN: Record<string, Handler> = {
     return { show_shifted: Boolean(args.value) };
   },
   set_recovery_pct: (args) => {
-    const v = Math.min(100, Math.max(0, num(args, 'value')));
+    // All or nothing: 0 or 100, anything else to the nearer end.
+    const v = num(args, 'value') >= 50 ? 100 : 0;
     analysis().setRecoveryPct(v);
     return { recovery_pct: v };
   },

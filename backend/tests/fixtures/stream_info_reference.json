@@ -538,5 +538,62 @@
    "Q": 1340.0925064698727,
    "type": "Cold stream (Heat sink)"
   }
+ },
+ {
+  "stream": {
+   "name": "Dampfbedarf",
+   "type": "steam",
+   "display_vars": [
+    "Tin",
+    "ṁ",
+    "Pressure"
+   ],
+   "stream_values": {
+    "Tin": "90",
+    "Tout": "43",
+    "ṁ": "1",
+    "cp": "3",
+    "Pressure": "3"
+   },
+   "stream_units": {
+    "Pressure": "bar ü"
+   }
+  },
+  "info": {
+   "tin": 90.0,
+   "tout": 144.73179074197355,
+   "mdot": 1.0,
+   "cp": null,
+   "CP": 43.08381307241733,
+   "Q": 2358.05424144585,
+   "type": "Cold stream (Heat sink)"
+  }
+ },
+ {
+  "stream": {
+   "name": "Produkt",
+   "type": "product",
+   "display_vars": [
+    "Tin",
+    "Tout",
+    "CP"
+   ],
+   "stream_values": {
+    "Tin": "80",
+    "Tout": "20",
+    "ṁ": "2",
+    "cp": "4",
+    "CP": "5"
+   }
+  },
+  "info": {
+   "tin": 80.0,
+   "tout": 20.0,
+   "mdot": null,
+   "cp": null,
+   "CP": 5.0,
+   "Q": 300.0,
+   "type": "Hot stream (Heat Source)"
+  }
  }
 ]

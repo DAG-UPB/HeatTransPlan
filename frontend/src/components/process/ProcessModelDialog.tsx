@@ -152,6 +152,8 @@ export default function ProcessModelDialog({ onClose, onAdd }: Props) {
   }, [model, values]);
   // The processes a model covers, in the page's language (the package has
   // them in English).
+  // Batch models: the streams are averages of a profile that changes in time.
+  const batchNote = model ? t(`process_model.batch_note.${model.key}`, { defaultValue: '' }) : '';
   const examplesOf = (m: ProcessModelInfo) =>
     t(`process_model.examples.${m.key}`, { defaultValue: (m.examples ?? []).join(', ') });
   function choose(m: ProcessModelInfo) {
@@ -309,6 +311,7 @@ export default function ProcessModelDialog({ onClose, onAdd }: Props) {
                 {model.category} · {t('process_model.refs')}: {model.manuscript_refs} · v
                 {model.version}
               </div>
+              {batchNote && <p className="pm-batch-note">{batchNote}</p>}
               {drawing ? (
                 <>
                   <div className="pm-pid" ref={pidBox}>
@@ -396,6 +399,7 @@ export default function ProcessModelDialog({ onClose, onAdd }: Props) {
                     </tbody>
                   </table>
                   <div className="pm-section">{t('process_model.streams')}</div>
+                  {batchNote && <p className="pm-batch-note">{batchNote}</p>}
                   <table className="pm-table">
                     <thead>
                       <tr>

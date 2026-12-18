@@ -10,6 +10,7 @@ import { CommandError, useLiveCommand } from './commands';
 import { setCurrentPage } from './view';
 import LiveSetup from './LiveSetup';
 import AiControls from './AiControls';
+import { hasAiConsent } from './consent';
 import { connectLive, disconnectLive, resumeLive, useLiveStore } from './liveClient';
 
 const PAGES: Record<string, string> = {
@@ -101,7 +102,8 @@ export default function LiveButton() {
         <button
           type="button"
           className="btn btn-sm"
-          onClick={() => void connectLive()}
+          // Not confirmed yet: the setup asks first.
+          onClick={() => (hasAiConsent() ? void connectLive() : setSetupOpen(true))}
           title={status === 'error' ? t('live.error', { msg: error }) : t('live.connect_hint')}
           aria-label={t('live.connect')}
         >

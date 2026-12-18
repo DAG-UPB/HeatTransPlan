@@ -12,6 +12,7 @@ import { trackPage } from './api/usage';
 // split out, they only arrive when the user opens a page that charts or maps.
 const DataCollectionPage = lazy(() => import('./pages/DataCollectionPage'));
 const PotentialAnalysisPage = lazy(() => import('./pages/PotentialAnalysisPage'));
+const LegalPage = lazy(() => import('./pages/LegalPage'));
 
 function App() {
   // The economic analysis' default inputs come from the backend: asked early,
@@ -37,6 +38,7 @@ function App() {
             <Route path="/data-collection" element={<DataCollectionPage />} />
             <Route path="/potential-analysis" element={<PotentialAnalysisPage />} />
             {/* The preview became the home page; old links still land there. */}
+            <Route path="/legal" element={<LegalPage />} />
             <Route path="/home-preview" element={<Navigate to="/" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

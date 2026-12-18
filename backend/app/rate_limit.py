@@ -41,7 +41,10 @@ RULES = [
     ("/api/keys", 5, 3600),
     ("/api/analysis/report", 20, 60),
     ("/api/analysis/cop-model/train", 10, 60),
-    ("/api/geo/search", 30, 60),  # OpenStreetMap's search allows about one a second
+    ("/api/geo/search", 30, 60),
+    # Map tiles go through this server (app/routers/tiles.py): enough for a
+    # lot of panning, not for downloading the map.
+    ("/api/tiles/", 600, 60),  # OpenStreetMap's search allows about one a second
     ("/api/", 1200, 60),
 ]
 # Unknown Connect AI codes (404 under /api/live/) before that visitor's live

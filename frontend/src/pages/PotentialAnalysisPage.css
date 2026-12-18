@@ -1720,17 +1720,6 @@
   cursor: wait;
   opacity: 0.6;
 }
-.pa-recovery-slider {
-  width: 90px;
-  height: 4px;
-  accent-color: var(--primary);
-}
-.pa-recovery-pct {
-  min-width: 3em;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-main);
-}
 
 /* The size of the heat pump search, above its table and chart. */
 .pa-search-size {

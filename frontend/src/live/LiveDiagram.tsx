@@ -5,9 +5,9 @@
 import { Bot } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-// Three boxes side by side in a 1000 × 330 drawing.
+// Three boxes side by side in a 1040 × 330 drawing; the gaps fit "Werkzeuge (MCP)".
 const BOX = { y: 72, w: 260, h: 214 };
-const XS = [10, 370, 730];
+const XS = [10, 390, 770];
 
 export default function LiveDiagram() {
   const { t } = useTranslation();
@@ -54,7 +54,7 @@ export default function LiveDiagram() {
 
   return (
     <div className="ld-wrap">
-      <svg className="ld" viewBox="0 0 1000 330" role="img" aria-label={t('live.diagram.label')}>
+      <svg className="ld" viewBox="0 0 1040 330" role="img" aria-label={t('live.diagram.label')}>
         <defs>
           <marker
             id="ld-head"
@@ -77,7 +77,7 @@ export default function LiveDiagram() {
           markerStart="url(#ld-head)"
           markerEnd="url(#ld-head)"
         />
-        <text x={500} y={18} textAnchor="middle" className="ld-arrow-label ld-top-label">
+        <text x={520} y={18} textAnchor="middle" className="ld-arrow-label ld-top-label">
           {t('live.diagram.live')}
         </text>
 
@@ -112,7 +112,7 @@ export default function LiveDiagram() {
         {gap(0, t('live.diagram.ask'), t('live.diagram.answer'))}
         {gap(1, t('live.diagram.tools'), t('live.diagram.results'))}
 
-        <text x={500} y={318} textAnchor="middle" className="ld-note">
+        <text x={520} y={318} textAnchor="middle" className="ld-note">
           {t('live.diagram.note')}
         </text>
       </svg>

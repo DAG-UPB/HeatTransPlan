@@ -95,6 +95,20 @@ export function getStreamInfo(stream: Stream): StreamInfo {
   if (mdot === null && stream.mdot) mdot = convertMdot(toFloat(stream.mdot), units['ṁ']);
   if (cpVal === null && stream.cp) cpVal = convertCp(toFloat(stream.cp), units['cp']);
 
+  // 4. A field switched off (its pill not chosen) is not used: its value is
+  // kept, so switching it on again brings it back, but it does not count.
+  // Never chosen (no display_vars): every value counts, as the editor then
+  // shows every field that holds one.
+  const shown = stream.display_vars?.length ? new Set(stream.display_vars) : null;
+  if (shown) {
+    if (!shown.has('Tin')) tin = null;
+    if (!shown.has('Tout')) tout = null;
+    if (!shown.has('ṁ')) mdot = null;
+    if (!shown.has('cp')) cpVal = null;
+    if (!shown.has('CP')) cpDirect = null;
+    if (!shown.has('Pressure')) pressure = null;
+  }
+
   // Steam with its pressure: condensing (an outlet given, the condensate) or
   // raised (an inlet given, the feed water); see steamSegments. The stream
   // spans its parts, CP is their average over that span.

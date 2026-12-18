@@ -323,7 +323,7 @@ def test_page_parity_edits_and_inputs(tmp_path):
         await S.update_stream(pid, 0, 0, stream_type="steam")
         s = (await project(pid, full=True))["processes"][0]["streams"][0]
         # Steam is entered by its pressure (the page does the same).
-        assert s["display_vars"] == ["Pressure", "ṁ", "Tout"]
+        assert s["display_vars"] == ["Tin", "ṁ", "Pressure"]
         with pytest.raises(ApiError, match="Unknown stream variable"):
             await S.update_stream(pid, 0, 0, show=["Colour"])
 

@@ -74,17 +74,30 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
 }
 
+/* Columns wide enough for a label and its unit dropdown side by side. */
 .se-values {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
-  gap: 4px;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 4px 6px;
 }
 
+/* Label and unit stay inside their own column: the dropdown shrinks, and a
+   long label pushes it to the next line rather than over the neighbour. */
+.se-value-field {
+  min-width: 0;
+}
 .se-label-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 2px 4px;
   margin-bottom: 2px;
+  min-width: 0;
+}
+.se-label-row .se-unit-select {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .se-value-field label {
@@ -102,6 +115,7 @@
 }
 
 .se-steam-btn {
+  white-space: nowrap;
   font-size: 10px;
   padding: 0 6px;
   border: 1px solid var(--border);
@@ -112,6 +126,7 @@
 }
 .se-steam-table {
   margin: 4px 0;
+  overflow-x: auto;
   max-height: 220px;
   overflow-y: auto;
   border: 1px solid var(--border);
@@ -143,21 +158,35 @@
   color: var(--primary);
   margin-top: 2px;
 }
+/* The calculation fits the card: each row is the step, the formula with its
+   numbers below it (smaller), and the result on the right. */
 .se-steam-calc table {
-  width: auto;
+  width: 100%;
   margin: 4px 0;
   font-size: 11px;
+  border-collapse: collapse;
+}
+.se-steam-calc tr + tr td {
+  border-top: 1px solid var(--line);
 }
 .se-steam-calc td {
-  padding: 1px 8px 1px 0;
+  padding: 2px 6px 2px 0;
   border: none;
   text-transform: none;
-  white-space: nowrap;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.se-steam-calc td small {
+  display: block;
+  font-size: 10px;
+  color: var(--text-muted);
 }
 .se-steam-calc td:last-child {
+  padding-right: 0;
   text-align: right;
   font-weight: 600;
   color: var(--text-main);
+  white-space: nowrap;
 }
 .se-steam-calc p {
   margin: 2px 0 0;

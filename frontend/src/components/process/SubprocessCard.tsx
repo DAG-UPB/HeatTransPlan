@@ -227,11 +227,11 @@ export default function SubprocessCard({
           {/* Streams */}
           {activeSection === 'streams' && (
             <div className="sp-section">
-              <div className="flex justify-between items-center mb-sm">
+              <div className="sp-streams-head mb-sm">
                 <span className="sp-section-title">
                   {t('data_collection.streams')} ({subprocess.streams?.length || 0})
                 </span>
-                <span className="flex gap-sm">
+                <span className="sp-streams-actions">
                   <button
                     className="btn btn-sm"
                     onClick={() => setModelOpen(true)}

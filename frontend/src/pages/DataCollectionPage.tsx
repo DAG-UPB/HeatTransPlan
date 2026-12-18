@@ -1,4 +1,5 @@
 import { ListTree, Map as MapIcon } from 'lucide-react';
+import client from '../api/client';
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import { useTranslation, Trans } from 'react-i18next';
 import { useProjectStore } from '../store/projectStore';
@@ -281,12 +282,17 @@ export default function DataCollectionPage() {
   const handleAddressSearch = useCallback(async () => {
     if (!addressSearch.trim()) return;
     try {
-      const resp = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(
-          addressSearch
-        )}`
-      );
-      const data: AddressMatch[] = await resp.json();
+      // Through the app's own server, not from the browser: OpenStreetMap
+      // then never sees the visitor's address, and the server keeps to its
+      // usage policy (one search a second, the app named).
+      const resp = await client.post<{
+        results: { display_name: string; lat: number; lon: number }[];
+      }>('/api/geo/search', { query: addressSearch });
+      const data: AddressMatch[] = resp.data.results.map((r) => ({
+        display_name: r.display_name,
+        lat: String(r.lat),
+        lon: String(r.lon),
+      }));
       setAddressMatches(data);
       if (data.length > 0) {
         goTo(data[0]);
@@ -519,7 +525,10 @@ export default function DataCollectionPage() {
             {/* Removed redundant search bar — integrated into ActionBar */}
 
             <MapViewer
-              height={isMobile ? 'clamp(280px, 58vh, 480px)' : '750px'}
+              // Desktop: the panel's height, so the map's bottom edge (with the
+              // OpenStreetMap credit its licence asks for) is in view; never
+              // below 480px on a short window.
+              height={isMobile ? 'clamp(280px, 58vh, 480px)' : 'max(100%, 480px)'}
               center={
                 state.map_center?.length === 2
                   ? (state.map_center as [number, number])

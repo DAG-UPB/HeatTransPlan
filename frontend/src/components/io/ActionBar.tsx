@@ -47,7 +47,9 @@ export interface AddressMatch {
   lon: string;
 }
 
-const BASE_OPTIONS = ['OpenStreetMap', 'Satellite'];
+// Only OpenStreetMap for now (see TILE_URLS); the menu stays for a licensed
+// second source.
+const BASE_OPTIONS = ['OpenStreetMap'];
 
 export default function ActionBar({
   uiMode,

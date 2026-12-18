@@ -246,8 +246,7 @@
       "no": "None",
       "no_desc": "Composite curves",
       "explanation_with": "Net load curves — the pocket-free Grand Composite Curve split into a source and a sink profile. Heat is recovered wherever the temperatures allow it, so the heat pump only covers the utility demand that is left over. This is standard pinch practice and the recommended default.",
-      "explanation_no": "Composite curves — hot and cold composite curves used directly as source and sink profiles. Internal heat recovery is not assumed, so the heat pump meets the full heating and cooling demands where possible.",
-      "pct": "Share of the possible heat recovery"
+      "explanation_no": "Composite curves — hot and cold composite curves used directly as source and sink profiles. Internal heat recovery is not assumed, so the heat pump meets the full heating and cooling demands where possible."
     },
     "parts": {
       "integration": "Process streams & pinch analysis",
@@ -328,7 +327,7 @@
       "CP": "Heat capacity flow rate (ṁ · cₚ)"
     },
     "steam": {
-      "need": "Steam: enter pressure and mass flow, plus Tout (condensate → waste heat) or Tin (feed water → steam demand). The app works out the saturation temperature and the heat of vaporisation.",
+      "need": "Steam: enter pressure, mass flow and Tin (feed water) for a steam demand. For waste heat switch Tin off and Tout (condensate) on. The app works out the saturation temperature and the heat of vaporisation; a field switched off is not used.",
       "hot": "Condenses at {{t}} °C ({{p}} bar a, heat of vaporisation {{r}} kJ/kg), the condensate cools to {{w}} °C: waste heat {{q}} kW.",
       "cold": "Feed water at {{w}} °C is heated to {{t}} °C and evaporates ({{p}} bar a, heat of vaporisation {{r}} kJ/kg): demand {{q}} kW.",
       "show_calc": "Show calculation",
@@ -483,7 +482,7 @@
     "desc_opt_chart_p1": "Shows all feasible heat pump solutions.",
     "desc_opt_chart_p2": "Each heat pump is a pair of points: blue the sink point (the heat delivered at the sink temperature), red the source point (the waste heat taken up at the source temperature). Unfilled points are partial solutions (source- or demand-limited); diamonds are theoretical references. The legend explains the symbols.",
     "desc_opt_chart_p3": "The large highlighted points mark the optimal solution and the ones selected by click.",
-    "desc_hr_toggle": "Selects how much internal heat recovery is taken into account before the heat pump is integrated. This gives the remaining source and sink profiles for the heat pump integration, and with them the resulting heat pump duties and COPs.",
+    "desc_hr_toggle": "Selects whether internal heat recovery is taken into account before the heat pump is integrated: fully (pinch target) or not at all. This gives the remaining source and sink profiles for the heat pump integration, and with them the resulting heat pump duties and COPs.",
     "desc_opt_chart_valid": "Valid solution within compressor limits",
     "desc_opt_chart_invalid": "Invalid (violates max condensation temp or pressure limits)",
     "desc_opt_panel_c1": "By default every heat pump above gets its COP from a data-driven model trained on simulation data.",
@@ -1230,7 +1229,7 @@
       },
       "app": {
         "title": "HeatTransPlan",
-        "sub": "the server: computes, stores nothing",
+        "sub": "computes, stores no project data",
         "p1": "tools for the AI (MCP)",
         "p2": "computes pinch and heat pumps",
         "p3": "passes commands to the page"
@@ -1307,7 +1306,9 @@
     "key_too_many": "Too many keys from this address; try again in an hour.",
     "key_failed": "Could not get a key; try again.",
     "setup_ex_cursor": "Cursor and other agents with a JSON config (mcp.json), the key as a header:",
-    "links_title": "Further links"
+    "links_title": "Further links",
+    "consent": "I confirm that my company allows this AI assistant to be used for this data. What the AI reads goes to its provider.",
+    "consent_first": "Please confirm first. The key and the steps to connect appear after that."
   },
   "home_preview": {
     "lead": "HeatTransPlan supports industrial companies on the way to climate-neutral process heat. The tool records process energy data in a structured way and uses it for a first energy potential analysis: the heat recovery potential, the minimum energy demand, and possible heat pump integrations with their COP and economics.",
@@ -1323,11 +1324,11 @@
     "show_me": "Show me",
     "more_title": "Other ways to start",
     "ai_title": "Let an AI help you",
-    "ai_text": "Connect an AI assistant: it asks for your data page by page and can read your Word, PowerPoint and Excel files.",
+    "ai_text": "Connect your own AI assistant. It can use every function of the app for you, from data collection through the pinch and heat pump analysis to the report.",
     "docs_title": "Documentation",
     "docs_text": "The full method with every equation, and how the app is built.",
     "good_title": "Good to know",
-    "good_data": "Your data stays local. The server only calculates, it stores nothing. You can also save your work locally as a project file.",
+    "good_data": "Your data stays local. The server only calculates, it stores no project data (what else it processes is in the privacy policy). You can also save your work locally as a project file.",
     "integration_text": "Finds how much heat the site could exchange itself (pinch analysis), and what the heat pump should supply.",
     "integration_need_label": "You choose:",
     "integration_need": "which streams are to be included, today's demand, ΔTmin",
@@ -1351,7 +1352,11 @@
     "project_link": "Visit the project website",
     "project_img_alt": "The HeatTransPlan research project",
     "qr_alt": "QR code: {{name}}",
-    "costs_title": "Economic assessment"
+    "costs_title": "Economic assessment",
+    "legal_imprint": "Legal notice",
+    "legal_privacy": "Privacy",
+    "legal_accessibility": "Accessibility",
+    "good_ai": "The AI assistant is your own AI, approved by your company. It operates the app, and what it reads goes to its provider. The HeatTransPlan server keeps none of it once the page is closed."
   },
   "tour": {
     "progress": "{{current}} of {{total}}",
@@ -1680,7 +1685,10 @@
       "continuous_heating_of_fluid": "Pasteurization, Continuous sterilization",
       "thermal_phase_change": "Distillation, Evaporation, Stripping"
     },
-    "examples_label": "Examples"
+    "examples_label": "Examples",
+    "batch_note": {
+      "autoclaving": "Autoclaving is a batch process: heating, holding and cooling run one after another, and temperatures and duties change over time (time profile in the manuscript, Fig. 5). The pinch analysis needs constant streams, so the streams here are averages: with “phase” the mean power during each phase, with “cycle” the energy per batch divided by the cycle time (under “Optional inputs”). Because heating and cooling do not run at the same time, heat can only be recovered between them with a storage."
+    }
   },
   "scenario_menu": {
     "title": "Scenarios",

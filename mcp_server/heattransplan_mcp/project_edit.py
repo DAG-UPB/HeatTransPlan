@@ -211,7 +211,7 @@ STREAM_TYPES = ["product", "steam", "air", "water", "thermal_oil"]
 # The variables a stream type shows when it is picked.
 DEFAULT_VARS = {
     "product": ["Tin", "Tout", "ṁ", "cp"],
-    "steam": ["Pressure", "ṁ", "Tout"],
+    "steam": ["Pressure", "ṁ", "Tin"],
     "water": ["Tin", "Tout", "ṁ", "cp"],
     "air": ["Tin", "ṁ", "Water Content In", "Water Content Out"],
     "thermal_oil": ["Tin", "Tout", "ṁ", "cp"],
@@ -253,7 +253,8 @@ def update_stream(state: State, sub: int, index: int, name: Optional[str] = None
                   values: Optional[Dict[str, Any]] = None, units: Optional[Dict[str, str]] = None,
                   stream_type: Optional[str] = None, show: Optional[List[str]] = None) -> None:
     """Change a stream. A new type shows that type's variables, as picking it
-    on the page does; show sets the shown variables (the pills) directly."""
+    on the page does; show sets the shown variables (the pills) directly. A
+    variable not shown keeps its value but is not used in any calculation."""
     _check_subprocess(state, sub)
     streams = state["processes"][sub].get("streams", [])
     if not 0 <= index < len(streams):
@@ -273,7 +274,9 @@ def update_stream(state: State, sub: int, index: int, name: Optional[str] = None
             raise EditError(f"Unknown stream variable {', '.join(unknown)}; use {', '.join(UNITS)}")
         s["display_vars"] = list(show)
     elif type_changed:
-        s["display_vars"] = list(DEFAULT_VARS[s["type"]])
+        # The type's fields, plus those given now: a field not shown is not used.
+        shown = set(DEFAULT_VARS[s["type"]]) | {k for k, v in (values or {}).items() if v not in (None, "")}
+        s["display_vars"] = [k for k in UNITS if k in shown]
     else:
         shown = set(s.get("display_vars") or []) | set(merged["display_vars"])
         s["display_vars"] = [k for k in UNITS if k in shown]

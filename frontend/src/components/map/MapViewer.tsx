@@ -37,6 +37,7 @@ import { StreamArrowsOverlay } from './StreamArrowsOverlay';
 import { StreamCirclesOverlay } from './StreamCirclesOverlay';
 import {
   DOT_NAME_CHARS,
+  TILE_ATTRIBUTION,
   TILE_URLS,
   boxesInSelection,
   createDivIcon,
@@ -361,7 +362,8 @@ export default function MapViewer({
     if (changedProc && onProcessesChange) onProcessesChange(nextProcesses);
   };
 
-  const tileUrl = TILE_URLS[baseTile] || TILE_URLS.OpenStreetMap;
+  const base = TILE_URLS[baseTile] ? baseTile : 'OpenStreetMap';
+  const tileUrl = TILE_URLS[base];
   const isCanvasActive = useMemo(
     () =>
       Object.values(childMapExpanded).some(Boolean) ||
@@ -493,13 +495,13 @@ export default function MapViewer({
           shiftKeyRotate
           touchRotate
         >
-          {/* A site plan replaces the map: on white, nothing behind it.
-            Google has sharper satellite tiles one level further than OSM. */}
+          {/* A site plan replaces the map: on white, nothing behind it. */}
           {!sitePlan && (
             <TileLayer
               key={tileUrl}
               url={tileUrl}
-              maxNativeZoom={baseTile === 'Satellite' ? 20 : 19}
+              attribution={TILE_ATTRIBUTION[base]}
+              maxNativeZoom={19}
               maxZoom={24}
             />
           )}

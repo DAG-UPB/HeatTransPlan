@@ -6,10 +6,18 @@ import type { ProcessNode } from '../../types/process';
 import type { GroupCoords } from './types';
 import { boxLayout } from './connectionRoute';
 
+/** The map's tile sources. Only OpenStreetMap: the Google satellite tiles
+ *  were used without Google's API or terms, and are off until a licensed
+ *  source is chosen (docs/changelog.md, 2026-12-18). A project saved with
+ *  another base shows OpenStreetMap. */
 export const TILE_URLS: Record<string, string> = {
-  OpenStreetMap: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-  Positron: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-  Satellite: 'https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
+  OpenStreetMap: '/api/tiles/{z}/{x}/{y}.png',
+};
+
+/** The credit each source's licence asks for, shown on the map. */
+export const TILE_ATTRIBUTION: Record<string, string> = {
+  OpenStreetMap:
+    '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
 };
 
 export function createDivIcon(

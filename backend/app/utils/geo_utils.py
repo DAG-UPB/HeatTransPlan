@@ -118,7 +118,8 @@ def geocode_address(query: str) -> list[dict]:
     _nominatim_turn()
     url = "https://nominatim.openstreetmap.org/search"
     params = {"q": query, "format": "json", "limit": 5}
-    headers = {"User-Agent": "HeatTransPlan/1.0"}
+    # Nominatim's policy: name the application (a library's default is blocked).
+    headers = {"User-Agent": "HeatTransPlan/4.1 (+https://heattransplan.uni-paderborn.de)"}
     resp = requests.get(url, params=params, headers=headers, timeout=10)
     resp.raise_for_status()
     results = resp.json()

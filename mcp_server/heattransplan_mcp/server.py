@@ -517,7 +517,7 @@ async def set_notes(project_id: str, project_notes: Optional[str] = None,
 
 @tool
 async def set_map(project_id: str, center: Optional[List[float]] = None, zoom: Optional[float] = None,
-                  base: Optional[Literal["OpenStreetMap", "Satellite"]] = None,
+                  base: Optional[Literal["OpenStreetMap"]] = None,
                   locked: Optional[bool] = None, bearing: Optional[float] = None) -> Dict[str, Any]:
     """Set the map's centre [lat, lon], zoom, base layer, lock or bearing
     (degrees clockwise from north; 0 faces north)."""
@@ -812,8 +812,8 @@ async def analyse_project(project_id: str, selected_streams: Optional[List[str]]
 
     selected_streams: stream keys (stream_<subprocess>_<stream>, see
     get_project); default the project's selection, or all streams.
-    heat_recovery_pct: share of the possible heat recovery already in place
-    (0–100, net_load only). Pumps are scored with the 2-temperature COP model
+    heat_recovery_pct: 100 = the possible heat recovery is in place, 0 = none
+    (all or nothing, as on the page; other values go to the nearer end). Pumps are scored with the 2-temperature COP model
     (source return and sink supply). cop_formula: {"name", "expression", ...} adds a custom COP
     correlation (check it first with validate_cop_formula). custom_model: the
     name of a model from train_cop_model, offered next to the shipped one.
@@ -825,6 +825,7 @@ async def analyse_project(project_id: str, selected_streams: Optional[List[str]]
     (default the project's). The streams, ΔTmin and demands given are saved
     to the project, as the page does. Results are kept for list_heat_pumps,
     economic_analysis and generate_report."""
+    heat_recovery_pct = 100 if heat_recovery_pct >= 50 else 0  # all or nothing, as on the page
     sel = {k: True for k in selected_streams} if selected_streams is not None else None
     changed = {k: v for k, v in {"selected_streams": sel, "t_min": t_min,
                                   "energy_demands": energy_demands}.items() if v is not None}
@@ -1124,7 +1125,7 @@ async def live_set_analysis(session_id: str, t_min: Optional[float] = None,
                             profile_mode: Optional[Literal["net_load", "composite"]] = None,
                             cop_model: Optional[Literal["2t", "4t"]] = None,
                             show_shifted: Optional[bool] = None, wait: bool = True) -> Dict[str, Any]:
-    """Set the analysis inputs on the page (ΔTmin, the heat recovery slider,
+    """Set the analysis inputs on the page (ΔTmin, heat recovery 0 or 100,
     profile mode, COP model, shifted curves) and, with wait, return the view
     once the analysis has rerun."""
     if t_min is not None:

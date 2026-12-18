@@ -246,8 +246,7 @@
       "no": "Keine",
       "no_desc": "Verbundkurven",
       "explanation_with": "Netto-Lastkurven – die bereinigte Großverbundkurve, aufgeteilt in ein Quellen- und ein Senkenprofil. Wärme wird zurückgewonnen, wo immer die Temperaturen es zulassen, sodass die Wärmepumpe nur den verbleibenden Energiebedarf abdeckt. Dies ist Standardpraxis in der Pinch-Analyse und die empfohlene Einstellung.",
-      "explanation_no": "Verbundkurven – heiße und kalte Verbundkurve werden direkt als Quellen- und Senkenprofil verwendet. Interne Wärmerückgewinnung wird nicht angenommen, sodass die Wärmepumpe den gesamten Heiz- und Kühlbedarf deckt, wo es möglich ist.",
-      "pct": "Anteil der möglichen Wärmerückgewinnung"
+      "explanation_no": "Verbundkurven – heiße und kalte Verbundkurve werden direkt als Quellen- und Senkenprofil verwendet. Interne Wärmerückgewinnung wird nicht angenommen, sodass die Wärmepumpe den gesamten Heiz- und Kühlbedarf deckt, wo es möglich ist."
     },
     "parts": {
       "integration": "Prozessströme & Pinch-Analyse",
@@ -328,7 +327,7 @@
       "CP": "Wärmekapazitätsstrom (ṁ · cₚ)"
     },
     "steam": {
-      "need": "Dampf: Druck und Massenstrom eingeben, dazu Tout (Kondensat → Abwärme) oder Tin (Speisewasser → Dampfbedarf). Die Sattdampftemperatur und die Verdampfungsenthalpie rechnet die App.",
+      "need": "Dampf: Druck, Massenstrom und Tin (Speisewasser) eingeben, dann ist es Dampfbedarf. Für Abwärme Tin aus- und Tout (Kondensat) einschalten. Sattdampftemperatur und Verdampfungsenthalpie rechnet die App; ein ausgeschaltetes Feld wird nicht verwendet.",
       "hot": "Kondensiert bei {{t}} °C ({{p}} bar a, Verdampfungsenthalpie {{r}} kJ/kg), Kondensat kühlt bis {{w}} °C ab: Abwärme {{q}} kW.",
       "cold": "Speisewasser {{w}} °C wird auf {{t}} °C erwärmt und verdampft ({{p}} bar a, Verdampfungsenthalpie {{r}} kJ/kg): Bedarf {{q}} kW.",
       "show_calc": "Berechnung anzeigen",
@@ -483,7 +482,7 @@
     "desc_opt_chart_p1": "Zeigt alle realisierbaren Wärmepumpenlösungen.",
     "desc_opt_chart_p2": "Jede Wärmepumpe ist ein Punktepaar: blau der Senkenpunkt (die abgegebene Wärme bei der Senkentemperatur), rot der Quellenpunkt (die aufgenommene Abwärme bei der Quellentemperatur). Ungefüllte Punkte sind Teillösungen (quellen- oder bedarfsbegrenzt), Rauten theoretische Referenzen. Die Legende erklärt die Symbole.",
     "desc_opt_chart_p3": "Die großen hervorgehobenen Punkte markieren die optimale Lösung und die per Klick ausgewählten.",
-    "desc_hr_toggle": "Hier wird ausgewählt, in welcher Höhe interne Wärmerückgewinnung vor der Integration der Wärmepumpe berücksichtigt wird. Daraus ergeben sich die verbleibenden Quellen- und Senkenprofile für die Auslegung zur Wärmepumpenintegration sowie die resultierenden WP-Leistungen und errechneten COP-Werte.",
+    "desc_hr_toggle": "Hier wird ausgewählt, ob die interne Wärmerückgewinnung vor der Integration der Wärmepumpe berücksichtigt wird: vollständig (Pinch-Ziel) oder gar nicht. Daraus ergeben sich die verbleibenden Quellen- und Senkenprofile für die Auslegung zur Wärmepumpenintegration sowie die resultierenden WP-Leistungen und errechneten COP-Werte.",
     "desc_opt_chart_valid": "Gültige Lösung innerhalb der Verdichtergrenzen",
     "desc_opt_chart_invalid": "Ungültig (überschreitet die maximale Kondensationstemperatur oder Druckgrenzen)",
     "desc_opt_panel_c1": "Standardmäßig erhält jede Wärmepumpe oben ihren COP aus einem datengetriebenen Modell, das mit Simulationsdaten trainiert wurde.",
@@ -1230,7 +1229,7 @@
       },
       "app": {
         "title": "HeatTransPlan",
-        "sub": "der Server: rechnet, speichert nichts",
+        "sub": "rechnet, speichert keine Projektdaten",
         "p1": "Werkzeuge für die KI (MCP)",
         "p2": "rechnet Pinch und Wärmepumpen",
         "p3": "leitet Befehle an die Seite"
@@ -1307,7 +1306,9 @@
     "key_too_many": "Zu viele Schlüssel von dieser Adresse; versuche es in einer Stunde wieder.",
     "key_failed": "Kein Schlüssel erhalten; versuche es noch einmal.",
     "setup_ex_cursor": "Cursor und andere Agenten mit JSON-Konfiguration (mcp.json), der Schlüssel als Header:",
-    "links_title": "Weiterführende Links"
+    "links_title": "Weiterführende Links",
+    "consent": "Ich bestätige, dass mein Unternehmen die Nutzung dieses KI-Assistenten für diese Daten erlaubt. Was die KI liest, geht an ihren Anbieter.",
+    "consent_first": "Bitte zuerst bestätigen. Danach erscheinen der Schlüssel und die Schritte zum Verbinden."
   },
   "home_preview": {
     "lead": "HeatTransPlan unterstützt Industrieunternehmen auf dem Weg zur klimaneutralen Prozesswärme. Das Tool erfasst Prozessenergiedaten strukturiert und nutzt sie für eine erste Energiepotenzialanalyse: das Wärmerückgewinnungspotenzial, den minimalen Energiebedarf und mögliche Wärmepumpenintegrationen mit ihrer Leistungszahl (COP) und Wirtschaftlichkeit.",
@@ -1323,11 +1324,11 @@
     "show_me": "Zeigen",
     "more_title": "Weitere Einstiege",
     "ai_title": "Von einer KI helfen lassen",
-    "ai_text": "Verbinden Sie einen KI-Assistenten: Er fragt Seite für Seite nach Ihren Daten und kann Ihre Word-, PowerPoint- und Excel-Dateien lesen.",
+    "ai_text": "Verbinden Sie Ihren eigenen KI-Assistenten. Er kann alle Funktionen der App für Sie nutzen, von der Datenerfassung über die Pinch- und Wärmepumpenanalyse bis zum Bericht.",
     "docs_title": "Dokumentation",
     "docs_text": "Die vollständige Methode mit allen Gleichungen und wie die App aufgebaut ist.",
     "good_title": "Gut zu wissen",
-    "good_data": "Ihre Daten bleiben lokal. Der Server rechnet nur, er speichert nichts. Sie können Ihre Arbeit auch lokal als Projektdatei speichern.",
+    "good_data": "Ihre Daten bleiben lokal. Der Server rechnet nur, er speichert keine Projektdaten (was er sonst verarbeitet, steht in der Datenschutzerklärung). Sie können Ihre Arbeit auch lokal als Projektdatei speichern.",
     "integration_text": "Ermittelt, wie viel Wärme der Standort selbst austauschen könnte (Pinch-Analyse) und was die Wärmepumpe liefern soll.",
     "integration_need_label": "Sie wählen:",
     "integration_need": "welche Prozessströme einbezogen werden, den heutigen Bedarf, ΔTmin",
@@ -1351,7 +1352,11 @@
     "project_link": "Zur Projekt-Website",
     "project_img_alt": "Das Forschungsprojekt HeatTransPlan",
     "qr_alt": "QR-Code: {{name}}",
-    "costs_title": "Wirtschaftlich­keits­betrachtung"
+    "costs_title": "Wirtschaftlich­keits­betrachtung",
+    "legal_imprint": "Impressum",
+    "legal_privacy": "Datenschutz",
+    "legal_accessibility": "Barrierefreiheit",
+    "good_ai": "Der KI-Assistent ist Ihre eigene, von Ihrem Unternehmen freigegebene KI. Sie bedient die App, und was sie liest, geht an ihren Anbieter. Der HeatTransPlan-Server behält davon nichts, sobald die Seite geschlossen ist."
   },
   "tour": {
     "progress": "{{current}} von {{total}}",
@@ -1680,7 +1685,10 @@
       "continuous_heating_of_fluid": "Pasteurisieren, kontinuierliches Sterilisieren",
       "thermal_phase_change": "Destillation, Verdampfung, Strippen"
     },
-    "examples_label": "Beispiele"
+    "examples_label": "Beispiele",
+    "batch_note": {
+      "autoclaving": "Autoklavieren ist ein Batch-Prozess: Aufheizen, Halten und Abkühlen laufen nacheinander, Temperaturen und Leistungen ändern sich mit der Zeit (Zeitprofil im Manuskript, Fig. 5). Die Pinch-Analyse braucht konstante Ströme, deshalb sind die Ströme hier Mittelwerte: bei „phase“ die mittlere Leistung während jeder Phase, bei „cycle“ die Energie je Charge geteilt durch die Zykluszeit (unter „Optionale Eingaben“). Weil Aufheizen und Abkühlen nicht gleichzeitig laufen, lässt sich Wärme zwischen ihnen nur mit einem Speicher zurückgewinnen."
+    }
   },
   "scenario_menu": {
     "title": "Szenarien",

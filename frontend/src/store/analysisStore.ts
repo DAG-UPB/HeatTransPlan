@@ -223,8 +223,9 @@ function restore(sc: Scenario, s: AnalysisStore): Partial<AnalysisStore> {
     energyDemands: clone(sc.energyDemands),
     selectedHPPoints: clone(sc.selectedHPPoints ?? []),
     tMin: sc.tMin,
-    recoveryPct: sc.recoveryPct ?? 100,
-    profileMode: sc.profileMode ?? ((sc.recoveryPct ?? 100) === 0 ? 'composite' : 'net_load'),
+    // All or nothing: a share saved before 2026-12-18 goes to the nearer end.
+    recoveryPct: (sc.recoveryPct ?? 100) < 50 ? 0 : 100,
+    profileMode: (sc.recoveryPct ?? 100) < 50 ? 'composite' : 'net_load',
     econForm: sc.econForm ? { ...sc.econForm } : s.econForm,
     econRefType: sc.econRefType ?? s.econRefType,
     integration: has('integration') ? (sc.integration ?? null) : s.integration,
@@ -374,7 +375,9 @@ export const useAnalysisStore = create<AnalysisStore>()(
         set((s) => syncScenario(s));
       },
       setRecoveryPct: (pct) => {
-        set({ recoveryPct: pct, profileMode: pct === 0 ? 'composite' : 'net_load' });
+        // All or nothing (2026-12-18): no share in between.
+        const all = pct >= 50;
+        set({ recoveryPct: all ? 100 : 0, profileMode: all ? 'net_load' : 'composite' });
         set((s) => syncScenario(s));
       },
       setCopFormula: (formula) => {

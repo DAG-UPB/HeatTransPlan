@@ -306,3 +306,14 @@
   font-size: 0.72rem;
   color: var(--text-secondary, #64748b);
 }
+
+/* Batch models: the streams are averages over a time profile. */
+.pm-batch-note {
+  margin: 6px 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--primary);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--primary) 7%, transparent);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}

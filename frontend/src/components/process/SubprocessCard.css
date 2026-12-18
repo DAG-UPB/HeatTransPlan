@@ -82,6 +82,25 @@
   padding: 4px 0;
 }
 
+/* Streams title and its buttons: the buttons wrap below the title, and onto
+   two lines, when the card is narrow, instead of running out of it. */
+.sp-streams-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 8px;
+}
+.sp-streams-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+.sp-streams-actions .btn {
+  white-space: nowrap;
+}
+
 .sp-section-title {
   font-size: 10px;
   font-weight: 700;
